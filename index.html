@@ -10,6 +10,15 @@
     <meta name="theme-color" content="#0a0a1a" />
     <link rel="stylesheet" href="styles.css" />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600;700;900&family=Noto+Sans+KR:wght@300;400;500;600;700;800&family=Nanum+Myeongjo:wght@400;700;800&display=swap" rel="stylesheet" />
+
+    <!-- ★ 신규: PWA 앱 설치 메타/아이콘 (기존 코드 무수정, 신규 추가만) -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="명리학사주" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon.svg" />
+    <link rel="stylesheet" href="saju-pwa-share.css" />
 </head>
 <body>
 
@@ -235,6 +244,12 @@
 
                     <p class="form-footer-note">※ 사주명리학은 통계에 기반한 참고 문화입니다. 맹신하지 말아주세요.</p>
                 </form>
+
+                <!-- ★ 신규: 앱 설치 / 공유 버튼 (메인 카드 우상단 구석, 카드와 함께 스크롤) -->
+                <div class="saju-pwa-fab" id="saju-pwa-fab">
+                    <button type="button" class="saju-pwa-fab-btn" id="saju-pwa-install-btn" title="앱 설치">📲 <span class="saju-pwa-fab-label">앱 설치</span></button>
+                    <button type="button" class="saju-share-fab-btn" id="saju-share-btn" title="공유하기">📤 <span class="saju-share-fab-label">공유하기</span></button>
+                </div>
             </div>
         </section>
 
@@ -359,9 +374,37 @@
     <!-- Toast Notification -->
     <div class="toast-container" id="toastContainer"></div>
 
+    <!-- ★ 신규: 앱 설치 안내 모달 (iOS Safari / 카카오톡 등 인앱 브라우저 / 설치 미지원 환경) -->
+    <div class="saju-pwa-modal-overlay" id="saju-pwa-install-modal">
+        <div class="saju-pwa-modal" role="dialog" aria-modal="true" aria-label="앱 설치 방법">
+            <div class="saju-pwa-modal-icon">📲</div>
+            <h2 class="saju-pwa-modal-title">앱 설치 방법</h2>
+            <p class="saju-pwa-modal-desc" id="saju-pwa-install-desc"></p>
+            <div class="saju-pwa-modal-ext" id="saju-pwa-install-ext" style="display:none;">
+                <button type="button" class="saju-pwa-modal-btn" id="saju-pwa-open-browser">🌐 삼성 인터넷 / Chrome에서 열어 설치하기</button>
+            </div>
+            <p class="saju-pwa-modal-guide" id="saju-pwa-install-guide" style="display:none;"></p>
+            <button type="button" class="saju-pwa-modal-close" id="saju-pwa-install-close">확인</button>
+        </div>
+    </div>
+
+    <!-- ★ 신규: 공유 안내 모달 (Web Share API 미지원/차단 시 — 외부 브라우저 열기 / 링크 복사 / 닫기) -->
+    <div class="saju-share-modal-overlay" id="saju-share-modal">
+        <div class="saju-share-modal" role="dialog" aria-modal="true" aria-label="공유 안내">
+            <div class="saju-share-modal-icon">📤</div>
+            <h2 class="saju-share-modal-title">공유 안내</h2>
+            <p class="saju-share-modal-desc">카카오톡 등 앱 내부 브라우저에서는 시스템 공유 창이 제한될 수 있습니다. 외부 브라우저에서 열면 공유 버튼으로 카카오톡·문자·이메일·SNS 등에 공유할 수 있습니다.</p>
+            <button type="button" class="saju-share-modal-btn" id="saju-share-open-browser">🌐 Chrome / 삼성 인터넷에서 열기</button>
+            <button type="button" class="saju-share-modal-btn saju-share-modal-btn-copy" id="saju-share-copy">🔗 링크 복사</button>
+            <button type="button" class="saju-share-modal-close" id="saju-share-close">닫기</button>
+        </div>
+    </div>
+
+    <!-- ★ 신규: PWA 설치 & 공유 모듈 (기존 스크립트와 완전 독립) -->
     <script src="https://cdn.jsdelivr.net/npm/korean-lunar-calendar@0.4.0/dist/korean-lunar-calendar.min.js"></script>
     <script src="pinch-zoom.js"></script>
     <script src="saju-engine.js"></script>
     <script src="script.js"></script>
+    <script src="saju-pwa-share.js"></script>
 </body>
 </html>

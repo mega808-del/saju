@@ -1,21 +1,38 @@
 {
-  "name": "이성효의 명리학 - 안드로이드 모바일 사주팔자",
+  "name": "이성효의 명리학",
   "short_name": "명리학사주",
-  "start_url": "index.html",
+  "description": "이성효의 명리학 — 사주팔자로 알아보는 나의 운명 (개인 운세 · 궁합 · 대운 · 연도별 운세)",
+  "lang": "ko",
+  "start_url": "/saju/",
+  "scope": "/saju/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#0a0a1a",
   "theme_color": "#0a0a1a",
-  "orientation": "portrait",
   "icons": [
     {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
+      "src": "/saju/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
     },
     {
-      "src": "icon-512.png",
+      "src": "/saju/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/saju/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/saju/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
