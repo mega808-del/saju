@@ -71,8 +71,8 @@ function createParticles() {
    ═══════════════════════════════════════════ */
 
 function setupDualDatePickers() {
-    setupSingleDualPicker('#birthDateInput', '#btnOpenCalPicker', '#birthDateHidden');
-    setupSingleDualPicker('#birthDateInput2', '#btnOpenCalPicker2', '#birthDateHidden2');
+    setupSingleDualPicker('#saju_val_3', '#btnOpenCalPicker', '#saju_val_4');
+    setupSingleDualPicker('#saju_val_6', '#btnOpenCalPicker2', '#saju_val_7');
 }
 
 function setupSingleDualPicker(textInputSel, btnCalSel, hiddenPickerSel) {
@@ -235,26 +235,26 @@ function setupFormEvents() {
     // Form Submit (v5.1: 사전 검증 후 계산 - 부분 상태 방지 + 윤달 연동)
     form.addEventListener('submit', (e) => {
         e.preventDefault();
-        const name = $('#userName').value.trim();
-        const birthVal = $('#birthDateInput').value.trim();
+        const name = $('#saju_val_1').value.trim();
+        const birthVal = $('#saju_val_3').value.trim();
 
         if (!name) { showToast('이름을 입력해주세요.', '⚠️'); return; }
         if (!birthVal || birthVal.length < 10) { showToast('생년월일을 YYYY-MM-DD (예: 19950515) 형식으로 입력 혹은 달력에서 선택해주세요.', '⚠️'); return; }
 
         const [y, m, d] = birthVal.split('-').map(Number);
-        const isIntercalation = !!(selectedCal === 'lunar' && $('#intercalationToggle') && $('#intercalationToggle').checked);
+        const isIntercalation = !!(selectedCal === 'lunar' && $('#saju_val_2') && $('#saju_val_2').checked);
 
         // 1. 궁합 모드: 상대방 입력 사전 검증 (검증 통과 전에는 아무 상태도 변경하지 않음)
         let name2 = '', y2 = 0, m2 = 0, d2 = 0, isIntercalation2 = isIntercalation, c2 = null;
         if (isCompatibilityMode) {
-            name2 = $('#userName2').value.trim();
-            const birth2 = $('#birthDateInput2').value.trim();
+            name2 = $('#saju_val_5').value.trim();
+            const birth2 = $('#saju_val_6').value.trim();
             if (!name2 || !birth2 || birth2.length < 10) {
                 showToast('궁합 모드입니다. 상대방 정보도 입력해주세요.', '⚠️');
                 return;
             }
             [y2, m2, d2] = birth2.split('-').map(Number);
-            isIntercalation2 = !!(selectedCal === 'lunar' && $('#intercalationToggle2') && $('#intercalationToggle2').checked);
+            isIntercalation2 = !!(selectedCal === 'lunar' && $('#saju_val_8') && $('#saju_val_8').checked);
             c2 = computeSaju(y2, m2, d2, selectedHour2, selectedGender2, selectedCal, isIntercalation2, selectedJasi);
             if (!c2.ok) {
                 showToast(sajuErrorMessage(c2.reason, '상대방'), '⚠️');
@@ -327,12 +327,12 @@ function resetFormInputs() {
     _lastResult = null;
 
     // 입력 필드 초기화
-    $('#userName').value = '';
-    $('#birthDateInput').value = '';
-    $('#birthDateHidden').value = '';
-    $('#userName2').value = '';
-    $('#birthDateInput2').value = '';
-    $('#birthDateHidden2').value = '';
+    $('#saju_val_1').value = '';
+    $('#saju_val_3').value = '';
+    $('#saju_val_4').value = '';
+    $('#saju_val_5').value = '';
+    $('#saju_val_6').value = '';
+    $('#saju_val_7').value = '';
 
     // 토글 활성 상태 기본값
     setActiveToggle('#genderToggle .gender-btn', 'male', 'gender');
@@ -350,8 +350,8 @@ function resetFormInputs() {
         const g = $(sel);
         if (g) g.style.display = 'none';
     });
-    const it1 = $('#intercalationToggle'); if (it1) it1.checked = false;
-    const it2 = $('#intercalationToggle2'); if (it2) it2.checked = false;
+    const it1 = $('#saju_val_2'); if (it1) it1.checked = false;
+    const it2 = $('#saju_val_8'); if (it2) it2.checked = false;
     const compatFields = $('#compatFields');
     if (compatFields) compatFields.style.display = 'none';
     const submitText = $('#btnSubmit .btn-submit-text');
@@ -893,11 +893,11 @@ function loadSavedData() {
     let data;
     try { data = JSON.parse(raw); } catch (e) { return; }
 
-    $('#userName').value = data.name || '';
+    $('#saju_val_1').value = data.name || '';
     if (data.year && data.month && data.day) {
         const formatted = `${data.year}-${String(data.month).padStart(2, '0')}-${String(data.day).padStart(2, '0')}`;
-        $('#birthDateInput').value = formatted;
-        $('#birthDateHidden').value = formatted;
+        $('#saju_val_3').value = formatted;
+        $('#saju_val_4').value = formatted;
     }
 
     // v5.1: 성별/달력/시간/윤달까지 저장된 값 그대로 복원 (재조회 결과 불일치 방지)
@@ -914,8 +914,8 @@ function loadSavedData() {
         selectedHour = String(data.hour);
         setActiveToggle('#timeGrid .time-btn', String(data.hour), 'hour');
     }
-    if (data.isIntercalation && $('#intercalationToggle')) {
-        $('#intercalationToggle').checked = !!data.isIntercalation;
+    if (data.isIntercalation && $('#saju_val_2')) {
+        $('#saju_val_2').checked = !!data.isIntercalation;
     }
     // ★ v5.2: 자시 기준 복원
     if (data.jasi) {
@@ -931,19 +931,19 @@ function loadSavedData() {
         if (compatFields) compatFields.style.display = 'block';
         const submitText = $('#btnSubmit .btn-submit-text');
         if (submitText) submitText.textContent = '💑 궁합 보기';
-        $('#userName2').value = data.compat.name2 || '';
+        $('#saju_val_5').value = data.compat.name2 || '';
         if (data.compat.year && data.compat.month && data.compat.day) {
             const f = `${data.compat.year}-${String(data.compat.month).padStart(2, '0')}-${String(data.compat.day).padStart(2, '0')}`;
-            $('#birthDateInput2').value = f;
-            $('#birthDateHidden2').value = f;
+            $('#saju_val_6').value = f;
+            $('#saju_val_7').value = f;
         }
         if (data.compat.gender) { selectedGender2 = data.compat.gender; setActiveToggle('#genderToggle2 .gender-btn', data.compat.gender, 'gender'); }
         if (data.compat.hour !== undefined && data.compat.hour !== null) {
             selectedHour2 = String(data.compat.hour);
             setActiveToggle('#timeGrid2 .time-btn', String(data.compat.hour), 'hour');
         }
-        if (data.compat.isIntercalation && $('#intercalationToggle2')) {
-            $('#intercalationToggle2').checked = !!data.compat.isIntercalation;
+        if (data.compat.isIntercalation && $('#saju_val_8')) {
+            $('#saju_val_8').checked = !!data.compat.isIntercalation;
         }
         const leapGroup2 = $('#intercalationGroup2');
         if (leapGroup2) leapGroup2.style.display = selectedCal === 'lunar' ? 'block' : 'none';

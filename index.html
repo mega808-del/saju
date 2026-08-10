@@ -65,12 +65,18 @@
 
                 <!-- Form -->
                 <form class="fortune-form" id="fortuneForm" autocomplete="off">
+                    <!-- ★ 자동완성 차단용 가짜 로그인 필드 (브라우저 자동완성 엔진 낚시용, 화면 표시 안 됨) -->
+                    <div style="display:none !important; visibility:hidden !important; position:absolute !important; left:-9999px !important;">
+                        <input type="text" name="fake_username" tabindex="-1" autocomplete="username" aria-hidden="true">
+                        <input type="password" name="fake_password" tabindex="-1" autocomplete="current-password" aria-hidden="true">
+                    </div>
+
                     <!-- Name -->
                     <div class="form-group">
-                        <label class="form-label" for="userName">
+                        <label class="form-label" for="saju_val_1">
                             <span class="label-icon">👤</span> 이름
                         </label>
-                        <input type="text" id="userName" class="form-input" placeholder="이름을 입력하세요" maxlength="20" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" required />
+                        <input type="text" id="saju_val_1" class="form-input" placeholder="이름을 입력하세요" maxlength="20" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" readonly onfocus="this.removeAttribute('readonly');" required />
                         <div class="input-glow"></div>
                     </div>
 
@@ -100,18 +106,18 @@
                     <div class="form-group" id="intercalationGroup" style="display:none;">
                         <label class="form-label"><span class="label-icon">🌓</span> 음력 윤달 (윤월)</label>
                         <label class="lunar-leap-check">
-                            <input type="checkbox" id="intercalationToggle" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" />
+                            <input type="checkbox" id="saju_val_2" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" readonly onfocus="this.removeAttribute('readonly');" />
                             <span>입력한 음력 달이 윤달(윤월)입니다</span>
                         </label>
                     </div>
 
                     <!-- Birth Date (직접 텍스트 타이핑 + 실제 탁상달력 이미지 버튼 듀얼 지원) -->
                     <div class="form-group">
-                        <label class="form-label" for="birthDateInput">
+                        <label class="form-label" for="saju_val_3">
                             <span class="label-icon">🎂</span> 생년월일 (직접 입력 또는 달력 선택)
                         </label>
                         <div class="date-dual-wrapper">
-                            <input type="text" id="birthDateInput" class="form-input text-date-input" placeholder="YYYY-MM-DD (예: 19950515)" maxlength="10" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" required />
+                            <input type="text" id="saju_val_3" class="form-input text-date-input" placeholder="YYYY-MM-DD (예: 19950515)" maxlength="10" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" readonly onfocus="this.removeAttribute('readonly');" required />
                             <button type="button" class="btn-yellow-cal" id="btnOpenCalPicker" title="달력으로 생년월일 선택">
                                 <svg class="yellow-cal-img" viewBox="0 0 36 36" width="60" height="60" role="img" aria-label="달력으로 생년월일 선택">
                                     <path fill="#292F33" d="M35 32c0 2.209-1.791 4-4 4H5c-2.209 0-4-1.791-4-4V8c0-2.209 1.791-4 4-4h26c2.209 0 4 1.791 4 4v24z"/>
@@ -123,7 +129,7 @@
                                     <path d="M11 7c0 .552-.448 1-1 1s-1-.448-1-1V1c0-.552.448-1 1-1s1 .448 1 1v6zm16 0c0 .552-.447 1-1 1s-1-.448-1-1V1c0-.552.447-1 1-1s1 .448 1 1v6z" fill="#99AAB5"/>
                                 </svg>
                             </button>
-                            <input type="date" id="birthDateHidden" class="hidden-native-date-picker" min="1900-01-01" max="2035-12-31" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" />
+                            <input type="date" id="saju_val_4" class="hidden-native-date-picker" min="1900-01-01" max="2035-12-31" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" />
                         </div>
                         <p class="form-hint" id="calHint">※ 직접 타이핑(예: 19950515) 또는 달력 이미지 클릭 선택</p>
                     </div>
@@ -175,8 +181,8 @@
                             <span class="divider-line"></span>
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="userName2"><span class="label-icon">👤</span> 이름</label>
-                            <input type="text" id="userName2" class="form-input" placeholder="상대방 이름을 입력하세요" maxlength="20" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" />
+                            <label class="form-label" for="saju_val_5"><span class="label-icon">👤</span> 이름</label>
+                            <input type="text" id="saju_val_5" class="form-input" placeholder="상대방 이름을 입력하세요" maxlength="20" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" readonly onfocus="this.removeAttribute('readonly');" />
                         </div>
                         <div class="form-group">
                             <label class="form-label"><span class="label-icon">⚤</span> 성별</label>
@@ -186,9 +192,9 @@
                             </div>
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="birthDateInput2">🎂 생년월일 (직접 입력 또는 달력 선택)</label>
+                            <label class="form-label" for="saju_val_6">🎂 생년월일 (직접 입력 또는 달력 선택)</label>
                             <div class="date-dual-wrapper">
-                                <input type="text" id="birthDateInput2" class="form-input text-date-input" placeholder="YYYY-MM-DD (예: 19950515)" maxlength="10" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" />
+                                <input type="text" id="saju_val_6" class="form-input text-date-input" placeholder="YYYY-MM-DD (예: 19950515)" maxlength="10" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" readonly onfocus="this.removeAttribute('readonly');" />
                                 <button type="button" class="btn-yellow-cal" id="btnOpenCalPicker2" title="달력으로 생년월일 선택">
                                     <svg class="yellow-cal-img" viewBox="0 0 36 36" width="60" height="60" role="img" aria-label="달력으로 생년월일 선택">
                                         <path fill="#292F33" d="M35 32c0 2.209-1.791 4-4 4H5c-2.209 0-4-1.791-4-4V8c0-2.209 1.791-4 4-4h26c2.209 0 4 1.791 4 4v24z"/>
@@ -200,13 +206,13 @@
                                         <path d="M11 7c0 .552-.448 1-1 1s-1-.448-1-1V1c0-.552.448-1 1-1s1 .448 1 1v6zm16 0c0 .552-.447 1-1 1s-1-.448-1-1V1c0-.552.447-1 1-1s1 .448 1 1v6z" fill="#99AAB5"/>
                                     </svg>
                                 </button>
-                                <input type="date" id="birthDateHidden2" class="hidden-native-date-picker" min="1900-01-01" max="2035-12-31" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" />
+                                <input type="date" id="saju_val_7" class="hidden-native-date-picker" min="1900-01-01" max="2035-12-31" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" />
                             </div>
                         </div>
                         <div class="form-group" id="intercalationGroup2" style="display:none;">
                             <label class="form-label"><span class="label-icon">🌓</span> 상대방 음력 윤달 (윤월)</label>
                             <label class="lunar-leap-check">
-                                <input type="checkbox" id="intercalationToggle2" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" />
+                                <input type="checkbox" id="saju_val_8" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" readonly onfocus="this.removeAttribute('readonly');" />
                                 <span>상대방 음력 달이 윤달(윤월)입니다</span>
                             </label>
                         </div>
