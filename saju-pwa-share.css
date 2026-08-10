@@ -191,6 +191,135 @@
     background: rgba(241, 196, 15, 0.08);
 }
 
+/* ─── 공유 시트 (모바일 Custom Share Sheet — 카카오톡 / 문자 / 링크 복사) ─── */
+.saju-share-sheet-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 11000;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    background: rgba(4, 4, 12, 0.72);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+}
+
+.saju-share-sheet-overlay.show {
+    display: flex;
+}
+
+.saju-share-sheet {
+    width: 100%;
+    max-width: 480px;
+    background: linear-gradient(180deg, var(--bg-card, #151530) 0%, var(--bg-dark, #0f0f24) 100%);
+    border: 1px solid rgba(241, 196, 15, 0.35);
+    border-bottom: none;
+    border-radius: 28px 28px 0 0;
+    padding: 10px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -6px 30px rgba(0, 0, 0, 0.6);
+    animation: saju-sheet-in 0.28s ease-out both;
+}
+
+@keyframes saju-sheet-in {
+    from { opacity: 0; transform: translateY(40px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.saju-share-sheet-handle {
+    width: 40px;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(241, 196, 15, 0.3);
+    margin: 0 auto 10px;
+}
+
+.saju-share-sheet-title {
+    font-family: var(--font-serif, 'Noto Serif KR', serif);
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--gold-bright, #f1c40f);
+    text-shadow: var(--gold-text-glow, 0 1px 2px rgba(0, 0, 0, 0.65), 0 0 8px rgba(241, 196, 15, 0.35));
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+.saju-share-sheet-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 14px;
+    margin-top: 8px;
+    background: var(--bg-inset, #0c0c20);
+    border: 1px solid rgba(241, 196, 15, 0.25);
+    border-radius: var(--radius-sm, 8px);
+    color: var(--text-primary, #e8e0d4);
+    cursor: pointer;
+    text-align: left;
+    transition: 0.2s;
+}
+
+.saju-share-sheet-option:hover {
+    border-color: var(--gold-bright, #f1c40f);
+    background: rgba(241, 196, 15, 0.08);
+}
+
+.saju-share-sheet-option:active {
+    transform: scale(0.99);
+}
+
+.saju-share-sheet-option-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: rgba(241, 196, 15, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    flex-shrink: 0;
+}
+
+.saju-share-sheet-option-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.saju-share-sheet-option-text {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--gold-light, #e8d5a3);
+}
+
+.saju-share-sheet-option-sub {
+    font-size: 0.7rem;
+    color: var(--text-muted, #807868);
+    margin-top: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.saju-share-sheet-close {
+    display: block;
+    width: 100%;
+    padding: 11px;
+    margin-top: 10px;
+    background: transparent;
+    border: 1px solid rgba(241, 196, 15, 0.3);
+    border-radius: var(--radius-sm, 8px);
+    color: var(--gold-light, #e8d5a3);
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.saju-share-sheet-close:hover {
+    background: rgba(241, 196, 15, 0.08);
+}
+
 /* 신규 토스트는 기존 .toast 스타일을 그대로 사용 (추가 스타일 불필요) */
 
 /* ─── 반응형 / 인쇄 ─── */
@@ -209,7 +338,7 @@
 @media print {
     .saju-pwa-fab,
     .saju-pwa-modal-overlay,
-    .saju-share-modal-overlay {
+    .saju-share-sheet-overlay {
         display: none !important;
     }
 }

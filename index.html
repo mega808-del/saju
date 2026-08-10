@@ -388,15 +388,33 @@
         </div>
     </div>
 
-    <!-- ★ 신규: 공유 안내 모달 (Web Share API 미지원/차단 시 — 외부 브라우저 열기 / 링크 복사 / 닫기) -->
-    <div class="saju-share-modal-overlay" id="saju-share-modal">
-        <div class="saju-share-modal" role="dialog" aria-modal="true" aria-label="공유 안내">
-            <div class="saju-share-modal-icon">📤</div>
-            <h2 class="saju-share-modal-title">공유 안내</h2>
-            <p class="saju-share-modal-desc">카카오톡 등 앱 내부 브라우저에서는 시스템 공유 창이 제한될 수 있습니다. 외부 브라우저에서 열면 공유 버튼으로 카카오톡·문자·이메일·SNS 등에 공유할 수 있습니다.</p>
-            <button type="button" class="saju-share-modal-btn" id="saju-share-open-browser">🌐 Chrome / 삼성 인터넷에서 열기</button>
-            <button type="button" class="saju-share-modal-btn saju-share-modal-btn-copy" id="saju-share-copy">🔗 링크 복사</button>
-            <button type="button" class="saju-share-modal-close" id="saju-share-close">닫기</button>
+    <!-- ★ 신규: 공유 시트 (Web Share API 미지원/차단 시 — 카카오톡 / 문자 / 링크 복사) -->
+    <div class="saju-share-sheet-overlay" id="saju-share-sheet">
+        <div class="saju-share-sheet" role="dialog" aria-modal="true" aria-label="공유하기">
+            <div class="saju-share-sheet-handle"></div>
+            <h2 class="saju-share-sheet-title">공유하기</h2>
+            <button type="button" class="saju-share-sheet-option" id="saju-share-kakao">
+                <span class="saju-share-sheet-option-icon">💬</span>
+                <span class="saju-share-sheet-option-body">
+                    <span class="saju-share-sheet-option-text">카카오톡으로 공유</span>
+                    <span class="saju-share-sheet-option-sub">채팅방에 링크 전송</span>
+                </span>
+            </button>
+            <button type="button" class="saju-share-sheet-option" id="saju-share-sms">
+                <span class="saju-share-sheet-option-icon">✉️</span>
+                <span class="saju-share-sheet-option-body">
+                    <span class="saju-share-sheet-option-text">문자로 공유</span>
+                    <span class="saju-share-sheet-option-sub">휴대폰 문자 메시지 전송</span>
+                </span>
+            </button>
+            <button type="button" class="saju-share-sheet-option" id="saju-share-copy">
+                <span class="saju-share-sheet-option-icon">🔗</span>
+                <span class="saju-share-sheet-option-body">
+                    <span class="saju-share-sheet-option-text">링크 복사</span>
+                    <span class="saju-share-sheet-option-sub">https://mega808-del.github.io/saju/</span>
+                </span>
+            </button>
+            <button type="button" class="saju-share-sheet-close" id="saju-share-sheet-close">닫기</button>
         </div>
     </div>
 
