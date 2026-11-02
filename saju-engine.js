@@ -1319,6 +1319,135 @@ function buildFortuneJSON(result, inputMeta) {
     };
 }
 
+/* ═══════════════════════════════════════════
+   ★ v5.5: 자동 만세력 (천을귀인·원광만세력 동일 시각 규칙 기준)
+   - calculateSaju와 동일 파이프라인 사용: 동경 135° 표준시(KST) ·
+     정밀 절기 입절(황경 315° 입춘 연주 판정) · 야자시분일/자정분일 · 12월절 대운 기산
+   - 만세력 표 구성: 천간(+십성) / 지지(+12운성) / 지장간(+십성) / 12신살 + 대운수
+   ═══════════════════════════════════════════ */
+
+/* ★ v5.5.1: 만세력 오행 색칩 헬퍼 — 목(초록)/화(빨강)/토(노랑)/금(흰색)/수(검정) */
+function manseChar(hanja, ohaengKey, isSmall) {
+    const sizeCls = isSmall ? 'manse-char-sm' : '';
+    return `<span class="manse-char mo-${ohaengKey} ${sizeCls}">${hanja}</span>`;
+}
+
+function buildManseHTML(result, options = {}) {
+    const hourKnown = options.hourKnown !== false;
+    const P = result.pillars;
+    const dayGanIdx = result.dayGanIdx;
+
+    /* ★ v5.5.1: 전통 만세력 방향 — 오른쪽(끝 열)부터 년주 → 월주 → 일주 → 시주 (즉, 왼쪽에서 시주→년주) */
+    const colPillars = [P[3], P[2], P[1], P[0]];              // 시, 일, 월, 년 순서로 왼쪽→오른쪽
+    const colLabels = ['시주', '일주', '월주', '년주'];       // 표기 순서 (일주 강조는 왼쪽에서 2번째 열)
+
+    let html = '<table class="manse-table"><thead><tr>';
+    html += '<th class="manse-hl"></th>';
+    colLabels.forEach((lb, i) => {
+        html += `<th class="manse-hc ${i === 1 ? 'manse-day' : ''}" scope="col">${lb}</th>`;
+    });
+    html += '</tr></thead><tbody>';
+
+    const cell = (i, inner) => `
+        <td class="manse-c ${i === 1 ? 'manse-day' : ''}">${
+            (i === 0 && !hourKnown) ? '<span class="manse-none">—</span>' : inner
+        }</td>`;
+
+    // 1. 천간 (한자 + 오행 색칩, 십성 표기)
+    html += '<tr><td class="manse-rl" scope="row">천간</td>';
+    colPillars.forEach((p, i) => {
+        html += cell(i, `<span class="manse-pack">${manseChar(p.gan.name, p.gan.ohaeng)}<span class="manse-sub">${calcSipseong(dayGanIdx, p.ganIdx)}</span></span>`);
+    });
+    html += '</tr>';
+
+    // 2. 지지 (한자 + 오행 색칩, 12운성 표기) — colPillars[i]는 원본 P[3-i] (시,일,월,년)
+    html += '<tr><td class="manse-rl" scope="row">지지</td>';
+    colPillars.forEach((p, i) => {
+        html += cell(i, `<span class="manse-pack">${manseChar(p.ji.name, p.ji.ohaeng)}<span class="manse-sub">${result.wunseongs[3 - i]}</span></span>`);
+    });
+    html += '</tr>';
+
+    // 3. 지장간 (한자 + 오행 색칩, 십성 표기)
+    html += '<tr><td class="manse-rl" scope="row">지장간</td>';
+    colPillars.forEach((p, i) => {
+        if (i === 0 && !hourKnown) { html += cell(i, ''); return; }
+        const hgs = p.ji.hiddenGans.map(g => {
+            const gi = GANS.findIndex(x => x.name === g);
+            return `<span class="manse-hidden">${manseChar(g, GANS[gi].ohaeng, true)}<em>${calcSipseong(dayGanIdx, gi)}</em></span>`;
+        }).join('');
+        html += cell(i, hgs);
+    });
+    html += '</tr>';
+
+    // 4. 12신살 (colPillars[i] = 원본 P[3-i])
+    html += '<tr><td class="manse-rl" scope="row">12신살</td>';
+    colPillars.forEach((p, i) => {
+        html += cell(i, `<span class="manse-sub manse-sinsal">${result.sinsals[3 - i]}</span>`);
+    });
+    html += '</tr>';
+    html += '</tbody></table>';
+
+    // 대운수 / 시각 규칙 요약 (표준 만세력 계산법 명시)
+    const dw = result.daewoon;
+    const cdw = dw.daewoons.find(d => d.isCurrent);
+    const dirKor = dw.direction.replace(/\(|\)/g, '');
+    const jasiKor = result.jasiRule === 'midnight' ? '자정분일' : '야자시분일';
+    html += `
+        <div class="manse-meta">
+            <span class="manse-meta-item">📐 대운수 ${dw.startAge}세 ${dirKor}${cdw ? ` · 현재 ${cdw.ganjiKor}운(${cdw.startAge}~${cdw.endAge}세)` : ''}</span>
+            <span class="manse-meta-item">🕐 ${jasiKor} · KST(동경 135°) 정밀 절기 입절</span>
+        </div>`;
+
+    return html;
+}
+
+/* ★ v5.5: 명리학자 핵심 풀이 (30년 경력 명리학자의 단정 문체)
+   - 포괄 장문 대신 5줄 내외의 판단: 명식 → 용신 처방 → 현재 대운 → 올해 → 원국 주의
+   - 모든 문장은 calculateSaju 산출값(검증 앵커 기준 엔진)에서 도출 */
+function buildExpertReading(result, currentFortune) {
+    const P = result.pillars;
+    const yd = result.yongshinData;
+    const lines = [];
+
+    const ohaengKeyByPathsName = {};
+    OHAENG_CYCLE.forEach(k => { ohaengKeyByPathsName[OHAENG_NAMES[k]] = k; });
+    const ohaengKor = (nameStr) => {
+        const k = ohaengKeyByPathsName[nameStr];
+        return k ? OHAENG_KOR[k] : nameStr;
+    };
+
+    // ① 명식 판정
+    lines.push(`<li><strong>명식</strong> — 일간 ${result.dayGan.hangul}(${result.dayGan.name})이 월지 ${P[1].ji.hangul}에 앉았다. ${result.gyeokguk}이며 ${yd.strengthText}(${yd.score}점)으로 판정된다.</li>`);
+
+    // ② 용신 처방 (단정문)
+    const rx = yd.isStrong
+        ? `기운이 이미 충분하니 ${ohaengKor(yd.yongshin)}으로 힘을 내보내십시오. 쥐는 만큼 답답해진다.`
+        : `기운이 부족하니 ${ohaengKor(yd.yongshin)}을 반드시 보충하십시오. 이것이 팔자를 살리는 길이다.`;
+    lines.push(`<li><strong>용신</strong> — ${yd.yongshin} / 희신 ${yd.heeshin}. ${rx}</li>`);
+
+    // ③ 현재 대운
+    const cdw = result.daewoon.daewoons.find(d => d.isCurrent) || result.daewoon.daewoons[0];
+    if (cdw) {
+        const ganIdx = GANS.findIndex(g => g.name === cdw.ganji.charAt(0));
+        const phase = ganIdx >= 0 ? (SIPSEONG_PHASE[calcSipseong(result.dayGanIdx, ganIdx)] || '') : '';
+        lines.push(`<li><strong>대운</strong> — ${cdw.startAge}~${cdw.endAge}세(${cdw.startYear}~${cdw.endYear}년) ${cdw.ganjiKor}운, ${result.daewoon.direction.replace(/\(|\)/g, '')}이다. ${String(phase).replace(/\.$|\.\s*$/, '')}.</li>`);
+    }
+
+    // ④ 올해 세운
+    if (currentFortune) {
+        lines.push(`<li><strong>올해 ${currentFortune.year}년(${currentFortune.ganjiKor})</strong> — 일간과 ${currentFortune.sipseong} 기운이 겹친 해. ${String(currentFortune.advice || '').replace(/\.$|\.\s*$/, '')}.</li>`);
+    }
+
+    // ⑤ 원국 주의 (형충파해 최우선 1건, 원진장물 없으면 생략)
+    const hc = (result.hyeongchungDetails || [])[0];
+    if (hc) {
+        const head = String(hc.text || '').split(':')[0];
+        lines.push(`<li><strong>원국 주의</strong> — ${hc.a}·${hc.b}에 ${head}이 걸린다. ${HPH_TEXT[hc.type].split('관계입니다.')[1] ? HPH_TEXT[hc.type].split('관계입니다.')[1].trim() : ''}</li>`);
+    }
+
+    return `<ul class="expert-reading">${lines.join('')}</ul>`;
+}
+
 /* ★ v5.3: 명리학(입춘) 기준 '올해' 연도 판정
    - 실제 입춘 시각(황경 315°, 정밀 절기 공식) 이전이면 전년도로 판정
    - 예) 2027-01-15 접속 → 입춘(2027-02-04 경) 이전 → 2026년(丙午) 기준 15년 배열 생성 */
@@ -1338,5 +1467,7 @@ window.getOhaengAdvice = getOhaengAdvice;
 window.calcGyeokguk = calcGyeokguk;
 window.findSolarTermTime = findSolarTermTime;
 window.SIPSEONG_DETAIL = SIPSEONG_DETAIL;
+window.buildManseHTML = buildManseHTML;
+window.buildExpertReading = buildExpertReading;
 window.OHAENG_KOR = OHAENG_KOR;
 window.OHAENG_NAMES = OHAENG_NAMES;

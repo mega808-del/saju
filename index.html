@@ -71,12 +71,12 @@
 
                 <!-- Form -->
                 <form class="fortune-form" id="fortuneForm" autocomplete="off">
-                    <!-- Name -->
+                    <!-- ★ v5.5.2: 이름 선택사항 (미입력 시 '손님' 표시) -->
                     <div class="form-group">
                         <label class="form-label" for="saju_val_1">
-                            <span class="label-icon">👤</span> 이름
+                            <span class="label-icon">👤</span> 이름 <span class="label-optional">(선택)</span>
                         </label>
-                        <input type="text" id="saju_val_1" class="form-input" placeholder="이름을 입력하세요" maxlength="20" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly');" onblur="this.setAttribute('readonly','readonly');" required />
+                        <input type="text" id="saju_val_1" class="form-input" placeholder="이름을 입력하세요 (미입력 시 '손님')" maxlength="20" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly');" onblur="this.setAttribute('readonly','readonly');" />
                         <div class="input-glow"></div>
                     </div>
 
@@ -134,26 +134,16 @@
                         <p class="form-hint" id="calHint">※ 직접 타이핑(예: 19950515) 또는 달력 이미지 클릭 선택</p>
                     </div>
 
-                    <!-- Birth Time -->
+                    <!-- ★ v5.6.1: 태어난 시간 — 24시간 직접 입력(오전/오후 없이 HH:MM) + 시간 모름 체크박스 -->
                     <div class="form-group">
-                        <label class="form-label">
+                        <label class="form-label" for="saju_val_hour">
                             <span class="label-icon">🕐</span> 태어난 시간 <span class="label-optional">(선택)</span>
                         </label>
-                        <div class="time-grid" id="timeGrid">
-                            <button type="button" class="time-btn" data-hour="0"><span class="time-period">23-01</span><span class="time-name">자시</span></button>
-                            <button type="button" class="time-btn" data-hour="2"><span class="time-period">01-03</span><span class="time-name">축시</span></button>
-                            <button type="button" class="time-btn" data-hour="4"><span class="time-period">03-05</span><span class="time-name">인시</span></button>
-                            <button type="button" class="time-btn" data-hour="6"><span class="time-period">05-07</span><span class="time-name">묘시</span></button>
-                            <button type="button" class="time-btn" data-hour="8"><span class="time-period">07-09</span><span class="time-name">진시</span></button>
-                            <button type="button" class="time-btn" data-hour="10"><span class="time-period">09-11</span><span class="time-name">사시</span></button>
-                            <button type="button" class="time-btn" data-hour="12"><span class="time-period">11-13</span><span class="time-name">오시</span></button>
-                            <button type="button" class="time-btn" data-hour="14"><span class="time-period">13-15</span><span class="time-name">미시</span></button>
-                            <button type="button" class="time-btn" data-hour="16"><span class="time-period">15-17</span><span class="time-name">신시</span></button>
-                            <button type="button" class="time-btn" data-hour="18"><span class="time-period">17-19</span><span class="time-name">유시</span></button>
-                            <button type="button" class="time-btn" data-hour="20"><span class="time-period">19-21</span><span class="time-name">술시</span></button>
-                            <button type="button" class="time-btn" data-hour="22"><span class="time-period">21-23</span><span class="time-name">해시</span></button>
-                            <button type="button" class="time-btn time-btn-none active" data-hour=""><span class="time-name">시간 모름</span></button>
-                        </div>
+                        <input type="text" id="saju_val_hour" class="form-input time-input" inputmode="numeric" enterkeyhint="done" placeholder="예: 13:00 또는 06:25 (24시간)" maxlength="5" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" />
+                        <label class="lunar-leap-check hour-unknown-row">
+                            <input type="checkbox" id="saju_val_unknown" autocomplete="one-time-code" data-lpignore="true" data-form-type="other" />
+                            <span>태어난 시간을 모릅니다 (시주 계산 생략)</span>
+                        </label>
                         <!-- ★ v5.2: 자시 기준 선택 (야자시분일 기본 - 표준 만세력과 동일) -->
                         <div class="jasi-toggle-row" style="margin-top:10px;">
                             <span class="jasi-toggle-label">🌙 자시 기준</span>
@@ -162,7 +152,40 @@
                                 <button type="button" class="cal-btn" data-jasi="midnight">자정분일</button>
                             </div>
                         </div>
+                        <p class="form-hint">※ 24시간제로 입력 (낮/밤 구분: 13:00=오후 1시, 06:25=새벽 6시 25분)</p>
                         <p class="form-hint">※ 야자시분일: 23시~24시 출생은 다음날 일주로 계산 (표준 만세력과 동일)</p>
+                    </div>
+
+                    <!-- ★ v5.6: 출생지 (지역) — 표준시 정책(KST 동경 135°) 유지, 기록/확장용 -->                    <div class="form-group">
+                        <label class="form-label" for="saju_birth_place">
+                            <span class="label-icon">📍</span> 출생지 (지역)
+                        </label>
+                        <select id="saju_birth_place" class="form-input birthplace-select" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other">
+                            <option value="" selected>선택 안 함 (표준시 적용)</option>
+                            <option value="seoul_gg">서울 / 경기</option>
+                            <option value="incheon">인천</option>
+                            <option value="busan_gn">부산 / 경남</option>
+                            <option value="daegu_gb">대구 / 경북</option>
+                            <option value="gwangju_jn">광주 / 전남</option>
+                            <option value="daejeon_cc">대전 / 충청</option>
+                            <option value="ulsan">울산</option>
+                            <option value="gangwon">강원</option>
+                            <option value="jeonbuk">전북</option>
+                            <option value="jeju">제주</option>
+                        </select>
+                        <p class="form-hint">※ 사주 계산은 동경 135° 표준시(KST) 기준 — 지역 선택과 무관하게 동일 결과 (기록/확장용)</p>
+                    </div>
+
+
+                    <!-- ★ v5.5: 자동 만세력 (생년월일시 입력 시 즉시 표시, 별도 클릭 없음) -->
+                    <div class="manse-preview" id="mansePreview" style="display:none;">
+                        <div class="section-label manse-preview-label">
+                            <span class="label-line"></span>
+                            <span class="label-text">📜 만세력 (실시간)</span>
+                            <span class="label-line"></span>
+                        </div>
+                        <div class="manse-preview-board card-glass" id="mansePreviewTable"></div>
+                        <p class="form-hint">※ 동경 135° 표준시(KST)·정밀 절기 입절·야자시분일 — 천을귀인·원광만세력과 동일 시간 규칙</p>
                     </div>
 
                     <!-- 궁합 모드 토글 -->
@@ -181,8 +204,8 @@
                             <span class="divider-line"></span>
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="saju_val_5"><span class="label-icon">👤</span> 이름</label>
-                            <input type="text" id="saju_val_5" class="form-input" placeholder="상대방 이름을 입력하세요" maxlength="20" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly');" onblur="this.setAttribute('readonly','readonly');" />
+                            <label class="form-label" for="saju_val_5"><span class="label-icon">👤</span> 이름 <span class="label-optional">(선택)</span></label>
+                            <input type="text" id="saju_val_5" class="form-input" placeholder="상대방 이름 (미입력 시 '상대')" maxlength="20" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly');" onblur="this.setAttribute('readonly','readonly');" />
                         </div>
                         <div class="form-group">
                             <label class="form-label"><span class="label-icon">⚤</span> 성별</label>
@@ -217,22 +240,12 @@
                             </label>
                         </div>
                         <div class="form-group">
-                            <label class="form-label"><span class="label-icon">🕐</span> 태어난 시간 <span class="label-optional">(선택)</span></label>
-                            <div class="time-grid" id="timeGrid2">
-                                <button type="button" class="time-btn active" data-hour=""><span class="time-name">시간 모름</span></button>
-                                <button type="button" class="time-btn" data-hour="0"><span class="time-name">자시(23-01)</span></button>
-                                <button type="button" class="time-btn" data-hour="2"><span class="time-name">축시(01-03)</span></button>
-                                <button type="button" class="time-btn" data-hour="4"><span class="time-name">인시(03-05)</span></button>
-                                <button type="button" class="time-btn" data-hour="6"><span class="time-name">묘시(05-07)</span></button>
-                                <button type="button" class="time-btn" data-hour="8"><span class="time-name">진시(07-09)</span></button>
-                                <button type="button" class="time-btn" data-hour="10"><span class="time-name">사시(09-11)</span></button>
-                                <button type="button" class="time-btn" data-hour="12"><span class="time-name">오시(11-13)</span></button>
-                                <button type="button" class="time-btn" data-hour="14"><span class="time-name">미시(13-15)</span></button>
-                                <button type="button" class="time-btn" data-hour="16"><span class="time-name">신시(15-17)</span></button>
-                                <button type="button" class="time-btn" data-hour="18"><span class="time-name">유시(17-19)</span></button>
-                                <button type="button" class="time-btn" data-hour="20"><span class="time-name">술시(19-21)</span></button>
-                                <button type="button" class="time-btn" data-hour="22"><span class="time-name">해시(21-23)</span></button>
-                            </div>
+                            <label class="form-label" for="saju_val_hour2"><span class="label-icon">🕐</span> 태어난 시간 <span class="label-optional">(선택)</span></label>
+                            <input type="text" id="saju_val_hour2" class="form-input time-input" inputmode="numeric" enterkeyhint="done" placeholder="예: 13:00 또는 06:25 (24시간)" maxlength="5" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" />
+                            <label class="lunar-leap-check hour-unknown-row">
+                                <input type="checkbox" id="saju_val_unknown2" autocomplete="one-time-code" data-lpignore="true" data-form-type="other" />
+                                <span>태어난 시간을 모릅니다 (시주 계산 생략)</span>
+                            </label>
                         </div>
                     </div>
 
@@ -290,13 +303,21 @@
                     </div>
                 </div>
 
-                <!-- 1. 사주팔자 (Pillars) -->
+                <!-- ★ v5.5: 명리학자 핵심 풀이 (단정 문체, 핵심만) -->
                 <div class="section-label reveal">
                     <span class="label-line"></span>
-                    <span class="label-text">사주팔자</span>
+                    <span class="label-text">명리학자 핵심 풀이</span>
                     <span class="label-line"></span>
                 </div>
-                <div class="saju-pillars" id="sajuPillars"></div>
+                <div class="expert-reading-card reveal" id="expertReadingSection"></div>
+
+                <!-- ★ v5.6: 만세력 표 (천간·지지·지장간·12신살·대운수) — 사주팔자 카드와 중복되므로 이 표 하나만 표시 -->
+                <div class="section-label reveal">
+                    <span class="label-line"></span>
+                    <span class="label-text">사주팔자 · 만세력</span>
+                    <span class="label-line"></span>
+                </div>
+                <div class="manse-result reveal" id="manseResultSection"></div>
 
                 <!-- 2. 신강/신약, 용신, 희신, 격국 분석 -->
                 <div class="section-label reveal">

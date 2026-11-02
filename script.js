@@ -10,16 +10,99 @@ const YEAR_COUNT = 15;
 
 let selectedGender = 'male';
 let selectedCal = 'solar';
-let selectedHour = '';
+let selectedHour = '';          // ★ v5.6: 시간 직접 입력(type=time)의 시(HH) 문자열, ''=시간 모름
+let selectedFullTime = '';      // ★ v5.6: HH:MM 전체 (기록용, 사주 계산에는 시만 사용)
+let selectedBirthPlace = '';    // ★ v5.6: 출생지 (기록/확장용 — 계산은 KST 표준시 고정)
 
 let isCompatibilityMode = false;
 let selectedGender2 = 'male';
 let selectedHour2 = '';
+let selectedFullTime2 = '';
 
 // ★ v5.2: 자시 기준 (야자시분일 기본 - 표준 만세력과 동일)
 let selectedJasi = 'yajasi';
 
 let _lastResult = null;
+
+/* ═══════════════════════════════════════════
+★ v5.5: 공용 계산 헬퍼 (제출·자동 만세력 양쪽에서 사용)
+*/
+
+function isValidDate(y, m, d) {
+    // 날짜 유효성 검사 (예: 2023-02-30 방지)
+    if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)) return false;
+    const dt = new Date(y, m - 1, d);
+    return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
+
+// v5.1: 공통 사주 계산 헬퍼 (유효성 검사 + 오류 처리 단일화)
+// v5.2: jasiRule(야자시분일/자정분일) 8번째 파라미터 전달
+function computeSaju(y, m, d, hour, gender, cal, leap, jasiRule) {
+    if (!isValidDate(y, m, d)) return { ok: false, reason: 'invalid-date' };
+    if (cal === 'lunar' && typeof KoreanLunarCalendar === 'undefined') return { ok: false, reason: 'no-lunar-lib' };
+    try {
+        // ★ v5.6: 시간 직접 입력(HH:MM) 도입 — 시(H) 값 그대로 엔진 전달 (분은 지지 계산에 영향 없음).
+        // 야자시(23시) 처리는 엔진에서 jasiRule(야자시분일/자정분일)에 따라 다음날 일주 여부 판정 → 기존 로직 그대로 유지.
+        return { ok: true, result: window.calculateSaju(y, m, d, String(hour), gender, cal, !!leap, jasiRule || 'yajasi') };
+    } catch (err) {
+        console.error('사주 계산 오류:', err);
+        return { ok: false, reason: 'calc-error' };
+    }
+}
+
+/* ═══════════════════════════════════════════
+★ v5.5: 자동 만세력 (생년월일시 입력 시 운세 보기 없이 즉시 표시)
+- 천을귀인·원광만세력과 동일 시각 규칙: KST(동경 135°) · 정밀 절기 입절 · 야자시분일
+- 입력이 완전하지 않으면 조용히 숨김 (토스트/에러 없음)
+*/
+
+let _mansePreviewTimer = null;
+
+/* ★ v5.6.1: 24시간 HH:MM 시간 입력 도우미 (오전/오후 없음)
+   - formatTimeField : 타이핑 중 숫자만 수집, 4자리 초과 억제, 중간에 자동 콜론 삽입 (13:00 / 06:25)
+   - finalizeTimeField: 입력 완료(blur/change) 시 시 0~23 · 분 0~59로 클램프 + 2자리 패딩 */
+function formatTimeField(el) {
+    const v = (el.value || '').replace(/[^0-9]/g, '').slice(0, 4);
+    if (!v) { el.value = ''; return; }
+    if (v.length <= 2) { el.value = v; return; }
+    el.value = v.slice(0, 2) + ':' + v.slice(2);
+}
+
+function finalizeTimeField(el) {
+    const v = (el.value || '').replace(/[^0-9]/g, '').slice(0, 4);
+    if (!v) { el.value = ''; return; }
+    const hh = Math.min(parseInt(v.slice(0, 2), 10) || 0, 23);
+    const mm = Math.min(parseInt(v.slice(2, 4) || '0', 10) || 0, 59);
+    el.value = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+}
+
+function parseBirthDate(val) {
+    const m = String(val || '').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (!m) return null;
+    return { y: +m[1], m: +m[2], d: +m[3] };
+}
+
+function updateMansePreview() {
+    const wrap = $('#mansePreview');
+    const table = $('#mansePreviewTable');
+    if (!wrap || !table) return;
+    clearTimeout(_mansePreviewTimer);
+    _mansePreviewTimer = setTimeout(() => {
+        const date = parseBirthDate($('#saju_val_3') ? $('#saju_val_3').value : '');
+        if (!date) { wrap.style.display = 'none'; return; }
+        const leap = !!(selectedCal === 'lunar' && $('#saju_val_2') && $('#saju_val_2').checked);
+        const c = computeSaju(date.y, date.m, date.d, selectedHour, selectedGender, selectedCal, leap, selectedJasi);
+        if (!c.ok) { wrap.style.display = 'none'; return; }
+        table.innerHTML = window.buildManseHTML(c.result, { hourKnown: String(selectedHour) !== '' });
+        wrap.style.display = 'block';
+    }, 200);
+}
+
+function hideMansePreview() {
+    if (_mansePreviewTimer) clearTimeout(_mansePreviewTimer);
+    const wrap = $('#mansePreview');
+    if (wrap) wrap.style.display = 'none';
+}
 
 document.addEventListener('DOMContentLoaded', () => {
     // Initialize Pinch Zoom Engine
@@ -121,6 +204,16 @@ function setupSingleDualPicker(textInputSel, btnCalSel, hiddenPickerSel) {
 function setupFormEvents() {
     const form = $('#fortuneForm');
 
+
+    // v5.5: 날짜·윤달 입력 → 자동 만세력 즉시 갱신
+    ['#saju_val_3', '#saju_val_4'].forEach(sel => {
+        const el = $(sel);
+        if (el) el.addEventListener('input', updateMansePreview);
+        if (el) el.addEventListener('change', updateMansePreview);
+    });
+    const leapCb = $('#saju_val_2');
+    if (leapCb) leapCb.addEventListener('change', updateMansePreview);
+
     // Calendar Toggle (v5.1: 음력 선택 시 윤달 입력란 표시)
     $('#calendarToggle').addEventListener('click', (e) => {
         const btn = e.target.closest('.cal-btn');
@@ -136,6 +229,7 @@ function setupFormEvents() {
         if (leapGroup) leapGroup.style.display = selectedCal === 'lunar' ? 'block' : 'none';
         const leapGroup2 = $('#intercalationGroup2');
         if (leapGroup2) leapGroup2.style.display = selectedCal === 'lunar' ? 'block' : 'none';
+        updateMansePreview();
     });
 
     // Gender Toggle
@@ -145,16 +239,47 @@ function setupFormEvents() {
         $$('#genderToggle .gender-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         selectedGender = btn.dataset.gender;
+        updateMansePreview(); // 대운수 기산에 성별 반영
     });
 
-    // Time Grid
-    $('#timeGrid').addEventListener('click', (e) => {
-        const btn = e.target.closest('.time-btn');
-        if (!btn) return;
-        $$('#timeGrid .time-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        selectedHour = btn.dataset.hour;
-    });
+    // ★ v5.6: 시간 직접 입력 + 시간 모름 체크박스 (구 12지지 버튼 그리드 대체)
+    const timeInput1 = $('#saju_val_hour');
+    const unknownCb1 = $('#saju_val_unknown');
+    const syncTimeState1 = () => {
+        const digits = (timeInput1.value || '').replace(/[^0-9]/g, '');
+        if (digits === '') {
+            selectedFullTime = '';
+            selectedHour = ''; // 빈 값 → 시간 모름
+        } else {
+            selectedFullTime = timeInput1.value || '';
+            selectedHour = String(Math.min(parseInt(digits.slice(0, 2), 10) || 0, 23)).padStart(2, '0');
+            if (unknownCb1 && unknownCb1.checked) unknownCb1.checked = false;
+        }
+        updateMansePreview();
+    };
+    if (timeInput1) {
+        timeInput1.addEventListener('input', () => { formatTimeField(timeInput1); syncTimeState1(); });
+        timeInput1.addEventListener('change', () => { finalizeTimeField(timeInput1); syncTimeState1(); });
+        timeInput1.addEventListener('blur', () => { finalizeTimeField(timeInput1); syncTimeState1(); });
+    }
+    if (unknownCb1) {
+        unknownCb1.addEventListener('change', () => {
+            if (unknownCb1.checked) {
+                selectedHour = '';
+                selectedFullTime = '';
+                if (timeInput1) { timeInput1.value = ''; timeInput1.disabled = true; }
+            } else if (timeInput1) {
+                timeInput1.disabled = false;
+            }
+            updateMansePreview();
+        });
+    }
+
+    // ★ v5.6: 출생지(지역) 선택 — 사주 계산 시각 표준은 KST(동경 135°) 고정, 이 값은 기록/확장용
+    const placeSel = $('#saju_birth_place');
+    if (placeSel) {
+        placeSel.addEventListener('change', () => { selectedBirthPlace = placeSel.value; });
+    }
 
     // ★ v5.2: 자시 기준 토글 (야자시분일 / 자정분일)
     if ($('#jasiToggle')) {
@@ -164,6 +289,7 @@ function setupFormEvents() {
             $$('#jasiToggle .cal-btn').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
             selectedJasi = btn.dataset.jasi;
+            updateMansePreview(); // 야자시분일/자정분일 규칙 즉시 반영
         });
     }
 
@@ -194,36 +320,38 @@ function setupFormEvents() {
         selectedGender2 = btn.dataset.gender;
     });
 
-    $('#timeGrid2').addEventListener('click', (e) => {
-        const btn = e.target.closest('.time-btn');
-        if (!btn) return;
-        $$('#timeGrid2 .time-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        selectedHour2 = btn.dataset.hour;
-    });
-
-    // 날짜 유효성 검사 (예: 2023-02-30 방지)
-    function isValidDate(y, m, d) {
-        if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)) return false;
-        const dt = new Date(y, m - 1, d);
-        return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
-    }
-
-    // v5.1: 공통 사주 계산 헬퍼 (유효성 검사 + 오류 처리 단일화)
-    // v5.2: jasiRule(야자시분일/자정분일) 8번째 파라미터 전달
-    function computeSaju(y, m, d, hour, gender, cal, leap, jasiRule) {
-        if (!isValidDate(y, m, d)) return { ok: false, reason: 'invalid-date' };
-        if (cal === 'lunar' && typeof KoreanLunarCalendar === 'undefined') return { ok: false, reason: 'no-lunar-lib' };
-        try {
-            // ★ v5.2: 야자시분일 선택 시 자시 버튼(0)을 야자시(23)로 해석 (엔진은 원시 hour 그대로 사용)
-            let effHour = hour;
-            if (String(hour) === '0' && (jasiRule || 'yajasi') === 'yajasi') effHour = '23';
-            return { ok: true, result: window.calculateSaju(y, m, d, effHour, gender, cal, !!leap, jasiRule || 'yajasi') };
-        } catch (err) {
-            console.error('사주 계산 오류:', err);
-            return { ok: false, reason: 'calc-error' };
+    // ★ v5.6: 상대방 시간 직접 입력 + 시간 모름 체크박스
+    const timeInput2 = $('#saju_val_hour2');
+    const unknownCb2 = $('#saju_val_unknown2');
+    const syncTimeState2 = () => {
+        const digits = (timeInput2.value || '').replace(/[^0-9]/g, '');
+        if (digits === '') {
+            selectedFullTime2 = '';
+            selectedHour2 = '';
+        } else {
+            selectedFullTime2 = timeInput2.value || '';
+            selectedHour2 = String(Math.min(parseInt(digits.slice(0, 2), 10) || 0, 23)).padStart(2, '0');
+            if (unknownCb2 && unknownCb2.checked) unknownCb2.checked = false;
         }
+    };
+    if (timeInput2) {
+        timeInput2.addEventListener('input', () => { formatTimeField(timeInput2); syncTimeState2(); });
+        timeInput2.addEventListener('change', () => { finalizeTimeField(timeInput2); syncTimeState2(); });
+        timeInput2.addEventListener('blur', () => { finalizeTimeField(timeInput2); syncTimeState2(); });
     }
+    if (unknownCb2) {
+        unknownCb2.addEventListener('change', () => {
+            if (unknownCb2.checked) {
+                selectedHour2 = '';
+                selectedFullTime2 = '';
+                if (timeInput2) { timeInput2.value = ''; timeInput2.disabled = true; }
+            } else if (timeInput2) {
+                timeInput2.disabled = false;
+            }
+        });
+    }
+
+    // 날짜 유효성 검사·사주 계산 헬퍼는 v5.5부터 전역(isValidDate/computeSaju)으로 이동 — 아래 참조
 
     function sajuErrorMessage(reason, who) {
         const prefix = who ? who + ' ' : '';
@@ -235,10 +363,11 @@ function setupFormEvents() {
     // Form Submit (v5.1: 사전 검증 후 계산 - 부분 상태 방지 + 윤달 연동)
     form.addEventListener('submit', (e) => {
         e.preventDefault();
-        const name = $('#saju_val_1').value.trim();
+        // ★ v5.5.2: 이름 선택사항 — 미입력 시 '손님'으로 표시되고 레이블/계산은 생년월일(시) 기준으로 진행
+        const rawName = $('#saju_val_1').value.trim();
+        const name = rawName || '손님';
         const birthVal = $('#saju_val_3').value.trim();
 
-        if (!name) { showToast('이름을 입력해주세요.', '⚠️'); return; }
         if (!birthVal || birthVal.length < 10) { showToast('생년월일을 YYYY-MM-DD (예: 19950515) 형식으로 입력 혹은 달력에서 선택해주세요.', '⚠️'); return; }
 
         const [y, m, d] = birthVal.split('-').map(Number);
@@ -247,10 +376,10 @@ function setupFormEvents() {
         // 1. 궁합 모드: 상대방 입력 사전 검증 (검증 통과 전에는 아무 상태도 변경하지 않음)
         let name2 = '', y2 = 0, m2 = 0, d2 = 0, isIntercalation2 = isIntercalation, c2 = null;
         if (isCompatibilityMode) {
-            name2 = $('#saju_val_5').value.trim();
+            name2 = $('#saju_val_5').value.trim() || '상대';
             const birth2 = $('#saju_val_6').value.trim();
-            if (!name2 || !birth2 || birth2.length < 10) {
-                showToast('궁합 모드입니다. 상대방 정보도 입력해주세요.', '⚠️');
+            if (!birth2 || birth2.length < 10) {
+                showToast('궁합 모드입니다. 상대방 생년월일도 입력해주세요. (이름은 선택)', '⚠️');
                 return;
             }
             [y2, m2, d2] = birth2.split('-').map(Number);
@@ -269,7 +398,7 @@ function setupFormEvents() {
             return;
         }
         const result = c1.result;
-        _lastResult = { name, year: y, month: m, day: d, gender: selectedGender, cal: selectedCal, hour: selectedHour, isIntercalation, jasi: selectedJasi, result };
+        _lastResult = { name, year: y, month: m, day: d, gender: selectedGender, cal: selectedCal, hour: selectedHour, fullTime: selectedFullTime, birthPlace: selectedBirthPlace, isIntercalation, jasi: selectedJasi, result };
 
         displayResults(name, y, m, d, result);
 
@@ -277,9 +406,11 @@ function setupFormEvents() {
         if (isCompatibilityMode && c2) {
             const result2 = c2.result;
             const compat = window.calculateCompatibility(result, result2);
-            _lastResult.compat = { name2, year: y2, month: m2, day: d2, gender: selectedGender2, hour: selectedHour2, isIntercalation: isIntercalation2, result: result2, compat };
+            _lastResult.compat = { name2, year: y2, month: m2, day: d2, gender: selectedGender2, hour: selectedHour2, fullTime: selectedFullTime2, isIntercalation: isIntercalation2, result: result2, compat };
             renderCompatibility(name, result, name2, result2, compat);
-            showToast(`${name}님과 ${name2}님의 궁합을 분석했습니다!`, '💑');
+            const label1 = name !== '손님' ? name + '님과 ' : '';
+            const label2 = name2 !== '상대' ? name2 + '님의' : '두 분의';
+            showToast(`${label1}${label2} 궁합을 분석했습니다!`, '💑');
         } else {
             $('#compatResultContainer').style.display = 'none';
         }
@@ -290,7 +421,7 @@ function setupFormEvents() {
         resSec.classList.add('visible');
         window.scrollTo({ top: 0, behavior: 'smooth' });
 
-        showToast(`${name}님의 사주를 분석했습니다!`, '🔮');
+        showToast(name !== '손님' ? `${name}님의 사주를 분석했습니다!` : '사주를 분석했습니다!', '🔮');
     });
 
     // Back, Save, Print
@@ -339,8 +470,18 @@ function resetFormInputs() {
     setActiveToggle('#genderToggle2 .gender-btn', 'male', 'gender');
     setActiveToggle('#calendarToggle .cal-btn', 'solar', 'cal');
     if ($('#jasiToggle')) setActiveToggle('#jasiToggle .cal-btn', 'yajasi', 'jasi');
-    setActiveToggle('#timeGrid .time-btn', '', 'hour');
-    setActiveToggle('#timeGrid2 .time-btn', '', 'hour');
+    // ★ v5.6: 시간 직접 입력·출생지 초기화
+    selectedFullTime = '';
+    selectedFullTime2 = '';
+    selectedBirthPlace = '';
+    ['#saju_val_hour', '#saju_val_hour2', '#saju_birth_place'].forEach(sel => {
+        const el = $(sel);
+        if (el) { el.value = ''; el.disabled = false; }
+    });
+    ['#saju_val_unknown', '#saju_val_unknown2'].forEach(sel => {
+        const el = $(sel);
+        if (el) el.checked = false;
+    });
     setActiveToggle('#compatModeToggle .toggle-btn', 'single', 'mode');
 
     // 달력 힌트·윤달·궁합 UI 복원
@@ -356,6 +497,8 @@ function resetFormInputs() {
     if (compatFields) compatFields.style.display = 'none';
     const submitText = $('#btnSubmit .btn-submit-text');
     if (submitText) submitText.textContent = '🔮 운세 보기';
+
+    hideMansePreview();
 
     showToast('입력 내용을 초기화했습니다.', '↺');
 }
@@ -379,22 +522,9 @@ function displayResults(name, year, month, day, result) {
     $('#profileBirth').textContent = birthStr;
     $('#profileInitials').textContent = name.charAt(0);
 
-    // 1. 사주팔자 (Pillars)
+    // 1. 사주팔자 카드 — v5.6 만세력 표와 중복되어 제거 (만세력 표가 년~시 주 + 지장간 + 신살을 모두 표시)
     const pillarNames = ['년주', '월주', '일주', '시주'];
     const pillarsData = [yearPillar, monthPillar, dayPillar, hourPillar];
-    let pillarsHtml = '';
-    pillarsData.forEach((p, i) => {
-        const ohaengClass = 'ohaeng-' + p.gan.ohaeng;
-        pillarsHtml += `
-            <div class="pillar-card">
-                <div class="pillar-label">${pillarNames[i]}</div>
-                <div class="pillar-gan">${p.gan.name}</div>
-                <div class="pillar-ji">${p.ji.hangul}</div>
-                <div class="pillar-ohaeng ${ohaengClass}">${window.OHAENG_NAMES[p.gan.ohaeng]}</div>
-            </div>
-        `;
-    });
-    $('#sajuPillars').innerHTML = pillarsHtml;
 
     // 2. 용신 및 격국 분석 (v5.0: 개인별 동적 해설 포함)
     const yd = result.yongshinData;
@@ -449,6 +579,16 @@ function displayResults(name, year, month, day, result) {
     renderBaseDateTime(now, currentYear, fortunes.length ? fortunes[0].ganjiKor : '');
     renderYearNav(fortunes);
     renderYearlyFortune(fortunes);
+
+    // ★ v5.5: 명리학자 핵심 풀이 + 만세력 표 (표준 시각 규칙 기반)
+    const expertEl = $('#expertReadingSection');
+    if (expertEl && window.buildExpertReading) {
+        expertEl.innerHTML = window.buildExpertReading(result, fortunes[0]);
+    }
+    const manseEl = $('#manseResultSection');
+    if (manseEl && window.buildManseHTML) {
+        manseEl.innerHTML = window.buildManseHTML(result, { hourKnown: String(selectedHour) !== '' });
+    }
 }
 
 /* ─── 운세 조회 기준일시 표시 (v5.3) ─── */
@@ -887,6 +1027,16 @@ function setActiveToggle(selector, value, dataKey) {
     });
 }
 
+// ★ v5.6: 저장된 시간 데이터(구 버튼 형식 '14' 또는 신규 fullTime 'HH:MM')를 time입력 필드로 복원
+function restoreTimeInput(sel, hour, fullTime) {
+    const el = $(sel);
+    if (!el) return;
+    const val = (fullTime && /^\d{1,2}:\d{2}$/.test(fullTime))
+        ? fullTime
+        : (/^\d+$/.test(hour) ? `${String(hour).padStart(2, '0')}:00` : '');
+    if (val) { el.value = val; el.disabled = false; }
+}
+
 function loadSavedData() {
     const raw = localStorage.getItem('lee_saju_data');
     if (!raw) return;
@@ -910,9 +1060,14 @@ function loadSavedData() {
         const calHint = $('#calHint');
         if (calHint) calHint.textContent = selectedCal === 'solar' ? '※ 직접 타이핑(예: 19950515) 또는 달력 이미지 클릭 선택' : '※ 음력 생년월일 입력 (동일 사주로 양력 자동 변환)';
     }
-    if (data.hour !== undefined && data.hour !== null) {
+    if (data.hour !== undefined && data.hour !== null && data.hour !== '') {
         selectedHour = String(data.hour);
-        setActiveToggle('#timeGrid .time-btn', String(data.hour), 'hour');
+        restoreTimeInput('#saju_val_hour', String(data.hour), data.fullTime);
+    }
+    if (data.birthPlace) {
+        selectedBirthPlace = data.birthPlace;
+        const ps = $('#saju_birth_place');
+        if (ps) ps.value = data.birthPlace;
     }
     if (data.isIntercalation && $('#saju_val_2')) {
         $('#saju_val_2').checked = !!data.isIntercalation;
@@ -938,9 +1093,9 @@ function loadSavedData() {
             $('#saju_val_7').value = f;
         }
         if (data.compat.gender) { selectedGender2 = data.compat.gender; setActiveToggle('#genderToggle2 .gender-btn', data.compat.gender, 'gender'); }
-        if (data.compat.hour !== undefined && data.compat.hour !== null) {
+        if (data.compat.hour !== undefined && data.compat.hour !== null && data.compat.hour !== '') {
             selectedHour2 = String(data.compat.hour);
-            setActiveToggle('#timeGrid2 .time-btn', String(data.compat.hour), 'hour');
+            restoreTimeInput('#saju_val_hour2', String(data.compat.hour), data.compat.fullTime);
         }
         if (data.compat.isIntercalation && $('#saju_val_8')) {
             $('#saju_val_8').checked = !!data.compat.isIntercalation;
@@ -949,5 +1104,6 @@ function loadSavedData() {
         if (leapGroup2) leapGroup2.style.display = selectedCal === 'lunar' ? 'block' : 'none';
     }
 
-    showToast(`${data.name}님의 저장된 정보를 불러왔습니다.`, '📂');
+    const savedName = data.name || '손님';
+    showToast(savedName !== '손님' ? `${savedName}님의 저장된 정보를 불러왔습니다.` : '저장된 정보를 불러왔습니다.', '📂');
 }
