@@ -19,9 +19,10 @@ chk(!/class="manse-kor"/.test(html1), '천간·지지 한자만 표기(한글 �
 const html1n = window.buildManseHTML(r1, { hourKnown: false });
 chk(html1n.includes('manse-none'), '시간 모름 시 시주 — 표기');
 
-// [2] 야자시: 1988-06-01 23시 → 다음날 일주 + 규칙 문구
-const r2 = window.calculateSaju(1988, 6, 1, '23', 'male', 'solar');
-chk(r2.isYajasi === true, '야자시 판정(1988-06-01 23시)');
+// [2] 야자시: 1988-06-01 23:30(서울 진태양시 23:00) → 다음날 일주 + 규칙 문구  /  23:00은 해시(당일)
+const r2 = window.calculateSaju(1988, 6, 1, '23.5', 'male', 'solar');
+chk(r2.isYajasi === true, '야자시 판정(1988-06-01 23:30)');
+chk((() => { const r = window.calculateSaju(1988, 6, 1, '23', 'male', 'solar'); return r.isYajasi === false && r.pillars[3].ji.hangul === '해'; })(), '야자시 경계 이전(23:00)은 해시·당일 판정');
 const html2 = window.buildManseHTML(r2, { hourKnown: true });
 chk(html2.includes('야자시분일'), '규칙 문구: 야자시분일 표기');
 

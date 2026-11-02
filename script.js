@@ -41,8 +41,8 @@ function computeSaju(y, m, d, hour, gender, cal, leap, jasiRule) {
     if (!isValidDate(y, m, d)) return { ok: false, reason: 'invalid-date' };
     if (cal === 'lunar' && typeof KoreanLunarCalendar === 'undefined') return { ok: false, reason: 'no-lunar-lib' };
     try {
-        // ★ v5.6: 시간 직접 입력(HH:MM) 도입 — 시(H) 값 그대로 엔진 전달 (분은 지지 계산에 영향 없음).
-        // 야자시(23시) 처리는 엔진에서 jasiRule(야자시분일/자정분일)에 따라 다음날 일주 여부 판정 → 기존 로직 그대로 유지.
+        // ★ v5.7: 서울 진태양시 보정(−30분) 도입 — 시(HH) + 분(MM)을 분수 시각(예: "11", "23.5")으로 엔진 전달.
+        // 야자시(진태양시 23:00 = 표준시 23:30 이후) 처리는 엔진이 jasiRule과 함께 판정.
         return { ok: true, result: window.calculateSaju(y, m, d, String(hour), gender, cal, !!leap, jasiRule || 'yajasi') };
     } catch (err) {
         console.error('사주 계산 오류:', err);
@@ -252,7 +252,9 @@ function setupFormEvents() {
             selectedHour = ''; // 빈 값 → 시간 모름
         } else {
             selectedFullTime = timeInput1.value || '';
-            selectedHour = String(Math.min(parseInt(digits.slice(0, 2), 10) || 0, 23)).padStart(2, '0');
+            const d1 = (timeInput1.value || '').match(/^(\d{1,2}):(\d{2})$/);
+            // ★ v5.7: 시+분을 분수 시각 문자열로 저장 (예: 11:00→"11", 11:30→"11.5", 23:45→"23.75")
+            selectedHour = String((parseInt(d1[1], 10) || 0) + (parseInt(d1[2], 10) || 0) / 60);
             if (unknownCb1 && unknownCb1.checked) unknownCb1.checked = false;
         }
         updateMansePreview();
@@ -330,7 +332,8 @@ function setupFormEvents() {
             selectedHour2 = '';
         } else {
             selectedFullTime2 = timeInput2.value || '';
-            selectedHour2 = String(Math.min(parseInt(digits.slice(0, 2), 10) || 0, 23)).padStart(2, '0');
+            const d2 = (timeInput2.value || '').match(/^(\d{1,2}):(\d{2})$/);
+            selectedHour2 = String((parseInt(d2[1], 10) || 0) + (parseInt(d2[2], 10) || 0) / 60);
             if (unknownCb2 && unknownCb2.checked) unknownCb2.checked = false;
         }
     };
@@ -551,7 +554,7 @@ function displayResults(name, year, month, day, result) {
         </div>
         ${result.gyeokgukDesc ? `<div style="margin-top:8px; font-size:0.82rem; color:var(--text-secondary); line-height:1.6;">🎯 ${result.gyeokguk} — ${result.gyeokgukDesc}</div>` : ''}
         ${yd.desc ? `<div style="margin-top:12px; padding:12px 14px; border-left:3px solid var(--gold-bright); background:rgba(241,196,15,0.06); border-radius:8px; font-size:0.85rem; line-height:1.7; color:var(--text-primary);">${yd.desc}</div>` : ''}
-        ${result.isYajasi ? `<div style="margin-top:8px; font-size:0.78rem; color:#ec4899;">🌙 야자시(23시~24시) 출생으로 판정되어 다음날 일주를 기준으로 계산했습니다.</div>` : ''}
+        ${result.isYajasi ? `<div style="margin-top:8px; font-size:0.78rem; color:#ec4899;">🌙 야자시(서울 진태양시 23시 이후 출생, 표준시 기준 23:30~23:59) 판정 — 다음날 일주를 기준으로 계산했습니다.</div>` : ''}
     `;
 
     // 3. 대운 (Daewoon)
@@ -1027,13 +1030,20 @@ function setActiveToggle(selector, value, dataKey) {
     });
 }
 
-// ★ v5.6: 저장된 시간 데이터(구 버튼 형식 '14' 또는 신규 fullTime 'HH:MM')를 time입력 필드로 복원
+// ★ v5.6: 저장된 시간 데이터(구 버튼 형식 '14', 신규 'HH:MM' 또는 분수 시각 '23.5')를 time입력 필드로 복원
 function restoreTimeInput(sel, hour, fullTime) {
     const el = $(sel);
     if (!el) return;
-    const val = (fullTime && /^\d{1,2}:\d{2}$/.test(fullTime))
+    let val = (fullTime && /^\d{1,2}:\d{2}$/.test(fullTime))
         ? fullTime
         : (/^\d+$/.test(hour) ? `${String(hour).padStart(2, '0')}:00` : '');
+    // ★ v5.7: 분수 시각("11.5"=11:30, "23.75"=23:45) 복원 보정
+    if (!val && /^\d+(\.\d+)?$/.test(hour)) {
+        const f = parseFloat(hour);
+        const hh = Math.floor(f);
+        const mm = Math.min(59, Math.max(0, Math.round((f - hh) * 60)));
+        val = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    }
     if (val) { el.value = val; el.disabled = false; }
 }
 

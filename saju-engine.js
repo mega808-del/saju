@@ -242,13 +242,20 @@ function calcDayPillar(year, month, day) {
     return { gan: GANS[ganIdx], ji: JIJIS[jiIdx], ganIdx, jiIdx };
 }
 
+/* ★ v5.7: 원광만세력과 동일 시각 규칙 — 서울 진태양시 보정
+   동경 135° 표준시(KST)는 서울 실제 태양시(동경 127°)보다 약 30분 빠르므로,
+   시지 판정 시 표준시에서 30분을 뺀 진태양시를 기준으로 2시간 지지 구간을 판정한다.
+   예) 표준시 11:00 → 진태양시 10:30 → 사時(巳)  → 시주 천간 일간 丁이면 乙巳
+       표준시 11:30 → 진태양시 11:00 → 午時 (오시 진입 경계 = 표준시 xx:30) */
 function calcHourPillar(hour24, dayGanIdx) {
     let jiIdx;
     if (hour24 === null || hour24 === undefined || hour24 === '') {
         jiIdx = 0;
     } else {
-        const h = parseInt(hour24);
-        jiIdx = Math.floor(((h + 1) % 24) / 2);
+        // 분수 시각(예: 23.5 = 23:30) 지원 + 서울 진태양시(−30분) 보정 후 지지 구간 판정
+        const totalMin = Math.round(parseFloat(hour24) * 60);
+        const sunMin = ((totalMin - 30) + 1440) % 1440;  // 진태양시(분)
+        jiIdx = Math.floor(((sunMin + 60) % 1440) / 120);
     }
     const jaSiGan = ((dayGanIdx % 5) * 2) % 10;
     const ganIdx = (jaSiGan + jiIdx) % 10;
@@ -1148,11 +1155,13 @@ function calculateSaju(inputYear, inputMonth, inputDay, hour, gender, calType = 
     //   - hour=23 (23:00~23:59, 야자시) → 다음날 일주·시주·대운 기준
     //   - hour=0  (00:00~00:59, 정자시) → 당일 일주 기준
     //   - 앱 UI의 '자시' 버튼(0)을 야자시(23)로 해석할지 여부는 UI 계층(script.js)에서 결정
-    let hourVal = (hour === '' || hour === undefined || hour === null) ? null : parseInt(hour);
+    // ★ v5.7: 분수 시각(분 단위 보정) 지원 — parseInt → parseFloat
+    let hourVal = (hour === '' || hour === undefined || hour === null) ? null : parseFloat(hour);
 
-    // ★ v5.2: 야자시(23:00~23:59)는 다음날 일주·시주·대운 기준 (년·월주는 원래 날짜)
+    // ★ v5.2/v5.7: 야자시(진태양시 23:00~23:59 = 표준시 23:30~23:59)는 다음날 일주·시주·대운 기준
+    // (년·월주는 원래 날짜. 야자시 시작 경계도 서울 진태양시 보정에 맞춰 23:30으로 판정)
     let dY = solarYear, dM = solarMonth, dD = solarDay;
-    const isYajasi = hourVal !== null && hourVal >= 23;
+    const isYajasi = hourVal !== null && hourVal >= 23.5;
     if (isYajasi) {
         const next = new Date(solarYear, solarMonth - 1, solarDay + 1);
         dY = next.getFullYear(); dM = next.getMonth() + 1; dD = next.getDate();
