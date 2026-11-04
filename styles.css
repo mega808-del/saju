@@ -419,9 +419,9 @@ body {
     border-left: 3px solid var(--gold-bright);
     background: rgba(241, 196, 15, 0.06);
     border-radius: 8px;
-    font-size: 0.85rem;
-    line-height: 1.7;
-    color: var(--text-primary);
+    font-size: 0.9rem;
+    line-height: 1.75;
+    color: #ffffff;
 }
 
 /* 음력 윤달(윤월) 체크박스 */
@@ -513,9 +513,9 @@ body {
     margin: 2px 0 4px;
 }
 .sinsal-full-mean {
-    font-size: 0.75rem;
-    color: var(--text-secondary);
-    line-height: 1.5;
+    font-size: 0.8rem;
+    color: #ffffff;
+    line-height: 1.6;
 }
 
 .time-btn.active {
@@ -607,10 +607,10 @@ body {
     background: linear-gradient(135deg, var(--bg-card), var(--bg-elevated));
     border: 1px solid rgba(241, 196, 15, 0.35);
     border-radius: var(--radius-md);
-    font-size: 0.8rem;
-    color: var(--text-secondary);
+    font-size: 0.85rem;
+    color: #f0ede6;
     text-align: center;
-    line-height: 1.5;
+    line-height: 1.55;
     box-shadow: 0 0 14px rgba(241, 196, 15, 0.08);
 }
 .base-datetime strong {
@@ -749,10 +749,10 @@ body {
 .sipseong-detail-grid { display: flex; flex-direction: column; gap: 6px; }
 .sipseong-detail-item { display: flex; gap: 8px; padding: 6px 8px; background: var(--bg-card); border-radius: var(--radius-sm); border-left: 3px solid var(--gold-dark); }
 .sipseong-detail-label { font-size: 0.75rem; font-weight: 700; color: var(--gold-bright); min-width: 42px; text-shadow: var(--gold-text-glow); }
-.sipseong-detail-text { font-size: 0.78rem; color: var(--text-secondary); line-height: 1.5; }
+.sipseong-detail-text { font-size: 0.84rem; color: #ffffff; line-height: 1.6; }
 
-/* Character */
-.character-text { font-size: 0.88rem; color: var(--text-secondary); line-height: 1.7; }
+/* ★ v5.6.2: 결과 본문 텍스트 가독성 개선 (순백색 + 살짝 큰 글자) */
+.character-text { font-size: 0.92rem; color: #ffffff; line-height: 1.75; }
 .character-text p { margin-bottom: 8px; }
 
 /* Compatibility */
@@ -790,7 +790,7 @@ body {
 .compatibility-items { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
 .compatibility-item { padding: 10px; background: var(--bg-inset); border-radius: var(--radius-sm); border-left: 3px solid var(--gold-bright); }
 .compatibility-item-label { font-size: 0.75rem; font-weight: 700; color: var(--gold-bright); margin-bottom: 4px; text-shadow: var(--gold-text-glow); }
-.compatibility-item-text { font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5; }
+.compatibility-item-text { font-size: 0.85rem; color: #ffffff; line-height: 1.6; }
 
 /* 15년 세운 버튼 & 강조 카드 */
 .year-nav { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-bottom: 16px; scroll-margin-top: 10px; }
@@ -804,7 +804,7 @@ body {
 .fortune-categories { display: grid; gap: 8px; }
 .fortune-cat { padding: 8px 10px; background: var(--bg-inset); border-radius: var(--radius-sm); border-left: 3px solid var(--gold-dark); }
 .fortune-cat-label { font-size: 0.72rem; font-weight: 700; color: var(--gold-bright); margin-bottom: 2px; text-shadow: var(--gold-text-glow); }
-.fortune-cat-text { font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5; }
+.fortune-cat-text { font-size: 0.85rem; color: #ffffff; line-height: 1.6; }
 
 /* Footer & Toast */
 .result-footer { margin-top: 30px; text-align: center; }
@@ -850,7 +850,7 @@ body {
 .manse-hl { width: 46px; }
 .manse-c { border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
 .manse-rl {
-    font-size: 0.66rem; font-weight: 700; color: var(--text-secondary);
+    font-size: 0.72rem; font-weight: 800; color: #ffffff;
     white-space: nowrap; text-align: left; padding-left: 2px;
 }
 .manse-day { background: rgba(241, 196, 15, 0.07); border-radius: 8px; }
@@ -874,11 +874,11 @@ body {
 .mo-water { background: #0d0d0d; color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.4); }
 .manse-hidden .manse-char { display: inline-flex; }
 .manse-hidden { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; margin: 0 2px; }
-.manse-sub { display: block; font-size: 0.66rem; font-weight: 700; color: var(--gold-bright); margin-top: 2px; }
-.manse-sinsal { color: var(--text-secondary); }
+.manse-sub { display: block; font-size: 0.7rem; font-weight: 800; color: #ffffff; margin-top: 2px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); }
+.manse-sinsal { color: #ffffff; font-weight: 800; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); }
 .manse-hidden-cell { font-size: 0.7rem; line-height: 1.3; }
 .manse-hidden { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; margin: 0 2px; }
-.manse-hidden em { display: block; font-style: normal; font-size: 0.58rem; font-weight: 600; color: var(--text-secondary); }
+.manse-hidden em { display: block; font-style: normal; font-size: 0.62rem; font-weight: 700; color: #ffffff; }
 .manse-none { color: var(--text-muted); font-size: 0.9rem; }
 
 /* 만세력 하단 메타 (대운수 · 시각 규칙) */
@@ -889,7 +889,7 @@ body {
     background: rgba(241, 196, 15, 0.05);
     border-radius: 6px;
 }
-.manse-meta-item { font-size: 0.68rem; font-weight: 600; color: var(--text-secondary); line-height: 1.4; text-align: left; }
+.manse-meta-item { font-size: 0.72rem; font-weight: 600; color: #f1ede6; line-height: 1.5; text-align: left; }
 
 /* 명리학자 핵심 풀이 (단정 문체) */
 .expert-reading-card {
@@ -903,10 +903,10 @@ body {
 .expert-reading li {
     position: relative;
     padding: 5px 0 5px 14px;
-    font-size: 0.85rem;
+    font-size: 0.92rem;
     font-weight: 500;
-    color: var(--text-primary);
-    line-height: 1.65;
+    color: #ffffff;
+    line-height: 1.75;
 }
 .expert-reading li + li { border-top: 1px dashed rgba(255, 255, 255, 0.08); }
 .expert-reading li::before {

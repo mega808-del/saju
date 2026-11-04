@@ -1,11 +1,11 @@
 /* ═══════════════════════════════════════════════════════════════
-   이성효의 명리학 - 신규 PWA 앱 설치 & 공유 스타일 (독립 모듈)
+   이성효의 명리학 - 신규 PWA 앱 설치 스타일 (독립 모듈)
    - 기존 styles.css 는 수정하지 않으며, 이 파일만 신규 추가
    - 기존 디자인 체계(변수: --bg-*, --gold-*, --radius-*)를 그대로 사용
-   - 신규 클래스: .saju-pwa-* / .saju-share-*
+   - 신규 클래스: .saju-pwa-*
    ═══════════════════════════════════════════════════════════════ */
 
-/* ─── 메인 카드 우상단 구석 내 앱 설치 / 공유 버튼 (카드와 함께 스크롤되도록 배치) ─── */
+/* ─── 메인 카드 우상단 구석 내 앱 설치 버튼 (카드와 함께 스크롤되도록 배치) ─── */
 /* 메인 카드 박스(.form-container)를 버튼의 배치 기준(relative)으로 지정 — 기존 스타일은 무변경 */
 .form-container { position: relative; }
 
@@ -28,8 +28,7 @@
     box-shadow: 0 6px 25px rgba(0, 0, 0, 0.6), 0 0 20px rgba(241, 196, 15, 0.2);
 }
 
-.saju-pwa-fab-btn,
-.saju-share-fab-btn {
+.saju-pwa-fab-btn {
     background: var(--bg-elevated, #1e1e3d);
     border: 1px solid rgba(241, 196, 15, 0.4);
     color: var(--gold-bright, #f1c40f);
@@ -44,8 +43,7 @@
     white-space: nowrap;
 }
 
-.saju-pwa-fab-btn:active,
-.saju-share-fab-btn:active {
+.saju-pwa-fab-btn:active {
     background: var(--gold-bright, #f1c40f);
     color: var(--bg-deep, #0a0a1a);
     text-shadow: none;
@@ -53,8 +51,7 @@
 }
 
 /* ─── 모달 공통 (오버레이 + 카드) ─── */
-.saju-pwa-modal-overlay,
-.saju-share-modal-overlay {
+.saju-pwa-modal-overlay {
     position: fixed;
     inset: 0;
     z-index: 11000;
@@ -67,13 +64,11 @@
     -webkit-backdrop-filter: blur(6px);
 }
 
-.saju-pwa-modal-overlay.show,
-.saju-share-modal-overlay.show {
+.saju-pwa-modal-overlay.show {
     display: flex;
 }
 
-.saju-pwa-modal,
-.saju-share-modal {
+.saju-pwa-modal {
     width: 100%;
     max-width: 340px;
     background: linear-gradient(180deg, var(--bg-card, #151530) 0%, var(--bg-dark, #0f0f24) 100%);
@@ -90,8 +85,7 @@
     to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.saju-pwa-modal-icon,
-.saju-share-modal-icon {
+.saju-pwa-modal-icon {
     width: 56px;
     height: 56px;
     border-radius: 50%;
@@ -104,8 +98,7 @@
     box-shadow: 0 0 25px rgba(241, 196, 15, 0.35);
 }
 
-.saju-pwa-modal-title,
-.saju-share-modal-title {
+.saju-pwa-modal-title {
     font-family: var(--font-serif, 'Noto Serif KR', serif);
     font-size: 1.15rem;
     font-weight: 800;
@@ -114,8 +107,7 @@
     margin-bottom: 10px;
 }
 
-.saju-pwa-modal-desc,
-.saju-share-modal-desc {
+.saju-pwa-modal-desc {
     font-size: 0.82rem;
     color: var(--text-secondary, #a09888);
     line-height: 1.65;
@@ -134,8 +126,7 @@
     text-align: left;
 }
 
-.saju-pwa-modal-btn,
-.saju-share-modal-btn {
+.saju-pwa-modal-btn {
     display: block;
     width: 100%;
     padding: 13px 14px;
@@ -151,27 +142,12 @@
     transition: 0.2s;
 }
 
-.saju-pwa-modal-btn:hover,
-.saju-share-modal-btn:hover {
+.saju-pwa-modal-btn:hover {
     transform: translateY(-2px);
     box-shadow: 0 6px 30px rgba(241, 196, 15, 0.5);
 }
 
-.saju-share-modal-btn-copy {
-    background: transparent;
-    border: 1.5px solid rgba(241, 196, 15, 0.4);
-    color: var(--gold-light, #e8d5a3);
-    box-shadow: none;
-    text-shadow: var(--gold-text-glow, 0 1px 2px rgba(0, 0, 0, 0.65));
-}
-
-.saju-share-modal-btn-copy:hover {
-    background: rgba(241, 196, 15, 0.08);
-    box-shadow: 0 0 12px rgba(241, 196, 15, 0.2);
-}
-
-.saju-pwa-modal-close,
-.saju-share-modal-close {
+.saju-pwa-modal-close {
     display: block;
     width: 100%;
     padding: 11px 14px;
@@ -186,159 +162,24 @@
     transition: 0.2s;
 }
 
-.saju-pwa-modal-close:hover,
-.saju-share-modal-close:hover {
+.saju-pwa-modal-close:hover {
     background: rgba(241, 196, 15, 0.08);
 }
-
-/* ─── 공유 시트 (모바일 Custom Share Sheet — 카카오톡 / 문자 / 링크 복사) ─── */
-.saju-share-sheet-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 11000;
-    display: none;
-    align-items: flex-end;
-    justify-content: center;
-    background: rgba(4, 4, 12, 0.72);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-}
-
-.saju-share-sheet-overlay.show {
-    display: flex;
-}
-
-.saju-share-sheet {
-    width: 100%;
-    max-width: 480px;
-    background: linear-gradient(180deg, var(--bg-card, #151530) 0%, var(--bg-dark, #0f0f24) 100%);
-    border: 1px solid rgba(241, 196, 15, 0.35);
-    border-bottom: none;
-    border-radius: 28px 28px 0 0;
-    padding: 10px 16px calc(16px + env(safe-area-inset-bottom, 0px));
-    box-shadow: 0 -6px 30px rgba(0, 0, 0, 0.6);
-    animation: saju-sheet-in 0.28s ease-out both;
-}
-
-@keyframes saju-sheet-in {
-    from { opacity: 0; transform: translateY(40px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
-.saju-share-sheet-handle {
-    width: 40px;
-    height: 4px;
-    border-radius: 2px;
-    background: rgba(241, 196, 15, 0.3);
-    margin: 0 auto 10px;
-}
-
-.saju-share-sheet-title {
-    font-family: var(--font-serif, 'Noto Serif KR', serif);
-    font-size: 1.05rem;
-    font-weight: 800;
-    color: var(--gold-bright, #f1c40f);
-    text-shadow: var(--gold-text-glow, 0 1px 2px rgba(0, 0, 0, 0.65), 0 0 8px rgba(241, 196, 15, 0.35));
-    text-align: center;
-    margin-bottom: 10px;
-}
-
-.saju-share-sheet-option {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    padding: 12px 14px;
-    margin-top: 8px;
-    background: var(--bg-inset, #0c0c20);
-    border: 1px solid rgba(241, 196, 15, 0.25);
-    border-radius: var(--radius-sm, 8px);
-    color: var(--text-primary, #e8e0d4);
-    cursor: pointer;
-    text-align: left;
-    transition: 0.2s;
-}
-
-.saju-share-sheet-option:hover {
-    border-color: var(--gold-bright, #f1c40f);
-    background: rgba(241, 196, 15, 0.08);
-}
-
-.saju-share-sheet-option:active {
-    transform: scale(0.99);
-}
-
-.saju-share-sheet-option-icon {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    background: rgba(241, 196, 15, 0.12);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.05rem;
-    flex-shrink: 0;
-}
-
-.saju-share-sheet-option-body {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-}
-
-.saju-share-sheet-option-text {
-    font-size: 0.88rem;
-    font-weight: 700;
-    color: var(--gold-light, #e8d5a3);
-}
-
-.saju-share-sheet-option-sub {
-    font-size: 0.7rem;
-    color: var(--text-muted, #807868);
-    margin-top: 2px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.saju-share-sheet-close {
-    display: block;
-    width: 100%;
-    padding: 11px;
-    margin-top: 10px;
-    background: transparent;
-    border: 1px solid rgba(241, 196, 15, 0.3);
-    border-radius: var(--radius-sm, 8px);
-    color: var(--gold-light, #e8d5a3);
-    font-size: 0.85rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: 0.2s;
-}
-
-.saju-share-sheet-close:hover {
-    background: rgba(241, 196, 15, 0.08);
-}
-
-/* 신규 토스트는 기존 .toast 스타일을 그대로 사용 (추가 스타일 불필요) */
 
 /* ─── 반응형 / 인쇄 ─── */
 /* 좁은 화면(모바일)에서는 헤더 중앙 로고·제목과 겹치지 않도록 아이콘만 표시 */
 @media (max-width: 540px) {
-    .saju-pwa-fab-label,
-    .saju-share-fab-label {
+    .saju-pwa-fab-label {
         display: none;
     }
-    .saju-pwa-fab-btn,
-    .saju-share-fab-btn {
+    .saju-pwa-fab-btn {
         padding: 6px 7px;
     }
 }
 
 @media print {
     .saju-pwa-fab,
-    .saju-pwa-modal-overlay,
-    .saju-share-sheet-overlay {
+    .saju-pwa-modal-overlay {
         display: none !important;
     }
 }

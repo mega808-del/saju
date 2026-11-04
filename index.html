@@ -263,10 +263,9 @@
                     <p class="form-footer-note">※ 사주명리학은 통계에 기반한 참고 문화입니다. 맹신하지 말아주세요.</p>
                 </form>
 
-                <!-- ★ 신규: 앱 설치 / 공유 버튼 (메인 카드 우상단 구석, 카드와 함께 스크롤) -->
+                <!-- ★ 신규: 앱 설치 버튼 (메인 카드 우상단 구석, 카드와 함께 스크롤) -->
                 <div class="saju-pwa-fab" id="saju-pwa-fab">
                     <button type="button" class="saju-pwa-fab-btn" id="saju-pwa-install-btn" title="앱 설치">📲 <span class="saju-pwa-fab-label">앱 설치</span></button>
-                    <button type="button" class="saju-share-fab-btn" id="saju-share-btn" title="공유하기">📤 <span class="saju-share-fab-label">공유하기</span></button>
                 </div>
             </div>
         </section>
@@ -414,37 +413,7 @@
         </div>
     </div>
 
-    <!-- ★ 신규: 공유 시트 (Web Share API 미지원/차단 시 — 카카오톡 / 문자 / 링크 복사) -->
-    <div class="saju-share-sheet-overlay" id="saju-share-sheet">
-        <div class="saju-share-sheet" role="dialog" aria-modal="true" aria-label="공유하기">
-            <div class="saju-share-sheet-handle"></div>
-            <h2 class="saju-share-sheet-title">공유하기</h2>
-            <button type="button" class="saju-share-sheet-option" id="saju-share-kakao">
-                <span class="saju-share-sheet-option-icon">💬</span>
-                <span class="saju-share-sheet-option-body">
-                    <span class="saju-share-sheet-option-text">카카오톡으로 공유</span>
-                    <span class="saju-share-sheet-option-sub">채팅방에 링크 전송</span>
-                </span>
-            </button>
-            <button type="button" class="saju-share-sheet-option" id="saju-share-sms">
-                <span class="saju-share-sheet-option-icon">✉️</span>
-                <span class="saju-share-sheet-option-body">
-                    <span class="saju-share-sheet-option-text">문자로 공유</span>
-                    <span class="saju-share-sheet-option-sub">휴대폰 문자 메시지 전송</span>
-                </span>
-            </button>
-            <button type="button" class="saju-share-sheet-option" id="saju-share-copy">
-                <span class="saju-share-sheet-option-icon">🔗</span>
-                <span class="saju-share-sheet-option-body">
-                    <span class="saju-share-sheet-option-text">링크 복사</span>
-                    <span class="saju-share-sheet-option-sub">https://mega808-del.github.io/saju/</span>
-                </span>
-            </button>
-            <button type="button" class="saju-share-sheet-close" id="saju-share-sheet-close">닫기</button>
-        </div>
-    </div>
-
-    <!-- ★ 신규: PWA 설치 & 공유 모듈 (기존 스크립트와 완전 독립) -->
+    <!-- ★ 신규: PWA 앱 설치 모듈 (기존 스크립트와 완전 독립) -->
     <script src="https://cdn.jsdelivr.net/npm/korean-lunar-calendar@0.4.0/dist/korean-lunar-calendar.min.js"></script>
     <script src="pinch-zoom.js"></script>
     <script src="saju-engine.js"></script>
