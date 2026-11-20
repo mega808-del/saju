@@ -564,10 +564,12 @@ function displayResults(name, year, month, day, result) {
     renderOhaeng(ohaengCount, dayGan);
 
     // 5. 십성 분석 (Sipseong)
-    renderSipseong(pillarsData, sipseongs);
+    renderSipseong(result);
 
     // 6. 성격 및 특성 (Character)
-    const characterText = window.generateCharacterAnalysis(dayGan, ohaengCount, pillarsData);
+    const characterText = window.buildCharacterProfile
+        ? window.buildCharacterProfile(result).html
+        : window.generateCharacterAnalysis(dayGan, ohaengCount, pillarsData);
     $('#characterCard').innerHTML = `<div class="character-text">${characterText}</div>`;
 
     // 7. 12운성 & 12신살 & 형충파해 심화
@@ -689,7 +691,9 @@ function renderOhaeng(ohaengCount, dayGan) {
 }
 
 /* ─── 십성 렌더링 ─── */
-function renderSipseong(pillarsData, sipseongs) {
+function renderSipseong(result) {
+    const pillarsData = result.pillars;
+    const sipseongs = result.sipseongs;
     const sipseongNames = ['년간', '월간', '일간(본인)', '시간'];
     let html = '<div class="sipseong-grid">';
     pillarsData.forEach((p, i) => {
@@ -707,18 +711,16 @@ function renderSipseong(pillarsData, sipseongs) {
     });
     html += '</div>';
 
-    const mainSipseong = sipseongs[2];
-    const detail = window.SIPSEONG_DETAIL[mainSipseong];
-    if (detail) {
+    // ★ v6.2: 원국(천간4+지지 본기4)에 실제로 있는 주(主) 십성만 해설한다.
+    //    기존 sipseongs[2]는 '일간 vs 일간'이라 어떤 명식이든 항상 '비견'이었다(버그).
+    const primary = window.pickPrimarySipseong ? window.pickPrimarySipseong(result) : null;
+    const reading = (primary && window.buildSipseongReading) ? window.buildSipseongReading(result, primary) : null;
+    if (reading) {
         html += `
             <div class="sipseong-detail-box">
-                <div class="sipseong-detail-title">💡 ${mainSipseong}의 특징</div>
+                <div class="sipseong-detail-title">💡 ${reading.sipseong} ${reading.count}자 — ${reading.where.join('·')}</div>
                 <div class="sipseong-detail-grid">
-                    <div class="sipseong-detail-item"><span class="sipseong-detail-label">🧠 성격</span><span class="sipseong-detail-text">${detail.personality}</span></div>
-                    <div class="sipseong-detail-item"><span class="sipseong-detail-label">💰 재물</span><span class="sipseong-detail-text">${detail.wealth}</span></div>
-                    <div class="sipseong-detail-item"><span class="sipseong-detail-label">💕 애정</span><span class="sipseong-detail-text">${detail.love}</span></div>
-                    <div class="sipseong-detail-item"><span class="sipseong-detail-label">🏢 직업</span><span class="sipseong-detail-text">${detail.career}</span></div>
-                    <div class="sipseong-detail-item"><span class="sipseong-detail-label">⚠️ 주의</span><span class="sipseong-detail-text">${detail.caution}</span></div>
+                    ${reading.items.map(it => `<div class="sipseong-detail-item"><span class="sipseong-detail-label">${it.label}</span><span class="sipseong-detail-text">${it.text}</span></div>`).join('')}
                 </div>
             </div>`;
     }

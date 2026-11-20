@@ -652,6 +652,493 @@ const DAY_GAN_CHARACTER = {
     }
 };
 
+/* ═══════════════════════════════════════════════════════════════════
+   ★ v6.2: 명식 변별 성격 엔진 (4축 조합) — "글자→문장" 사전 룩업 폐기
+   축1  일간 × 월령(계절 기운·왕상휴수사·지장간 투출)
+   축2  신강/신약 × 격국 성패(과강·제어·발산·재다신약·관살공신·설기·보호)
+   축3  최다 오행(태과) × 결핍 오행(불급)
+   축4  십성 위치(천간=겉 / 지지=속) × 생극제화 패턴(상관견관·군비쟁재·도식 등)
+   ※ 보유 십성 판정 기준: 천간 4자 + 지지 4자의 본기(정기) = 8자.
+      지장간 여기·중기는 해설 문장에만 쓰고 '보유' 판정에는 넣지 않는다.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* 지장간은 기존 JIJIS.hiddenGans(여기→중기→본기 순)를 그대로 쓴다.
+   본기(정기) = 배열의 마지막 글자. */
+const JI_BONGI = JIJIS.map(j => {
+    const name = j.hiddenGans[j.hiddenGans.length - 1];
+    return GANS.findIndex(g => g.name === name);
+});
+
+const CHAR_SEASON = {
+    2: 'spring', 3: 'spring', 5: 'summer', 6: 'summer',
+    8: 'autumn', 9: 'autumn', 11: 'winter', 0: 'winter',
+    4: 'earth', 10: 'earth', 1: 'earth', 7: 'earth'
+};
+const SEASON_INFO = {
+    spring: { label: '봄(寅卯辰)', noun: '봄', elem: 'wood', ki: '목왕(木旺)' },
+    summer: { label: '여름(巳午未)', noun: '여름', elem: 'fire', ki: '화왕(火旺)' },
+    autumn: { label: '가을(申酉戌)', noun: '가을', elem: 'metal', ki: '금왕(金旺)' },
+    winter: { label: '겨울(亥子丑)', noun: '겨울', elem: 'water', ki: '수왕(水旺)' },
+    earth: { label: '환절기(辰戌丑未)', noun: '환절기', elem: 'earth', ki: '토왕(土旺)' }
+};
+const STATE_KOR = { wang: '왕(旺)', sang: '상(相)', hyu: '휴(休)', sa: '사(死)', su: '수(囚)' };
+const STATE_TEXT = {
+    wang: '계절 기운이 일간과 같은 방향이라 기세가 끝까지 올라간다. 밀어붙이는 힘이 세고, 남이 말려도 일단 지르고 본다.',
+    sang: '계절이 일간을 뒤에서 밀어준다. 결정적인 순간에 사람과 자금이 붙어 살아난다.',
+    hyu: '내 기운이 계절로 빠져나간다. 일을 벌이면 남 좋은 일이 되고 정작 내 몫은 남지 않는다.',
+    sa: '계절이 일간을 누른다. 압박이 오면 몸이 먼저 굳고, 속으로는 맞서면서 겉으로는 맞장구를 친다.',
+    su: '일간이 계절을 이기려 드는데 힘이 모자라 갇힌다. 손에 쥔 것도 놓지 못하고, 판을 내 뜻대로 짜려다 체력이 먼저 바닥난다.'
+};
+const TUTUL_TEXT = {
+    bongi: '월지 본기가 천간에 그대로 떠 있다. 성격이 한 방향으로만 가고, 직업도 취미도 한 우물이다.',
+    junggi: '월지 중기가 천간에 떠 있다. 본업보다 중간 역할·부업에서 진짜 성격이 드러난다.',
+    yeogi: '월지 여기만 천간에 떠 있다. 중심이 약해 상황 따라 태도가 바뀌고, 시작은 해도 끝을 못 맺는다.',
+    none: '월지 글자가 천간으로 올라오지 못했다. 속으로는 자기 색이 분명한데 밖으로 못 드러내 오해를 산다.'
+};
+const DAY_GAN_CORE = {
+    '甲': '기준을 세우면 끝까지 밀고, 뒤에서 조종하는 사람을 가장 싫어한다.',
+    '乙': '정면으로 부딪히지 않고 돌아서 목적을 이룬다. 대신 결정을 미루는 사이에 남이 먼저 가져간다.',
+    '丙': '감정이 얼굴에 다 떠 있고, 재미없는 자리에서는 말수가 확 준다.',
+    '丁': '조용히 오래 보다가 한 번에 정확히 찌른다. 속으로 삭인 것을 잊지 않는다.',
+    '戊': '한번 정하면 안 바꾸고, 바꾸라는 말을 자기 평가로 받아들인다.',
+    '己': '남이 시킨 일은 정확히 끝내지만 자기 일은 시작을 못 한다.',
+    '庚': '잘못을 보면 그 자리에서 말한다. 관계가 끊겨도 참지 않는다.',
+    '辛': '디테일이 어긋나면 일 전체를 다시 한다. 대충 넘기는 사람을 못 견딘다.',
+    '壬': '크게 그리고 크게 잃는다. 세부는 남에게 맡기고 방향만 잡는다.',
+    '癸': '말은 적은데 다 보고 있다. 결정적일 때 한마디로 끝낸다.'
+};
+
+/* ── 축1 보강: 조후(한난조습) · 득령 · 통근 ──
+   조후 = 월지의 온도(한/열/온)로 火·水 필요 여부를 정하고, 원국 8자에 그 오행이
+   천간(투출) > 지지 > 지장간 > 없음 순으로 있는지 본다.
+   득령 = 왕(旺)·상(相)이면 득령, 휴·수·사면 실령.
+   통근 = 일간과 같은 오행이 지지 지장간에 있는지(본기 > 중기 > 여기). */
+const MONTH_CLIMATE = {
+    0: { temp: 'cold', hum: 'wet' },     // 子
+    1: { temp: 'cold', hum: 'wet' },     // 丑 (한습)
+    2: { temp: 'mild', hum: 'neutral' }, // 寅
+    3: { temp: 'mild', hum: 'neutral' }, // 卯
+    4: { temp: 'mild', hum: 'wet' },     // 辰 (습토)
+    5: { temp: 'hot', hum: 'dry' },      // 巳
+    6: { temp: 'hot', hum: 'dry' },      // 午
+    7: { temp: 'hot', hum: 'dry' },      // 未 (조토)
+    8: { temp: 'mild', hum: 'dry' },     // 申
+    9: { temp: 'mild', hum: 'dry' },     // 酉
+    10: { temp: 'mild', hum: 'dry' },    // 戌 (조토)
+    11: { temp: 'cold', hum: 'wet' }     // 亥
+};
+const JOHU_TEXT = {
+    cold_tutu: '겨울 生인데 火가 천간에 떠 있어 조후가 살아 있다. 추위를 이기는 온기를 원국이 스스로 갖췄다는 뜻이라, 얼어붙은 자리에서도 말이 먼저 나오고 사람들이 이 사람 옆에서 먼저 풀린다.',
+    cold_root: '겨울 生이고 火는 지지에만 깔려 있다. 겉은 무뚝뚝한데 속에 온기가 있어, 가까워진 사람만 그 온도를 안다.',
+    cold_hidden: '겨울 生이고 火는 지장간에만 숨어 있다. 온기가 밖으로 못 나와 좋다는 말을 아끼고, 상대가 눈치로 알아차려야 관계가 굴러간다.',
+    cold_none: '겨울 生인데 火가 한 자도 없다. 몸이 늘 차서 결정을 미루는 게 성격이 아니라 체력 탓이 되고, 먼저 다가가기보다 기다리는 쪽에 선다.',
+    hot_tutu: '여름 生인데 水가 천간에 떠 있다. 흥분한 판에서 혼자 목소리를 낮추고, 남들이 올라갈 때 뒤로 빠져 손실을 줄인다.',
+    hot_root: '여름 生이고 水는 지지에 깔려 있다. 겉은 뜨거운데 속은 차분해서, 화를 내다가도 계산이 돌아오면 말을 바꾼다.',
+    hot_hidden: '여름 生이고 水는 지장간에만 있다. 열을 식힐 곳이 없어 감정이 먼저 터지고, 뒤늦게 혼자 정리한다.',
+    hot_none: '여름 生인데 水가 한 자도 없다. 열이 오르면 말이 앞서고 그 자리에서 결판을 보고, 일이 없으면 오히려 불안해한다.',
+    self_fire_support: '겨울에 태어난 火 일간이고 火가 더 있다. 추위를 이기려 몸이 뜨겁게 돌아가고 그 열로 남의 판까지 데운다. 대신 자기 열을 식혀줄 사람이 없으면 먼저 타 버린다.',
+    self_fire_alone: '겨울에 태어난 火 일간인데 火가 일간 하나뿐이다. 혼자 열을 내며 버티는 구조라 겉은 밝은데 속에 냉기가 남고, 쉬는 날에도 몸을 식히지 못한다.',
+    self_fire_hidden: '겨울에 태어난 火 일간인데 火는 지장간에만 있다. 열이 밖으로 안 드러나 겉은 담담하고, 속에서만 타오르다 한 번에 지친다.',
+    self_water_support: '여름에 태어난 水 일간이고 水가 더 있다. 더위 속에서도 계산이 차갑게 돌아가 남이 흥분할 때 혼자 숫자를 센다. 대신 그 냉정이 정없다는 말로 돌아온다.',
+    self_water_alone: '여름에 태어난 水 일간인데 水가 일간 하나뿐이다. 열에 눌린 물처럼 마르기 쉬워, 평소엔 조용하다가 목이 마르면 판단이 급해진다.',
+    self_water_hidden: '여름에 태어난 水 일간인데 水는 지장간에만 있다. 속으로는 계산이 서 있는데 말로 못 꺼내 답답한 자리가 반복된다.',
+    mild_neutral: '봄·가을의 온도라 조후의 급한 처방은 없다. 대신 계절이 중간이라 판단도 중간에 머물러, 극단을 피하고 양쪽 말을 다 듣는다. 결정이 늦다는 말도 그 때문이다.',
+    mild_wet: '환절기 습토 月이라 기운이 머문다. 버릴 것을 못 버리고 사람도 애매하게 남겨둬, 정리보다 보관을 택한다.',
+    mild_dry: '환절기 조토·금 月이라 말이 짧고 정리가 빠르다. 대신 표현이 마르다는 말을 듣고, 관계를 끊는 속도도 빠르다.'
+};
+const DEOK_TEXT = {
+    deuk_bongi: '월령이 일간을 밀어주고 지지 본기에 뿌리까지 내렸다. 한번 정하면 흔들리지 않아, 반대가 나와도 속도만 늦출 뿐 방향은 안 바꾼다.',
+    deuk_junggi: '월령은 밀어주는데 뿌리는 중기다. 출발은 강한데 판이 바뀌면 힘이 빠지고, 사람이 바뀌면 처음부터 다시 세워야 한다.',
+    deuk_yeogi: '월령의 도움만 있고 뿌리는 여기 하나다. 계절을 믿고 버티다가 그 계절이 끝나면 가장 먼저 흔들린다.',
+    deuk_none: '월령이 살려주지만 지지에 뿌리가 없다. 뒤에서 받쳐주는 사람이 있을 때만 강하고, 그 사람이 빠지면 판단부터 흔들린다.',
+    sil_bongi: '계절은 일간을 누르는데 지지 본기에 뿌리가 내려 있다. 밖에서 눌려도 쉽게 안 꺾이고, 마지막까지 남아 판을 뒤집는 쪽이 이 사람이다.',
+    sil_junggi: '계절도 누르고 뿌리도 중기라 힘이 반쯤만 남는다. 버티는 데는 강한데 결정적인 순간에 한 발 물러선다.',
+    sil_yeogi: '계절이 누르고 뿌리도 여기뿐이라 몸이 먼저 지친다. 의욕은 앞서는데 실행에서 끊긴다.',
+    sil_none: '계절도 누르고 뿌리도 없다. 혼자 판을 세우는 자리를 피하고, 남이 만든 틀 안에서 일할 때 성과가 난다.'
+};
+
+function getJohu(result) {
+    const cl = MONTH_CLIMATE[result.pillars[1].jiIdx] || { temp: 'mild', hum: 'neutral' };
+    const dayOh = result.dayGan.ohaeng;
+    const need = cl.temp === 'cold' ? 'fire' : cl.temp === 'hot' ? 'water' : null;
+    if (!need) {
+        const key = cl.hum === 'wet' ? 'mild_wet' : cl.hum === 'dry' ? 'mild_dry' : 'mild_neutral';
+        return { need: null, level: 'balance', key, hum: cl.hum, text: JOHU_TEXT[key] };
+    }
+    const ganCnt = result.pillars.filter(p => p.gan.ohaeng === need).length;
+    const jiCnt = result.pillars.filter(p => p.ji.ohaeng === need).length;
+    let hidden = 0;
+    result.pillars.forEach(p => {
+        (JIJIS[p.jiIdx].hiddenGans || []).forEach(n => {
+            const g = GANS.find(x => x.name === n);
+            if (g && g.ohaeng === need) hidden++;
+        });
+    });
+    const level = ganCnt > 0 ? 'tutu' : jiCnt > 0 ? 'root' : hidden > 0 ? 'hidden' : 'none';
+    let key;
+    if (dayOh === need) {
+        const visible = (ganCnt - 1) + jiCnt;   // 일간 자신을 뺀 천간·지지 노출분
+        key = (need === 'fire' ? 'self_fire_' : 'self_water_')
+            + (visible > 0 ? 'support' : hidden > 0 ? 'hidden' : 'alone');
+    } else {
+        key = (need === 'fire' ? 'cold_' : 'hot_') + level;
+    }
+    return { need, level, key, ganCnt, jiCnt, hidden, hum: cl.hum, text: JOHU_TEXT[key] };
+}
+
+const ROOT_RANK = { none: 0, yeogi: 1, junggi: 2, bongi: 3 };
+function getRootInfo(result) {
+    const dayOh = result.dayGan.ohaeng;
+    const posKor = ['년지', '월지', '일지', '시지'];
+    const hits = [];
+    result.pillars.forEach((p, i) => {
+        const hidden = JIJIS[p.jiIdx].hiddenGans || [];
+        hidden.forEach((name, k) => {
+            const g = GANS.find(x => x.name === name);
+            if (!g || g.ohaeng !== dayOh) return;
+            const lv = k === hidden.length - 1 ? 'bongi' : (hidden.length === 3 && k === 1 ? 'junggi' : 'yeogi');
+            hits.push({ pos: posKor[i], lv });
+        });
+    });
+    let level = 'none';
+    hits.forEach(h => { if (ROOT_RANK[h.lv] > ROOT_RANK[level]) level = h.lv; });
+    return { level, hits, count: hits.length };
+}
+
+function getTutulType(result) {
+    const hidden = result.monthPillar.ji.hiddenGans || [];
+    const ganNames = result.pillars.map(p => p.gan.name);
+    const bongi = hidden[hidden.length - 1];
+    if (ganNames.includes(bongi)) return 'bongi';
+    for (let k = hidden.length - 2; k >= 0; k--) {
+        if (ganNames.includes(hidden[k])) {
+            return (hidden.length === 3 && k === 1) ? 'junggi' : 'yeogi';
+        }
+    }
+    return 'none';
+}
+
+/* 원국 8자(천간4 + 지지 본기4) 기준 십성 보유 현황 */
+function getSipseongCounts(result) {
+    const dayIdx = result.dayGanIdx;
+    const ganPos = ['년간', '월간', '일간', '시간'];
+    const jiPos = ['년지', '월지', '일지', '시지'];
+    const chars = [];
+    result.pillars.forEach((p, i) => {
+        if (i !== 2) chars.push({ s: result.sipseongs[i], where: ganPos[i], isGan: true, pos: i });
+    });
+    result.pillars.forEach((p, i) => {
+        chars.push({ s: calcSipseong(dayIdx, JI_BONGI[p.jiIdx]), where: jiPos[i], isGan: false, pos: i });
+    });
+    const counts = {};
+    chars.forEach(c => { counts[c.s] = (counts[c.s] || 0) + 1; });
+    return { chars, counts };
+}
+
+const PRIMARY_POS_ORDER = ['월지', '일지', '월간', '시간', '시지', '년지', '년간'];
+function pickPrimarySipseong(result) {
+    const info = getSipseongCounts(result);
+    const names = Object.keys(info.counts);
+    if (!names.length) return null;
+    const rank = s => {
+        let best = 99;
+        info.chars.filter(c => c.s === s).forEach(c => {
+            const r = PRIMARY_POS_ORDER.indexOf(c.where);
+            if (r >= 0 && r < best) best = r;
+        });
+        return best;
+    };
+    names.sort((a, b) => (info.counts[b] - info.counts[a]) || (rank(a) - rank(b)));
+    return names[0];
+}
+
+/* ── 축2: 격국 성패 ── */
+function gyeokgukGroup(gyeokguk) {
+    const g = gyeokguk || '';
+    if (/건록|양인/.test(g)) return 'bigyeop';
+    if (/식신|상관/.test(g)) return 'siksang';
+    if (/편재|정재/.test(g)) return 'jaeseong';
+    if (/칠살|편관|정관/.test(g)) return 'gwansung';
+    if (/편인|정인/.test(g)) return 'insung';
+    return 'bigyeop';
+}
+const SEONGPAE_TEXT = {
+    strong_bigyeop: '힘이 넘치는데 격까지 비겁이다. 결정을 남에게 맡기지 않고, 한번 정하면 중간 점검 없이 끝까지 민다. 손해가 나도 내 판단이었다고 우긴다.',
+    strong_siksang: '기운이 넘쳐 말과 행동으로 터진다. 재주는 많은데 절제가 없어 시작만 하고 수습은 남이 한다.',
+    strong_jaeseong: '힘으로 돈을 쥐려는 판이다. 계산이 빠르고 사람보다 숫자를 믿는다. 돈이 걸리면 무리한다.',
+    strong_gwansung: '강한 기운을 관성이 제어한다. 규칙과 서열을 자기 힘으로 밀어붙인다. 조직에서 이기지만 반발도 같이 산다.',
+    strong_insung: '기운이 넘치는데 인성까지 받친다. 생각이 많고 혼자 결론을 내린 뒤에야 남에게 통보한다.',
+    weak_bigyeop: '힘이 약한데 비겁이 떠 있다. 겉으로는 내 주장을 하지만 결정적 순간엔 남의 눈치를 본다. 혼자 남으면 불안해한다.',
+    weak_siksang: '재능은 많은데 몸이 못 따라간다. 일을 벌여놓고 지쳐서 놓아버리고, 그 자리는 남이 가져간다.',
+    weak_jaeseong: '재성격인데 일간이 약하다. 돈 벌 기회는 계속 보이는데 감당할 힘이 없어, 큰 건을 잡으면 몸과 돈이 같이 상한다.',
+    weak_gwansung: '관살이 일간을 누른다. 압박이 오면 맞서기보다 숨고, 결정을 미루다 시기를 놓친다.',
+    weak_insung: '인성이 일간을 감싼다. 뒤에 누가 있어야 움직이고, 보호가 끊기면 판단 자체를 못 한다.'
+};
+
+/* ── 축3: 태과 · 불급 ── */
+const EXCESS_TEXT = {
+    wood: '계획을 계속 새로 세우고 벌이기만 한다. 이미 벌인 일은 손대지 않는다.',
+    fire: '감정이 먼저 올라오고 판단은 나중이다. 화가 나면 말이 앞선다.',
+    earth: '결론을 미루고 붙잡고 있다. 버릴 것을 못 버려 책상과 서랍이 늘 꽉 차 있다.',
+    metal: '선을 긋고 자른다. 한 번 정리하면 미련 없이 사람도 끊는다.',
+    water: '생각이 많고 의심이 앞선다. 결정 전에 경우의 수를 다 따지다 때를 놓친다.'
+};
+const DEFICIT_TEXT = {
+    wood: '새로 시작하는 힘이 없다. 남이 시킨 일은 잘해도 내 일은 못 벌인다.',
+    fire: '기쁨과 표현이 없다. 좋아도 좋다고 말하지 않아 인정을 못 받는다.',
+    earth: '중간 관리가 안 된다. 벌인 일을 이어 붙이는 힘이 없어 마무리가 흐지부지된다.',
+    metal: '끊지 못한다. 싫은 사람도 계속 만나고 손해 보는 거래도 정리하지 못한다.',
+    water: '계산과 유연함이 없다. 물러설 때를 몰라 정면으로 받는다.'
+};
+
+/* ── 축4: 겉(천간) / 속(지지) ── */
+const SURFACE_TEXT = {
+    '비견': '내 주장이 분명하고 남에게 휘둘리지 않는 사람으로 보인다.',
+    '겁재': '눈치가 빠르고 판을 읽는 사람으로 보인다. 계산이 얼굴에 안 드러난다.',
+    '식신': '말이 부드럽고 사람을 편하게 만드는 사람으로 보인다.',
+    '상관': '말이 세고 재주가 보이는 사람으로 보인다. 가만히 있지 못한다.',
+    '편재': '크게 벌이고 통이 큰 사람으로 보인다. 돈 얘기에 눈이 밝다.',
+    '정재': '야무지고 새는 돈을 막는 사람으로 보인다.',
+    '편관': '눈빛과 말투에 힘이 있고 서열을 따지는 사람으로 보인다.',
+    '정관': '예의가 있고 선을 지키는 사람으로 보인다.',
+    '편인': '말수가 적고 혼자 생각하는 사람으로 보인다. 속을 알 수 없다는 말을 듣는다.',
+    '정인': '차분하고 배운 사람으로 보인다. 남의 말을 잘 들어준다.'
+};
+const INNER_TEXT = {
+    '비견': '속으로는 내 몫을 정확히 세고 있다. 손해 본 것을 오래 기억한다.',
+    '겁재': '속으로는 남의 것을 어떻게 가져올지 계산한다.',
+    '식신': '속으로는 편하게 먹고 즐기고 싶어 한다. 겉의 성실함과 다르게 게으름이 있다.',
+    '상관': '속으로는 상대의 허점을 다 보고 있다. 참다가 한 번에 쏟아낸다.',
+    '편재': '속으로는 큰돈 한 번에 잡는 그림을 그리고 있다. 작은 돈은 세지 않는다.',
+    '정재': '속으로는 숫자를 다 기억한다. 쓴 돈과 받은 돈을 정확히 안다.',
+    '편관': '속으로는 압박과 굴욕을 기억하고 있다. 때가 오면 갚는다.',
+    '정관': '속으로는 규칙을 어긴 사람을 명단에 올려둔다.',
+    '편인': '속으로는 남이 모르는 계획을 혼자 굴린다.',
+    '정인': '속으로는 인정받고 싶은 마음이 크다. 겉의 차분함 뒤에 서운함이 쌓인다.'
+};
+const PATTERN_TEXT = {
+    '상관견관': '상관과 정관이 같이 떴다 — 상관견관(傷官見官). 윗사람·규칙과 정면충돌하는 판이라 회사·관청에서 징계나 소송으로 한 번 크게 부딪친다.',
+    '군비쟁재': '비겁이 두 자 이상에 재성이 걸렸다 — 군비쟁재(群比爭財). 돈 앞에서 형제·동료와 갈라서고, 공동명의는 반드시 분쟁이 된다.',
+    '도식': '재성이 인성을 이긴다 — 탐재괴인(貪財壞印). 배움과 자격을 돈 앞에서 포기하고, 문서로 확정한 것도 나중에 스스로 깬다.',
+    '살인상생': '편관과 인성이 붙었다 — 살인상생(殺印相生). 압박을 문서·자격으로 넘긴다.',
+    '관인상생': '관성과 인성이 이어졌다 — 관인상생(官印相生). 조직의 보호를 받고 문서·자격으로 인정받는다.',
+    '재생관': '재성과 관성이 이어졌다 — 재생관(財生官). 돈으로 자리를 만들고 그 자리가 다시 돈을 벌어온다.',
+    '식신생재': '식상과 재성이 이어졌다 — 식신생재(食神生財). 기술과 재능이 그대로 돈이 된다.'
+};
+
+function pickSurfaceSipseong(result) {
+    const order = [1, 3, 0];
+    const counts = {};
+    order.forEach(i => { const s = result.sipseongs[i]; counts[s] = (counts[s] || 0) + 1; });
+    let best = result.sipseongs[1], bestC = -1;
+    order.forEach(i => {
+        const s = result.sipseongs[i];
+        if (counts[s] > bestC) { bestC = counts[s]; best = s; }
+    });
+    return best;
+}
+function pickInnerSipseong(result) {
+    const order = [1, 2, 3, 0];
+    const sips = order.map(i => calcSipseong(result.dayGanIdx, JI_BONGI[result.pillars[i].jiIdx]));
+    const counts = {};
+    sips.forEach(s => { counts[s] = (counts[s] || 0) + 1; });
+    let best = sips[0], bestC = -1;
+    sips.forEach(s => { if (counts[s] > bestC) { bestC = counts[s]; best = s; } });
+    return best;
+}
+function detectPatterns(result) {
+    const c = getSipseongCounts(result).counts;
+    const n = s => c[s] || 0;
+    const big = n('비견') + n('겁재');
+    const sik = n('식신') + n('상관');
+    const jae = n('편재') + n('정재');
+    const gwan = n('편관') + n('정관');
+    const inn = n('편인') + n('정인');
+    const out = [];
+    if (n('상관') && n('정관')) out.push('상관견관');
+    if (big >= 2 && jae >= 1) out.push('군비쟁재');
+    if (jae >= 2 && inn >= 1) out.push('도식');
+    if (n('편관') && inn >= 1) out.push('살인상생');
+    if (gwan >= 1 && inn >= 1) out.push('관인상생');
+    if (jae >= 1 && gwan >= 1) out.push('재관');
+    if (sik >= 1 && jae >= 1) out.push('식신생재');
+    return out.map(k => (k === '재관' ? '재생관' : k)).slice(0, 2);
+}
+
+/* 십성 해설: 원국에 없는 십성은 null 반환 → 절대 출력되지 않는다 */
+const SIPSEONG_CORE = {
+    '비견': {
+        self: '내 몫과 내 자리를 먼저 계산한다. 남이 내 일에 손대면 웃으면서도 결국 혼자 다시 한다.',
+        social: '동료와 어울리되 결정권은 넘기지 않는다. 경쟁자가 붙으면 오히려 일이 빨라진다.',
+        work: '혼자 끝낼 수 있는 일을 맡아야 성과가 난다. 여럿이 붙은 판은 몫 다툼으로 끝난다.',
+        warn: '도움을 청하는 타이밍을 놓친다. 혼자 다 하다가 몸이 먼저 멈춘다.'
+    },
+    '겁재': {
+        self: '남의 것을 어떻게 가져올지 먼저 계산한다. 판이 작으면 답답해하고 판을 키운다.',
+        social: '처음 만나도 금방 가까워지고, 이익이 갈리면 그 자리에서 돌아선다.',
+        work: '영업·중개·협상처럼 사람을 상대하는 일에서 성과가 난다.',
+        warn: '보증과 공동투자로 돈을 잃는다. 지인이 부탁하는 순간이 가장 위험하다.'
+    },
+    '식신': {
+        self: '편하게 먹고 즐기려는 마음이 바탕에 깔려 있다. 대신 시키는 일은 정확히 끝낸다.',
+        social: '사람을 편하게 만들고, 싫은 사람과도 밥은 먹는다.',
+        work: '기술·요리·창작처럼 손으로 결과를 만드는 일에서 오래 간다.',
+        warn: '낙관이 지나쳐 준비 없이 시작한다. 살이 찌고 몸이 무거워지는 것이 신호다.'
+    },
+    '상관': {
+        self: '상대의 허점을 먼저 본다. 참다가 한 번에 쏟아내고 나서 후회한다.',
+        social: '말이 세고 재주가 보여 눈에 띄지만, 윗사람과 부딪히는 자리가 반복된다.',
+        work: '강의·영업·창작·방송처럼 말과 재주를 파는 일에서 돈이 된다.',
+        warn: '말실수 하나가 몇 년치 관계를 끊는다. 술자리 발언이 특히 위험하다.'
+    },
+    '편재': {
+        self: '큰돈 한 번에 잡는 그림만 그린다. 작은 돈은 세지 않는다.',
+        social: '통이 커 보이고 인맥이 넓다. 다만 그 인맥은 이익이 끊기면 같이 끊긴다.',
+        work: '사업·투자·중개처럼 판을 키우는 일에서 크게 벌고 크게 잃는다.',
+        warn: '담보대출과 확장이 몸을 옥죈다. 수익이 나도 현금으로 묶지 않으면 다 나간다.'
+    },
+    '정재': {
+        self: '쓴 돈과 받은 돈을 정확히 기억한다. 새는 지출을 그냥 넘기지 못한다.',
+        social: '약속을 지키고 선을 넘지 않는다. 대신 손해 보는 관계는 조용히 정리한다.',
+        work: '회계·관리·계약처럼 숫자를 다루는 일에서 신뢰를 얻는다.',
+        warn: '안정에 붙어 더 큰 기회를 스스로 차버린다. 지출을 아끼다 사람을 잃는다.'
+    },
+    '편관': {
+        self: '압박과 굴욕을 기억하고 때가 오면 갚는다. 서열이 불분명한 자리를 못 견딘다.',
+        social: '말투에 힘이 있어 처음엔 긴장을 만든다. 아래 사람은 따르고 위는 경계한다.',
+        work: '군·경·법조·외과·감사처럼 압박을 다루는 일에서 강하다.',
+        warn: '몸으로 버티다 한 번에 무너진다. 수술·관재가 겹치는 해가 온다.'
+    },
+    '정관': {
+        self: '규칙을 어긴 사람을 속으로 명단에 올린다. 자기 원칙은 잘 안 바꾼다.',
+        social: '예의와 선을 지켜 신뢰를 얻는다. 대신 융통성 없는 사람으로 보인다.',
+        work: '공직·관리·교육처럼 직급과 절차가 있는 일에서 오래 간다.',
+        warn: '책임을 혼자 떠안는다. 거절을 못 해 일이 몸에 쌓인다.'
+    },
+    '편인': {
+        self: '남이 모르는 계획을 혼자 굴린다. 결론을 내리고 나서야 통보한다.',
+        social: '말수가 적어 속을 알 수 없다는 말을 듣는다. 친해지는 데 시간이 걸린다.',
+        work: '연구·분석·기술·자격처럼 혼자 파고드는 일에서 강하다.',
+        warn: '확정되지 않은 제안에 매달려 시간을 태운다. 소화기와 수면이 먼저 무너진다.'
+    },
+    '정인': {
+        self: '인정받고 싶은 마음이 크다. 겉은 차분한데 서운함이 오래 쌓인다.',
+        social: '남의 말을 잘 들어주고 돕는다. 대신 도움을 청하지는 않는다.',
+        work: '교육·상담·의료·행정처럼 사람을 돕고 문서를 다루는 일에서 인정받는다.',
+        warn: '보호가 끊기면 판단을 못 한다. 의지하던 자리가 사라지는 해가 위험하다.'
+    }
+};
+const POS_TEXT = {
+    '년간': '초년의 집안 분위기가 이 기운으로 굳었다.',
+    '월간': '사회에 나가서 보이는 태도가 이 기운이다.',
+    '시간': '말년과 후배·자식 앞에서 이 기운이 드러난다.',
+    '년지': '집안에서 몸에 밴 습관이 여기에 있다.',
+    '월지': '성격의 뿌리이고, 이 기운이 판단의 기준이다.',
+    '일지': '배우자와 단둘이 있을 때 나오는 민낯이 여기에 있다.',
+    '시지': '노후에 드러나는 취향과 고집이 여기에 있다.'
+};
+
+function buildSipseongReading(result, sipseong) {
+    const info = getSipseongCounts(result);
+    const n = info.counts[sipseong] || 0;
+    if (n === 0) return null;                       // ★ 원국 미보유 십성은 출력 금지
+    const core = SIPSEONG_CORE[sipseong];
+    if (!core) return null;
+    const where = info.chars.filter(c => c.s === sipseong);
+    let mainWhere = where[0].where, bestRank = 99;
+    where.forEach(c => {
+        const r = PRIMARY_POS_ORDER.indexOf(c.where);
+        if (r >= 0 && r < bestRank) { bestRank = r; mainWhere = c.where; }
+    });
+    const strong = result.yongshinData.isStrong;
+    const strengthLine = strong
+        ? `신강한 원국이라 ${sipseong} 기운이 밖으로 세게 나온다.`
+        : `신약한 원국이라 ${sipseong} 기운을 방어적으로 쓴다.`;
+    const countLine = n === 1
+        ? '한 자뿐이라 인생의 한 국면에서만 튀어나온다.'
+        : (n === 2 ? '두 자라 삶의 중심축이 되어 크게 작동한다.' : `${n}자로 겹쳐 다른 기운을 눌러버린다.`);
+    const items = [
+        { label: '🧠 성격', text: `${strengthLine} ${core.self}` },
+        { label: '👥 관계', text: `${POS_TEXT[mainWhere]} ${core.social}` },
+        { label: '⚙️ 일 처리', text: `${countLine} ${core.work}` },
+        { label: '⚠️ 주의', text: core.warn }
+    ];
+    return {
+        sipseong, count: n, where: where.map(w => w.where), mainWhere, items,
+        signature: `SP|${sipseong}|${strong ? 'S' : 'W'}|${mainWhere}|${n >= 3 ? '3' : n}`
+    };
+}
+
+/* ── 4축 성격 프로필 ── */
+function buildCharacterProfile(result) {
+    const dayGan = result.dayGan;
+    const P = result.pillars;
+    const yd = result.yongshinData;
+    const sig = [];
+
+    // 축1
+    const seasonKey = CHAR_SEASON[P[1].jiIdx];
+    const season = SEASON_INFO[seasonKey];
+    const rel = getOhaengRelation(dayGan.ohaeng, season.elem);
+    const stateKey = rel === 'same' ? 'wang' : rel === 'nourish' ? 'sang'
+        : rel === 'produce' ? 'hyu' : rel === 'controlled' ? 'sa' : 'su';
+    const tutul = getTutulType(result);
+    const johu = getJohu(result);
+    const rootInfo = getRootInfo(result);
+    const deukryeong = stateKey === 'wang' || stateKey === 'sang';
+    const deokKey = `${deukryeong ? 'deuk' : 'sil'}_${rootInfo.level}`;
+    sig.push(`A1|${seasonKey}|${stateKey}|${tutul}|${johu.key}|${rootInfo.level}`);
+    const ax1 = `일간은 ${dayGan.name}(${dayGan.hangul})이고, ${season.noun} ${P[1].ji.name}(${P[1].ji.hangul})월에 태어났다. 계절 기운은 ${season.ki}이고 일간은 ${STATE_KOR[stateKey]}다. ${STATE_TEXT[stateKey]} ${TUTUL_TEXT[tutul]} ${DAY_GAN_CORE[dayGan.name] || ''}`;
+    const rootLine = rootInfo.count >= 2 ? ' 뿌리가 여러 자리에 걸쳐 있어 한 곳이 상해도 다른 뿌리로 버틴다.' : '';
+    const ax1b = `${johu.text} ${DEOK_TEXT[deokKey]}${rootLine}`;
+
+    // 축2
+    const grp = gyeokgukGroup(result.gyeokguk);
+    const spKey = `${yd.isStrong ? 'strong' : 'weak'}_${grp}`;
+    sig.push(`A2|${spKey}|${Math.round(yd.score / 10)}`);
+    const ax2 = `${yd.strengthText}(${yd.score}점)이고 ${result.gyeokguk}이다. ${SEONGPAE_TEXT[spKey]}`;
+
+    // 축3
+    const dom = yd.dominantOhaeng;
+    const domCnt = result.ohaengCount[dom] || 0;
+    const missing = (yd.missingOhaeng || []).slice(0, 2);
+    sig.push(`A3|${dom}|${domCnt}|${missing.join('+') || '-'}`);
+    let ax3 = `${OHAENG_KOR[dom]} 기운이 ${domCnt}자로 가장 두껍다. ${EXCESS_TEXT[dom]}`;
+    if (missing.length) {
+        ax3 += ` 반대로 ${missing.map(o => OHAENG_KOR[o]).join('·')}은 0자다. ${DEFICIT_TEXT[missing[0]]}`;
+    } else {
+        ax3 += ' 다만 다섯 오행이 모두 한 자 이상 있어, 한 곳에 몰리는 집착은 약하다.';
+    }
+
+    // 축4
+    const surface = pickSurfaceSipseong(result);
+    const inner = pickInnerSipseong(result);
+    const patterns = detectPatterns(result);
+    sig.push(`A4|${surface}|${inner}|${patterns.join('+') || '-'}`);
+    let ax4;
+    if (surface === inner) {
+        ax4 = `겉과 속이 같은 ${surface}이다. ${SURFACE_TEXT[surface]} 겉과 속의 계산이 같아 사람을 대할 때 태도가 바뀌지 않는다. 대신 속이 그대로 읽혀 협상에서 불리하다.`;
+    } else {
+        ax4 = `겉으로는 ${surface} 기운이 보인다 — ${SURFACE_TEXT[surface]} 그런데 지지에 깔린 것은 ${inner}이다. ${INNER_TEXT[inner]} 이 둘이 달라, 처음 만난 사람과 오래 본 사람의 평가가 갈린다.`;
+    }
+    if (patterns.length) {
+        ax4 += ' ' + patterns.map(p => PATTERN_TEXT[p]).join(' ');
+    }
+
+    const hc = (result.hyeongchungDetails || []).find(d => d.type !== 'hap');
+    const ohStr = OHAENG_CYCLE.map(o => `${OHAENG_KOR[o]}${result.ohaengCount[o] || 0}`).join(' ');
+    const fp = `일간 ${dayGan.name} · ${yd.strengthText.replace(' 사주', '')} ${yd.score}점 · ${ohStr} · ${hc ? hc.a + HC_TYPE_KOR[hc.type] + hc.b : '형충 없음'} · 용신 ${yd.yongshin}`;
+
+    const html = `<p class="char-fingerprint" style="font-size:0.82rem;color:var(--text-secondary);border-left:3px solid var(--gold-bright);padding-left:10px;">${fp}</p>`
+        + `<p><strong>① 기본 기질 — 일간 × 월령</strong><br>${ax1}</p>`
+        + `<p><strong>①-2 기후와 뿌리 — 조후 × 득령·통근</strong><br>${ax1b}</p>`
+        + `<p><strong>② 행동력 — 신강약 × 격국</strong><br>${ax2}</p>`
+        + `<p><strong>③ 집착과 결핍 — 태과 × 불급</strong><br>${ax3}</p>`
+        + `<p><strong>④ 겉과 속 — 십성 위치 × 생극제화</strong><br>${ax4}</p>`;
+
+    return { html, signature: sig.join(' / '), fingerprint: fp, axis: { season: seasonKey, state: stateKey, tutul, johu: johu.key, johuNeed: johu.need, root: rootInfo.level, deukryeong, seongpae: spKey, dominant: dom, missing, surface, inner, patterns } };
+}
+
 /* 2) 12운성 의미 사전 */
 const WUNSEONG_MEANING = {
     '장생': '새싹이 돋아나는 시작의 기운입니다. 배움과 성장, 새로운 출발이 이루어지는 자리입니다.',
@@ -714,7 +1201,10 @@ const GYEOKGUK_DESC = {
 };
 
 function calcGyeokguk(dayGanIdx, monthPillar) {
-    const benGi = (monthPillar.ji.hiddenGans && monthPillar.ji.hiddenGans[0]) || monthPillar.gan.name;
+    // ★ v6.2: 월지 격국은 본기(정기, hiddenGans의 마지막 글자) 기준으로 잡는다.
+    //   이전에는 hiddenGans[0](여기)을 본기로 써서 卯月 戊日을 칠살격으로 오판했다.
+    const _hidden = monthPillar.ji.hiddenGans || [];
+    const benGi = _hidden[_hidden.length - 1] || monthPillar.gan.name;
     const benGiIdx = GANS.findIndex(g => g.name === benGi);
     const sipseong = calcSipseong(dayGanIdx, benGiIdx);
     return GYEOKGUK_BY_SIPSEONG[sipseong] || '정관격(正官格)';
@@ -1367,7 +1857,7 @@ function buildFortuneJSON(result, inputMeta) {
         },
         sipseong: {
             byPillar: ['년간', '월간', '일간(본인)', '시간'].map((label, i) => ({ label, name: result.sipseongs[i] })),
-            main: result.sipseongs[2]
+            main: pickPrimarySipseong(result)
         },
         gyeokguk: {
             name: result.gyeokguk,
@@ -1408,7 +1898,7 @@ function buildFortuneJSON(result, inputMeta) {
         wunseong: wunseongByPillar,
         sinsal: sinsalByPillar,
         character: {
-            html: generateCharacterAnalysis(result.dayGan, result.ohaengCount, result.pillars)
+            html: buildCharacterProfile(result).html
         },
         yearlyFortunes: yearlyFortunes.map(f => ({
             year: f.year, age: f.age, ganji: f.ganji, ganjiKor: f.ganjiKor,
@@ -1728,6 +2218,10 @@ window.calculateCompatibility = calculateCompatibility;
 window.getMyeongriYear = getMyeongriYear;
 window.generateAllFortunes = generateAllFortunes;
 window.generateCharacterAnalysis = generateCharacterAnalysis;
+window.buildCharacterProfile = buildCharacterProfile;
+window.buildSipseongReading = buildSipseongReading;
+window.pickPrimarySipseong = pickPrimarySipseong;
+window.getSipseongCounts = getSipseongCounts;
 window.buildFortuneJSON = buildFortuneJSON;
 window.getOhaengAdvice = getOhaengAdvice;
 window.calcGyeokguk = calcGyeokguk;
