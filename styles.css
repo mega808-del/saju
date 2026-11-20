@@ -957,3 +957,50 @@ select.form-input option {
     accent-color: var(--gold-bright, #f1c40f);
     width: 17px; height: 17px;
 }
+
+/* ═══════════════ v6.0: 대운수 산출 근거 & 대운별 10년 세운 1:1 배열 ═══════════════ */
+.daewoon-calc {
+    margin-top: 8px;
+    padding: 8px 12px;
+    font-size: 0.72rem;
+    line-height: 1.55;
+    color: var(--text-secondary);
+    background: rgba(241, 196, 15, 0.06);
+    border-left: 2px solid var(--gold-bright);
+    border-radius: 6px;
+    word-break: keep-all;
+}
+
+.daewoon-years {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(241, 196, 15, 0.25);
+}
+
+.daewoon-year {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    padding: 5px 2px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.daewoon-year em { font-style: normal; font-size: 0.62rem; color: var(--text-secondary); }
+.daewoon-year b { font-size: 0.82rem; color: var(--gold-bright); font-weight: 700; }
+.daewoon-year i { font-style: normal; font-size: 0.58rem; color: var(--text-secondary); }
+
+.daewoon-year.now {
+    background: rgba(241, 196, 15, 0.14);
+    border-color: var(--gold-bright);
+    box-shadow: 0 0 8px rgba(241, 196, 15, 0.35);
+}
+
+@media (max-width: 380px) {
+    .daewoon-years { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

@@ -304,49 +304,93 @@ function generateDaewoonDesc(ganIdx, jiIdx, dayGanIdx, decadeIdx) {
     return `${decade.desc} 이 시기의 기운은 ${ganKor}${jiKor}(${OHAENG_KOR[GANS[ganIdx].ohaeng]}·${OHAENG_KOR[jiOhaeng]})로 ${jiFlavor}의 에너지가 담겨 있으며, ${phase}`;
 }
 
-/* ★ v5.1~v5.2: 대운 기산은 반드시 12월절(節: 입춘~소한)만 사용해야 정확함.
-   (24절기 전체를 쓰면 中氣(춘분 등)를 절기로 오인하여 기산 나이가 크게 어긋남)
-   v5.2: 고정일 대신 연도별 실제 절입 시각 사용 (청명 1992 = 4/4 21:45 등) */
-function findNextJeolgi(year, month, day, isForward) {
-    const now = new Date(year, month - 1, day, 12);
-    if (isForward) {
-        // 다음 월절: 생일 이후의 가장 가까운 절
-        let best = null;
+/* ═══════════════════════════════════════════
+   ★ v6.0 대운(大運) 엔진 — 원광만세력 기준
+   1) 기산: 실제 12월절 절입 일시(연·월·일·시·분)와 출생 일시(분 단위)의 차이
+      - 순행(양남·음녀): 다음 절입일시 - 출생일시
+      - 역행(음남·양녀): 출생일시 - 이전 절입일시
+   2) 대운수: 3일 = 1년, 1일 = 4개월.
+      몫을 기본 대운수로 하고, 나머지가 1일(24시간) 이상이면 1년을 올린다(+1).
+      최소 대운수는 1세.
+   3) 연도: 한국 나이(출생연도 = 1세) 기준.
+      대운 시작연도 = 출생연도 + (대운수 - 1), 각 대운은 10개 연도(시작연도 ~ 시작연도+9).
+   4) 세운: 대운 기간의 10개 연도를 1:1로 붙이고, 간지는 입춘(황경 315°) 절입 이후 기준.
+   ═══════════════════════════════════════════ */
+
+function findAdjacentJeolgi(birthDate, isForward) {
+    // 12월절(입춘~소한)만 사용 — 中氣(춘분 등)를 절기로 오인하지 않는다.
+    const y = birthDate.getFullYear();
+    const years = isForward ? [y, y + 1] : [y - 2, y - 1, y];
+    let best = null;
+    for (const yr of years) {
         for (const lon of WOLJEOL_LON) {
-            for (const yr of [year, year + 1]) {
-                const t = findSolarTermTime(yr, lon);
-                if (t > now && (!best || t < best)) best = t;
+            const t = findSolarTermTime(yr, lon);
+            if (isForward) {
+                if (t > birthDate && (!best || t < best)) best = t;
+            } else {
+                if (t <= birthDate && (!best || t > best)) best = t;
             }
         }
-        return best;
-    } else {
-        // 이전 월절: 생일 이전의 가장 가까운 절
-        let best = null;
-        for (const lon of WOLJEOL_LON) {
-            for (const yr of [year - 1, year]) {
-                const t = findSolarTermTime(yr, lon);
-                if (t < now && (!best || t > best)) best = t;
-            }
-        }
-        return best;
     }
+    return best;
 }
 
-function daysBetween(d1, d2) {
-    return Math.round((d2 - d1) / (24 * 60 * 60 * 1000));
+/* 대운수 산출 — 분 단위 차이 → 일수 환산 → 3으로 나눈 몫 + 나머지 1일 이상 올림 */
+function calcDaewoonStartAge(birthDate, isForward) {
+    const jeolgi = findAdjacentJeolgi(birthDate, isForward);
+    if (!jeolgi) {
+        return { startAge: 1, diffMinutes: 0, diffDays: 0, quotient: 0, remainderDays: 0, jeolgiDate: null };
+    }
+    const diffMinutes = Math.abs(Math.round((jeolgi.getTime() - birthDate.getTime()) / 60000));
+    const diffDays = diffMinutes / 1440;
+    const quotient = Math.floor(diffDays / 3);
+    const remainderDays = diffDays - quotient * 3;
+    let startAge = quotient + (remainderDays >= 1 ? 1 : 0);
+    if (!isFinite(startAge) || startAge < 1) startAge = 1;
+    return { startAge, diffMinutes, diffDays, quotient, remainderDays, jeolgiDate: jeolgi };
+}
+
+/* 세운 간지 — 서기 Y년은 입춘 절입 시각부터 적용되는 (Y-4)의 60갑자 */
+function getIpchunYearPillar(year) {
+    const ganIdx = ((year - 4) % 10 + 10) % 10;
+    const jiIdx = ((year - 4) % 12 + 12) % 12;
+    return { gan: GANS[ganIdx], ji: JIJIS[jiIdx], ganIdx, jiIdx, ipchun: findSolarTermTime(year, 315) };
+}
+
+/* 대운 1개 구간의 10년 치 세운 배열 (연도·한국나이·간지·십성) */
+function buildDaewoonYears(startYear, birthYear, dayGanIdx, nowYear) {
+    const years = [];
+    for (let i = 0; i < 10; i++) {
+        const year = startYear + i;
+        const yp = getIpchunYearPillar(year);
+        years.push({
+            year,
+            age: year - birthYear + 1,                       // 한국 나이(출생연도 = 1세)
+            ganji: `${yp.gan.name}${yp.ji.hangul}`,
+            ganjiKor: `${yp.gan.hangul}${yp.ji.hangul}`,
+            ganIdx: yp.ganIdx,
+            jiIdx: yp.jiIdx,
+            sipseong: calcSipseong(dayGanIdx, yp.ganIdx),
+            ipchun: yp.ipchun,
+            isCurrent: year === nowYear
+        });
+    }
+    return years;
 }
 
 function calcDaewoon(birthYear, birthMonth, birthDay, hour, gender, yearGanIdx, monthPillar, dayGanIdx) {
     const isYangYear = yearGanIdx % 2 === 0;
+    // 순행: 양간 년 + 남 / 음간 년 + 여 · 역행: 음간 년 + 남 / 양간 년 + 여
     const isForward = (isYangYear && gender === 'male') || (!isYangYear && gender === 'female');
     const directionKor = isForward ? '순행(順行)' : '역행(逆行)';
 
-    const nextJeolgiDate = findNextJeolgi(birthYear, birthMonth, birthDay, isForward);
-    const daysToJeolgi = nextJeolgiDate ? Math.abs(daysBetween(new Date(birthYear, birthMonth - 1, birthDay), nextJeolgiDate)) : 0;
+    const hourVal = (hour === '' || hour === null || hour === undefined) ? 12 : parseFloat(hour);
+    const birthDate = new Date(birthYear, birthMonth - 1, birthDay,
+        Math.floor(hourVal), Math.round((hourVal - Math.floor(hourVal)) * 60));
 
-    let daewoonStartAge = Math.round(daysToJeolgi / 3);
-    if (daewoonStartAge < 0) daewoonStartAge = 0;
-    if (daewoonStartAge > 20 || daysToJeolgi === 0) daewoonStartAge = 1;
+    const start = calcDaewoonStartAge(birthDate, isForward);
+    const daewoonStartAge = start.startAge;
+    const nowYear = getMyeongriYear();
 
     const daewoons = [];
     let currentGanIdx = monthPillar.ganIdx;
@@ -354,37 +398,51 @@ function calcDaewoon(birthYear, birthMonth, birthDay, hour, gender, yearGanIdx, 
 
     for (let i = 0; i < 8; i++) {
         const startAge = daewoonStartAge + i * 10;
-        const endAge = startAge + 10;
-        if (i > 0) {
-            if (isForward) {
-                currentGanIdx = (currentGanIdx + 1) % 10;
-                currentJiIdx = (currentJiIdx + 1) % 12;
-            } else {
-                currentGanIdx = ((currentGanIdx - 1) % 10 + 10) % 10;
-                currentJiIdx = ((currentJiIdx - 1) % 12 + 12) % 12;
-            }
+        const endAge = startAge + 9;                        // 한국 나이 10년
+        const startYear = birthYear + startAge - 1;         // 출생연도 = 1세 → 대운수 4면 3년 뒤 시작
+        const endYear = startYear + 9;
+        // ★ v6.0: 1대운은 월주 자체가 아니라 월주 다음(순행)/이전(역행) 간지다.
+        if (isForward) {
+            currentGanIdx = (currentGanIdx + 1) % 10;
+            currentJiIdx = (currentJiIdx + 1) % 12;
+        } else {
+            currentGanIdx = ((currentGanIdx - 1) % 10 + 10) % 10;
+            currentJiIdx = ((currentJiIdx - 1) % 12 + 12) % 12;
         }
         const ganji = `${GANS[currentGanIdx].name}${JIJIS[currentJiIdx].hangul}`;
         const ganjiKor = `${GANS[currentGanIdx].hangul}${JIJIS[currentJiIdx].hangul}`;
         const titleIdx = Math.min(i, DAEWOON_DESCRIPTIONS.length - 1);
-        const currentYear = new Date().getFullYear();
-        const isCurrent = currentYear >= birthYear + startAge && currentYear < birthYear + endAge;
 
         daewoons.push({
             index: i + 1,
             startAge,
             endAge,
+            ganIdx: currentGanIdx,
+            jiIdx: currentJiIdx,
             ganji,
             ganjiKor,
-            startYear: birthYear + startAge,
-            endYear: birthYear + endAge,
+            sipseong: calcSipseong(dayGanIdx, currentGanIdx),
+            startYear,
+            endYear,
             title: DAEWOON_DESCRIPTIONS[titleIdx].title,
             desc: generateDaewoonDesc(currentGanIdx, currentJiIdx, dayGanIdx, i),
-            isCurrent
+            isCurrent: nowYear >= startYear && nowYear <= endYear,
+            years: buildDaewoonYears(startYear, birthYear, dayGanIdx, nowYear)
         });
     }
 
-    return { daewoons, startAge: daewoonStartAge, direction: directionKor, isForward };
+    return {
+        daewoons,
+        startAge: daewoonStartAge,
+        direction: directionKor,
+        isForward,
+        birthDate,
+        jeolgiDate: start.jeolgiDate,
+        diffMinutes: start.diffMinutes,
+        diffDays: start.diffDays,
+        quotient: start.quotient,
+        remainderDays: start.remainderDays
+    };
 }
 
 /* ═══════════════════════════════════════════
@@ -465,16 +523,16 @@ const SIPSEONG_DETAIL = {
 };
 
 const SIPSEONG_FORTUNE = {
-    '비견': { positive: '자신감과 추진력이 상승하는 해입니다. 주변에 든든한 동료나 협력자를 만나 함께 성장할 기회가 많습니다.', negative: '경쟁이 치열해지고 주변과의 마찰이 있을 수 있습니다. 자존심 때문에 손해를 볼 수 있으니 유연함을 유지하세요.', advice: '함께 갈 동료를 찾고, 경쟁보다는 협력에 초점을 맞추세요.' },
-    '겁재': { positive: '새로운 인연과의 만남이 활발한 해입니다. 예상치 못한 기회가 찾아올 수 있습니다.', negative: '뜻하지 않은 지출이나 손재수가 있을 수 있습니다. 타인과의 금전 문제에 각별히 주의해야 합니다.', advice: '감정적인 소비를 자제하고, 중요한 결정은 충분한 숙고 후에 내리세요.' },
-    '식신': { positive: '재능과 창의성이 빛나는 해입니다. 새로운 프로젝트나 취미를 시작하기 좋습니다.', negative: '지나친 낙관주의로 인해 현실을 간과할 수 있습니다. 계획 없이 소비하거나 과식에 주의하세요.', advice: '창의적인 에너지를 생산적인 방향으로 활용하세요.' },
-    '상관': { positive: '카리스마와 표현력이 돋보이는 해입니다. 예술적인 감각이 빛납니다.', negative: '말 때문에 구설수에 오를 수 있습니다. 상사나 윗사람과의 관계에서 마찰이 생길 수 있습니다.', advice: '자신의 의견을 표현할 때 상대방의 입장을 고려하세요.' },
-    '편재': { positive: '예상치 못한 수입이나 재물운이 있는 해입니다. 투자나 부업에서 좋은 성과를 거둘 수 있습니다.', negative: '큰 돈이 들어오는 만큼 지출도 커질 수 있습니다. 도박이나 과도한 투자는 피하세요.', advice: '들어온 돈을 잘 관리하고, 장기적인 재정 계획을 세우세요.' },
-    '정재': { positive: '안정적인 재물운과 직장운이 있는 해입니다. 꾸준한 노력이 결실을 맺습니다.', negative: '너무 안정에 치우쳐 새로운 기회를 놓칠 수 있습니다. 변화를 두려워하지 마세요.', advice: '현재의 안정을 유지하면서도 새로운 기회에 도전하는 균형이 필요합니다.' },
-    '편관': { positive: '도전과 극복의 해입니다. 어려운 상황을 헤쳐나가는 힘이 생깁니다.', negative: '스트레스와 압박이 많을 수 있습니다. 건강 관리에 특히 신경 쓰세요.', advice: '도전을 성장의 기회로 받아들이세요. 규칙적인 생활과 운동으로 스트레스를 관리하세요.' },
-    '정관': { positive: '사회적 지위와 명예가 상승하는 해입니다. 직장 내 평가가 좋아집니다.', negative: '책임감이 과중해질 수 있으며, 자유로운 활동이 제한될 수 있습니다.', advice: '맡은 일에 최선을 다하되, 자기만의 시간도 확보하세요.' },
-    '편인': { positive: '직관과 통찰력이 뛰어난 해입니다. 학문이나 명상 등 내면의 성장에 좋은 시기입니다.', negative: '현실 감각이 둔해지고, 고립되기 쉬우며, 예상치 못한 사고나 건강 문제가 있을 수 있습니다.', advice: '직감을 따르되 현실적인 검증도 병행하세요.' },
-    '정인': { positive: '안정과 보호를 받는 해입니다. 주변의 도움과 지원이 많아집니다.', negative: '의존성이 강해져 독립적인 판단이 흐려질 수 있습니다.', advice: '도움을 받는 것도 중요하지만, 스스로 판단하고 결정하는 훈련이 필요한 시기입니다.' }
+    '비견': { positive: '내 이름으로 돈을 버는 해다. 내가 만든 실적이 내 몫으로 남는다.', negative: '동업·공동명의에서 돈이 갈라진다. 같은 편이던 사람이 계산서를 들이민다.', advice: '공동 지출을 끊고 내 몫을 문서로 확정한다.' },
+    '겁재': { positive: '새 판이 열리고 사람이 몰린다. 큰 지출 뒤에 큰 수입이 따라오는 해다.', negative: '보증·지인 투자·횡재 제안으로 목돈이 통째로 사라진다.', advice: '돈이 오가는 부탁은 전부 거절하고 현금을 따로 묶어둔다.' },
+    '식신': { positive: '기술과 생산으로 부수입이 생기고 먹고사는 문제가 풀린다.', negative: '낙관이 지나쳐 계획 없이 지르고, 과식·음주로 몸을 망친다.', advice: '만들 수 있는 것을 하나 정해 그 해에 끝낸다.' },
+    '상관': { positive: '말과 재주로 이름을 얻는다. 강의·영업·창작에서 성과가 난다.', negative: '상사와 정면충돌해 이직·퇴사로 끝나고, 말실수가 구설로 번진다.', advice: '회의 발언과 술자리 말을 절반으로 줄인다.' },
+    '편재': { positive: '큰돈이 한 번에 들어온다. 투자·부동산·사업에서 목돈이 잡힌다.', negative: '들어온 만큼 지출이 커지고, 담보대출과 도박이 재산을 통째로 날린다.', advice: '수익의 절반은 즉시 현금으로 묶고 확장은 다음 해로 넘긴다.' },
+    '정재': { positive: '고정수입이 늘고 저축이 눈에 보인다. 혼인·매매 계약이 성사된다.', negative: '안정에 눌려 더 큰 기회를 스스로 차버린다.', advice: '그 해에 집·땅·연금처럼 남는 자산으로 돈을 바꿔둔다.' },
+    '편관': { positive: '압박을 뚫고 자리를 올린다. 승진·선발·수주가 이 해에 결정된다.', negative: '관재·소송·수술·인사이동이 강제로 온다. 몸이 먼저 무너진다.', advice: '계약서와 서류를 전부 검토하고 무리한 확장을 끊는다.' },
+    '정관': { positive: '합격·승진·임용이 문서로 확정되고 사회적 신분이 올라간다.', negative: '책임이 과중해져 개인 시간과 건강이 잘려나간다.', advice: '공적 역할을 맡되 부업과 사적 약속은 정리한다.' },
+    '편인': { positive: '자격·계약·기술로 신분이 바뀌고 남이 모르는 돈벌이가 열린다.', negative: '현실 감각이 흐려지고 고립되며 소화기·면역이 무너진다.', advice: '문서로 확정되지 않은 제안은 전부 버린다.' },
+    '정인': { positive: '시험·임용에 붙고 윗사람의 후원으로 자리가 올라간다.', negative: '보호에 기대어 스스로 결정하지 못하고 기회를 흘린다.', advice: '도움은 받되 결정은 내가 내린다.' }
 };
 
 const OHAENG_CHARACTER = {
@@ -685,13 +743,14 @@ const YUKCHIN_DESC = {
 const YUK_HYEONG_PAIRS = {
     2: [5, 8], 5: [2, 8], 8: [2, 5],      // 寅巳申 삼형
     1: [10, 7], 10: [1, 7], 7: [1, 10],   // 丑戌未 삼형
-    0: [3], 3: [0],                        // 子卯 형
-    4: [6, 9, 11], 6: [4, 9, 11], 9: [4, 6, 11], 11: [4, 6, 9] // 辰午酉亥 자형
+    0: [3], 3: [0]                         // 子卯 형
+    // ★ v6.0: 辰午酉亥는 같은 글자끼리만 자형(自刑)이며 서로 다른 글자끼리는 형이 아니다.
 };
 const YUK_PA = { 0: 9, 9: 0, 6: 3, 3: 6, 2: 11, 11: 2, 5: 8, 8: 5, 4: 1, 1: 4, 10: 7, 7: 10 }; // 子酉/午卯/寅亥/巳申/辰丑/戌未
 const YUK_HAE = { 0: 7, 7: 0, 1: 6, 6: 1, 2: 5, 5: 2, 3: 4, 4: 3, 8: 11, 11: 8, 9: 10, 10: 9 }; // 子未/丑午/寅巳/卯辰/申亥/酉戌
 
 function checkHyeongPaHae(jiIdx1, jiIdx2) {
+    if (jiIdx1 === jiIdx2 && [4, 6, 9, 11].includes(jiIdx1)) return 'hyeong'; // 辰午酉亥 자형
     if (YUK_HYEONG_PAIRS[jiIdx1] && YUK_HYEONG_PAIRS[jiIdx1].includes(jiIdx2)) return 'hyeong';
     if (YUK_PA[jiIdx1] === jiIdx2) return 'pa';
     if (YUK_HAE[jiIdx1] === jiIdx2) return 'hae';
@@ -699,11 +758,11 @@ function checkHyeongPaHae(jiIdx1, jiIdx2) {
 }
 
 const HPH_TEXT = {
-    'hap': '합(合): 서로 끌리며 협력하는 관계입니다. 좋은 변화와 기회가 따릅니다.',
-    'chung': '충(沖): 서로 부딪히며 변화를 일으키는 관계입니다. 예상치 못한 변동이 있을 수 있습니다.',
-    'hyeong': '형(刑): 서로 상처를 주고받을 수 있는 긴장 관계입니다. 말과 행동에 조심이 필요합니다.',
-    'pa': '파(破): 조화가 깨지는 관계입니다. 가까운 사이에서 오해가 생기기 쉽습니다.',
-    'hae': '해(害): 은근한 갈등과 손해가 따르는 관계입니다. 적당한 거리를 두는 것이 좋습니다.'
+    'hap': '합(合): 서로 끌려 붙는 관계다. 사람과 돈이 묶여 쉽게 끊지 못한다.',
+    'chung': '충(沖): 정면으로 부딪히는 관계다. 자리와 관계가 한 번에 뒤집힌다.',
+    'hyeong': '형(刑): 서로를 긁는 관계다. 말과 행동이 사고를 만들고 관재로 번진다.',
+    'pa': '파(破): 조화가 깨지는 관계다. 가까운 사이에서 돈과 신뢰가 깨진다.',
+    'hae': '해(害): 뒤에서 새는 관계다. 은근한 손해와 배신이 반복된다.'
 };
 
 function analyzeHyeongChungPaHae(pillars) {
@@ -719,117 +778,128 @@ function analyzeHyeongChungPaHae(pillars) {
     return details;
 }
 
-/* 4) 대운(10년 주기) 십성별 핵심 기운 사전 */
+/* 4) 대운(10년 주기) 십성별 핵심 기운 — 단정형 */
 const SIPSEONG_PHASE = {
-    '비견': '동료와의 협력과 경쟁이 두드러지는 시기입니다. 사람과 어울리되 자신의 색을 잃지 않아야 합니다.',
-    '겁재': '큰 인연과 큰 변화가 함께 오는 시기입니다. 재물과 인간관계의 선택이 인생을 가르는 때입니다.',
-    '식신': '재능과 기쁨이 꽃피는 시기입니다. 즐거운 일과 창작 활동이 커다란 성취로 이어집니다.',
-    '상관': '개성과 반항심이 커지는 시기입니다. 기존 질서에 도전하되 말조심이 중요한 때입니다.',
-    '편재': '사업과 투자, 큰 기회의 시기입니다. 대범한 도전이 큰 재물을 불러옵니다.',
-    '정재': '안정적인 재물과 가정이 자리 잡는 시기입니다. 성실한 쌓기가 가장 확실한 밑천입니다.',
-    '편관': '책임과 도전이 몰려오는 시기입니다. 위기를 기회로 바꾸는 승부처입니다.',
-    '정관': '명예와 사회적 인정을 얻는 시기입니다. 공적인 역할이 나를 키워줍니다.',
-    '편인': '학문과 내면의 성장이 깊어지는 시기입니다. 혼자만의 시간이 나를 단단하게 만듭니다.',
-    '정인': '보호와 지원을 받는 시기입니다. 배움과 인연이 큰 힘이 되어 돌아옵니다.'
+    '비견': '내 힘으로 판을 새로 짜는 10년이다. 동업·공동명의는 분쟁으로 끝나니 명의를 혼자 잡아야 재산이 남는다.',
+    '겁재': '돈이 들어오는 만큼 새는 10년이다. 보증과 투자 권유를 받으면 그대로 잃는다.',
+    '식신': '기술과 생산으로 돈을 버는 10년이다. 손으로 만드는 일에서 수입이 커지고 몸도 편해진다.',
+    '상관': '조직에 오래 못 버티는 10년이다. 상사와 부딪혀 이직·퇴사가 반복되고 말이 구설로 번진다.',
+    '편재': '큰돈이 한 번에 들어오고 한 번에 나가는 10년이다. 사업·투자로 재미를 보되 담보대출은 전부 잃는 길이다.',
+    '정재': '월급과 저축으로 재산이 쌓이는 10년이다. 이 안에 산 집과 땅은 그대로 남는다.',
+    '편관': '압박과 책임이 몰아치는 10년이다. 승진은 하지만 몸이 먼저 상하고 관재·소송이 붙는다.',
+    '정관': '직장과 자격으로 신분이 올라가는 10년이다. 임용·승진·합격이 이 안에서 결정된다.',
+    '편인': '계약서와 문서로 신분이 바뀌는 10년이다. 남이 모르는 자격과 기술이 돈이 된다.',
+    '정인': '배움과 자격이 뒷받침하는 10년이다. 시험·임용에 붙고 윗사람의 보호를 받는다.'
 };
 
-/* 5) 세운(년) 오행 관계별 보충 해설 사전 */
+/* 5) 세운(년) 오행 관계별 해설 — 단정형 */
 const ELEMENT_YEAR_NOTE = {
-    'produce': '올해의 기운은 당신의 일간을 생(生)해주는 상생의 에너지입니다. 누군가의 도움과 지원이 크고, 몸과 마음이 차오르는 한 해입니다.',
-    'nourish': '올해의 기운은 당신의 일간을 뒷받침해주는 기운입니다. 든든한 아군과 은인을 만날 수 있는 한 해입니다.',
-    'same': '올해의 기운은 당신의 일간과 같은 오행입니다. 자아가 강해지고 주장이 뚜렷해지며, 경쟁이 치열해질 수 있습니다.',
-    'control': '당신의 일간이 올해의 기운을 다스리는 해입니다. 주도권을 쥐고 밀어붙이기 좋지만, 무리로 인한 소모를 조심해야 합니다.',
-    'controlled': '올해의 기운이 당신의 일간을 다스리는 해입니다. 상대의 눈치와 환경의 제약이 따르니, 지혜롭게 수를 두는 것이 중요합니다.'
+    'produce': '올해 기운이 일간을 생(生)한다. 윗사람이 돈과 자리를 대주고, 소개·추천이 실제 계약으로 끝난다.',
+    'nourish': '올해 기운이 일간의 뿌리를 받친다. 배경이 든든해져 내 결정이 그대로 통한다.',
+    'same': '올해 기운이 일간과 같다. 내 주장이 세지고 경쟁자가 내 자리를 넘본다.',
+    'control': '일간이 올해 기운을 누른다. 주도권을 쥐지만 무리하면 체력이 먼저 바닥난다.',
+    'controlled': '올해 기운이 일간을 누른다. 윗사람과 환경의 압박이 세지고 일정이 내 뜻대로 움직이지 않는다.'
+};
+
+/* ★ v6.0: 세운 카테고리 직설 풀이 — 10십성 x 7항목 (덕담·양비론 제거)
+   모든 문장은 "~한다 / ~로 깨진다" 단정형. 근거는 세운 천간 십성 + 지지 관계. */
+const SIPSEONG_YEAR_DIRECT = {
+    '비견': {
+        '재물운': '공동 자금이 갈라지는 해다. 동업·공동투자에서 이익이 반으로 쪼개지고 내 돈이 남의 빚을 갚는 데 들어간다.',
+        '애정운': '자존심 싸움으로 관계가 끊긴다. 상대가 양보해도 내가 끝까지 밀면 그 해에 정리된다.',
+        '건강운': '과로가 그대로 병으로 온다. 잠을 줄인 달에 몸이 먼저 무너진다.',
+        '직장운': '같은 자리를 두고 동료와 다툰다. 실적을 문서로 남기지 않으면 공이 남에게 간다.',
+        '학업운': '혼자 붙들면 막히고 둘이 붙들면 뚫린다. 스터디를 만들면 성적이 올라간다.',
+        '금전운': '내 몫이 반으로 줄어든다. 이 해에 공동계좌를 만들면 돈이 새어나간다.',
+        '인덕운': '동료가 내 편이 되는 해이자, 그 동료가 내 자리를 넘보는 해다.'
+    },
+    '겁재': {
+        '재물운': '벌어도 새는 해다. 지인이 부탁한 보증·투자로 목돈이 통째로 사라진다.',
+        '애정운': '삼각관계가 생긴다. 내 사람을 가까운 사람이 건드려 관계가 깨진다.',
+        '건강운': '사고와 급성 병이 온다. 음주와 과속이 그대로 부상으로 이어진다.',
+        '직장운': '감원·구조조정 명단에 오른다. 회사가 흔들리면 내 자리가 먼저 사라진다.',
+        '학업운': '경쟁에서 밀린다. 남의 자료에 기대면 결과도 남의 것이 된다.',
+        '금전운': '현금이 빠져나간다. 카드값과 이자가 수입을 앞지른다.',
+        '인덕운': '믿던 사람이 돈 문제로 등을 돌린다. 금전 거래를 시작하면 인연이 끊긴다.'
+    },
+    '식신': {
+        '재물운': '기술과 손으로 돈을 만드는 해다. 월급 외 부수입이 생기고 그 돈이 남는다.',
+        '애정운': '관계가 편안해지고 동거·혼인까지 간다. 자녀 소식이 붙는 해다.',
+        '건강운': '몸이 편하고 살이 오른다. 과식과 혈당만 잡으면 크게 앓지 않는다.',
+        '직장운': '기획·생산·요리·콘텐츠에서 성과가 난다. 내 이름이 붙은 결과물이 평가를 받는다.',
+        '학업운': '실습과 실기에서 점수가 나온다. 이론보다 손으로 하는 시험이 유리하다.',
+        '금전운': '먹고사는 돈이 안정된다. 소박한 지출이 이어지고 저축이 조금씩 는다.',
+        '인덕운': '베푼 만큼 돌아오는 해다. 후배와 아랫사람이 따른다.'
+    },
+    '상관': {
+        '재물운': '말과 재주로 돈을 버는 해다. 강의·방송·영업에서 수입이 생기지만 구설이 따라붙는다.',
+        '애정운': '말 한마디로 연인이 떠난다. 여성은 남편과 정면충돌해 별거까지 간다.',
+        '건강운': '목·기관지·피부가 상한다. 말을 많이 하는 달에 목이 먼저 망가진다.',
+        '직장운': '상사와 부딪혀 사표를 던지는 해다. 이직·퇴사·전환이 실제로 일어난다.',
+        '학업운': '논술·면접·발표에서 이긴다. 창의력을 보는 시험에서 상위권에 든다.',
+        '금전운': '돈이 들어오지만 즉시 나간다. 벌자마자 쓰는 습관이 이 해에 굳는다.',
+        '인덕운': '말실수로 신뢰를 잃는다. 술자리 발언이 그대로 옮겨진다.'
+    },
+    '편재': {
+        '재물운': '큰돈이 한 번에 들어오는 해다. 투자·부동산·사업에서 목돈이 잡힌다.',
+        '애정운': '이성이 몰린다. 남성은 새 인연이 붙고 기존 관계와 겹쳐 문제가 된다.',
+        '건강운': '과로와 술자리로 간이 상한다. 활동량이 늘어 수면이 부족해진다.',
+        '직장운': '부업·사업·영업에서 성과가 난다. 직장에만 묶여 있으면 기회를 놓친다.',
+        '학업운': '현장 경험이 성적보다 앞선다. 인턴과 프로젝트가 곧 스펙이 된다.',
+        '금전운': '현금 흐름이 커진다. 들어온 돈을 굴리면 두 배가 되고 담보로 잡으면 전부 잃는다.',
+        '인덕운': '인맥이 급격히 넓어진다. 소개로 들어온 사람이 실제 계약을 가져온다.'
+    },
+    '정재': {
+        '재물운': '꾸준한 수입이 쌓이는 해다. 월급·임대료처럼 정해진 돈이 늘어난다.',
+        '애정운': '혼인·약혼이 성사되는 해다. 남성은 아내 자리가 들어온다.',
+        '건강운': '규칙적인 생활로 몸이 안정된다. 큰 병 없이 한 해를 넘긴다.',
+        '직장운': '정규직·승진·연봉협상에서 유리하다. 조직이 내 자리를 인정한다.',
+        '학업운': '계획표대로 하면 성적이 오른다. 자격증 취득에 붙는다.',
+        '금전운': '저축이 처음으로 눈에 보인다. 그 해에 산 집과 땅이 오래 남는다.',
+        '인덕운': '믿을 사람만 남는다. 오래된 인연이 실제 돈과 자리를 대준다.'
+    },
+    '편관': {
+        '재물운': '돈은 들어오지만 벌금·치료비·소송비로 나간다. 무리한 확장은 손실로 끝난다.',
+        '애정운': '강한 끌림과 통제가 붙는다. 상대가 숨 막혀 떠나거나 내가 먼저 정리한다.',
+        '건강운': '수술·사고·급성 통증이 온다. 스트레스가 혈압으로 그대로 나타난다.',
+        '직장운': '승진 경쟁에서 이기지만 책임이 두 배가 된다. 인사이동과 좌천이 함께 온다.',
+        '학업운': '압박 속 시험에서 결과가 갈린다. 마감을 놓치면 그대로 탈락이다.',
+        '금전운': '지출이 강제로 발생한다. 보증·세금·과태료가 목돈을 가져간다.',
+        '인덕운': '아랫사람은 따르지만 윗사람과 부딪힌다. 두려움과 신뢰가 같이 붙는다.'
+    },
+    '정관': {
+        '재물운': '직장 수입이 안정되고 승진으로 급이 오른다. 공적 수입이 재산의 중심이 된다.',
+        '애정운': '책임 있는 관계로 간다. 여성은 남편 자리가 들어와 혼인이 성사된다.',
+        '건강운': '규칙적 관리로 안정된다. 검진에서 조기 발견이 이루어진다.',
+        '직장운': '승진·임용·전보가 결정되는 해다. 조직이 내게 공적 역할을 맡긴다.',
+        '학업운': '자격시험·공무원 시험에 붙는다. 규칙대로 준비한 사람이 이긴다.',
+        '금전운': '소득이 한 단계 올라간다. 연봉과 수당이 문서로 확정된다.',
+        '인덕운': '사회적 신망이 올라간다. 주변 사람들이 내 판단을 따른다.'
+    },
+    '편인': {
+        '재물운': '문서·계약·기술로 돈이 들어온다. 남이 모르는 자격이 수입원이 된다.',
+        '애정운': '감정 표현이 막혀 오해가 쌓인다. 연락이 끊긴 사이가 그대로 정리된다.',
+        '건강운': '소화기와 면역이 약해진다. 불규칙한 식사가 위장병으로 온다.',
+        '직장운': '이직·전직·전공 변경이 일어난다. 조직보다 개인 기술로 옮겨간다.',
+        '학업운': '독학과 특수 자격에서 성과가 난다. 남과 다른 방법이 점수로 이어진다.',
+        '금전운': '뜻밖의 돈이 들어오고 뜻밖에 나간다. 보험금·퇴직금이 이 해에 움직인다.',
+        '인덕운': '스승·선배가 실질적 도움을 준다. 소개로 들어온 조언이 계약이 된다.'
+    },
+    '정인': {
+        '재물운': '주변의 지원과 문서로 재산이 안정된다. 부동산과 장기 저축이 유리하다.',
+        '애정운': '소개로 만난 인연이 혼인으로 간다. 돌봄이 관계의 중심이 된다.',
+        '건강운': '보약과 휴식이 효과를 낸다. 만성 질환이 호전된다.',
+        '직장운': '상사·멘토의 후원으로 자리가 올라간다. 교육·연구직이 유리하다.',
+        '학업운': '시험·자격·진학에 붙는다. 스승을 만나면 결과가 달라진다.',
+        '금전운': '대출과 보증이 승인되고 자금이 돌아온다. 장기 상품이 이익을 낸다.',
+        '인덕운': '윗사람이 나를 밀어준다. 소개와 추천이 실제 기회가 된다.'
+    }
 };
 
 function getCategoryFortune(sipseong, category) {
-    const fortunes = {
-        재물운: {
-            '비견': '동업이나 공동 투자에서 이익이 있을 수 있습니다. 독단적인 투자는 피하세요.',
-            '겁재': '뜻하지 않은 지출이 생길 수 있습니다. 금전 거래 시 각별히 주의하세요.',
-            '식신': '먹을 복과 함께 재물이 들어옵니다. 예술이나 창작 활동으로 수익이 날 수 있습니다.',
-            '상관': '새로운 재물운이 열리지만, 위험도 따릅니다. 안전한 자산 관리가 필요합니다.',
-            '편재': '큰 재물운이 있는 해입니다. 투자와 사업에서 좋은 성과를 기대할 수 있습니다.',
-            '정재': '안정적인 수입과 저축이 늘어납니다. 꾸준히 관리하면 재산이 불어납니다.',
-            '편관': '재물을 얻는 과정에 어려움이 있을 수 있습니다. 무리한 투자는 피하세요.',
-            '정관': '직장 내 수입이 안정적입니다. 승진이나 연봉 인상을 기대할 수 있습니다.',
-            '편인': '예상치 못한 수입이 있을 수 있으나, 재정 관리에 주의가 필요합니다.',
-            '정인': '주변의 도움으로 재물운이 안정됩니다. 부동산이나 장기 투자에 유리합니다.'
-        },
-        애정운: {
-            '비견': '자존심 때문에 연인과 다툴 수 있습니다. 상대방을 이해하려는 노력이 필요합니다.',
-            '겁재': '새로운 인연이 찾아올 수 있으나, 삼각관계에 주의하세요.',
-            '식신': '애정운이 상승합니다. 자연스러운 만남과 즐거운 데이트가 많아집니다.',
-            '상관': '연애에 적극적이지만, 상대방에게 상처를 줄 수 있는 말을 조심하세요.',
-            '편재': '이성운이 매우 좋습니다. 매력이 상승하여 많은 이성의 관심을 받을 수 있습니다.',
-            '정재': '안정적인 연애가 가능합니다. 결혼을 고려하는 진지한 관계로 발전할 수 있습니다.',
-            '편관': '연애에 장애물이 생길 수 있습니다. 강한 끌림이 있지만 갈등도 따릅니다.',
-            '정관': '좋은 인연을 만날 확률이 높습니다. 책임감 있는 만남이 이어집니다.',
-            '편인': '감정 표현이 서툴러 오해가 생길 수 있습니다. 솔직한 소통이 필요합니다.',
-            '정인': '주변의 소개로 좋은 인연을 만날 수 있습니다. 안정적인 만남이 이어집니다.'
-        },
-        건강운: {
-            '비견': '전반적으로 건강하나 과로에 주의하세요. 경쟁심이 스트레스를 유발할 수 있습니다.',
-            '겁재': '예상치 못한 건강 문제가 발생할 수 있습니다. 정기 검진을 받으세요.',
-            '식신': '건강이 양호한 편입니다. 식도락과 소화기 건강에만 주의하세요.',
-            '상관': '스트레스 관리가 필요합니다. 목과 호흡기 건강에 주의하세요.',
-            '편재': '활동량이 많아 건강 관리가 소홀해질 수 있습니다. 규칙적인 생활이 필요합니다.',
-            '정재': '건강 상태가 안정적입니다. 꾸준한 운동으로 체력을 유지하세요.',
-            '편관': '건강에 적신호가 켜질 수 있습니다. 과로와 스트레스 관리에 특히 신경 쓰세요.',
-            '정관': '건강 관리를 체계적으로 하기 좋은 시기입니다. 규칙적인 검진을 추천합니다.',
-            '편인': '소화기와 면역력에 문제가 생길 수 있습니다. 휴식과 영양 관리가 중요합니다.',
-            '정인': '전반적으로 건강하나, 약간의 허약함이 있을 수 있습니다. 보양식이 도움됩니다.'
-        },
-        직장운: {
-            '비견': '동료와의 협력이 중요한 해입니다. 경쟁 의식을 버리고 팀워크를 발휘하세요.',
-            '겁재': '직장 내 변화와 경쟁이 심할 수 있습니다. 실력으로 승부하세요.',
-            '식신': '아이디어와 창의력이 빛을 발합니다. 새로운 프로젝트에 적극 참여하세요.',
-            '상관': '상사와의 관계에 주의하세요. 자신의 능력을 증명할 기회가 옵니다.',
-            '편재': '새로운 사업이나 부업에서 성과가 있을 수 있습니다. 다양한 기회가 찾아옵니다.',
-            '정재': '직장 내 입지가 안정됩니다. 승진이나 좋은 평가를 기대할 수 있습니다.',
-            '편관': '승진이나 도전의 기회가 오지만, 책임과 압박도 따릅니다.',
-            '정관': '직장 내에서 인정을 받고 신뢰가 쌓이는 해입니다. 공적인 업무에 집중하세요.',
-            '편인': '직장보다는 개인적인 성장과 공부가 중요한 시기입니다. 이직이나 전환을 고려하세요.',
-            '정인': '상사나 선배의 도움으로 직장 내 안정을 찾습니다. 멘토를 찾기에 좋은 시기입니다.'
-        },
-        학업운: {
-            '비견': '혼자 공부하는 것보다 스터디 그룹에서 성과가 큽니다. 또래와 경쟁하며 성장하는 해입니다.',
-            '겁재': '학업 경쟁이 치열한 해입니다. 남과 비교하기보다 과거의 나와 비교하세요.',
-            '식신': '공부가 즐거워지는 해입니다. 흥미 위주의 학습이 큰 효과를 냅니다.',
-            '상관': '창의적 사고가 필요한 시험에서 유리합니다. 논술과 면접에 강점이 있습니다.',
-            '편재': '공부보다 실무와 현장 경험이 먼저인 해입니다. 인턴이나 프로젝트에 적합합니다.',
-            '정재': '계획을 세워 꾸준히 실천하면 성적이 오르는 해입니다. 성실함이 빛을 봅니다.',
-            '편관': '시험과 도전이 많은 해입니다. 압박 속에서도 끝까지 완주하는 힘이 중요합니다.',
-            '정관': '규칙적인 공부 습관이 성과로 이어지는 해입니다. 자격증 취득에 유리합니다.',
-            '편인': '남다른 공부법이 빛나는 해입니다. 독학과 자기 주도 학습에 적합합니다.',
-            '정인': '좋은 스승과 선배를 만나 학업이 발전하는 해입니다. 멘토를 찾기에 좋습니다.'
-        },
-        금전운: {
-            '비견': '동업이나 공동 투자에서 이익이 있을 수 있습니다. 독단적인 투자는 피하세요.',
-            '겁재': '뜻하지 않은 지출이 생길 수 있습니다. 금전 거래 시 각별히 주의하세요.',
-            '식신': '먹을 복과 함께 재물이 들어옵니다. 예술이나 창작 활동으로 수익이 날 수 있습니다.',
-            '상관': '새로운 재물운이 열리지만, 위험도 따릅니다. 안전한 자산 관리가 필요합니다.',
-            '편재': '큰 재물운이 있는 해입니다. 투자와 사업에서 좋은 성과를 기대할 수 있습니다.',
-            '정재': '안정적인 수입과 저축이 늘어납니다. 꾸준히 관리하면 재산이 불어납니다.',
-            '편관': '재물을 얻는 과정에 어려움이 있을 수 있습니다. 무리한 투자는 피하세요.',
-            '정관': '직장 내 수입이 안정적입니다. 승진이나 연봉 인상을 기대할 수 있습니다.',
-            '편인': '예상치 못한 수입이 있을 수 있으나, 재정 관리에 주의가 필요합니다.',
-            '정인': '주변의 도움으로 재물운이 안정됩니다. 부동산이나 장기 투자에 유리합니다.'
-        },
-        인덕운: {
-            '비견': '동료와의 신뢰가 쌓이는 해입니다. 서로를 세우는 관계를 만드세요.',
-            '겁재': '도움을 주고받는 사이에서 오해가 생길 수 있습니다. 이익 계산보다 의리를 우선하세요.',
-            '식신': '사람들에게 호감을 주는 해입니다. 베풀면 베푸는 만큼 돌아옵니다.',
-            '상관': '말 실수로 인연을 놓칠 수 있습니다. 부드러운 표현이 인덕을 쌓습니다.',
-            '편재': '인맥이 크게 넓어지는 해입니다. 다양한 사람들이 당신에게 기회를 가져다줍니다.',
-            '정재': '꾸준하고 믿음직한 인연이 늘어나는 해입니다. 신뢰가 곧 인덕입니다.',
-            '편관': '강한 인상 때문에 오해를 받을 수 있습니다. 다정한 첫인상이 인덕의 시작입니다.',
-            '정관': '사회적 신망이 높아지는 해입니다. 주변 사람들이 당신을 따르게 됩니다.',
-            '편인': '은사나 스승의 도움을 받는 해입니다. 지혜로운 조언자가 나타납니다.',
-            '정인': '선배와 후배의 도움을 두루 받는 해입니다. 감사의 인사를 잊지 마세요.'
-        }
-    };
-    return (fortunes[category] && fortunes[category][sipseong]) || '올해는 평온한 한 해가 될 것입니다.';
+    const t = SIPSEONG_YEAR_DIRECT[sipseong];
+    if (t && t[category]) return t[category];
+    return '';
 }
 
 function getOhaengAdvice(ohaengCount, dayGan) {
@@ -878,12 +948,24 @@ function generateYearFortune(sajuPillars, dayGanIdx, dayJiIdx, year, yearGanIdx,
     const rel = getOhaengRelation(dayOhaeng, yearOhaeng);
     const elementNote = ELEMENT_YEAR_NOTE[rel] || '';
 
+    const relNames = ['년지', '월지', '일지', '시지'];
+    const chungWith = [], hapWith = [];
+    sajuPillars.forEach((p, i) => {
+        const rel = checkJiJiRelation(p.jiIdx, yearJiIdx);
+        if (rel === 'chung') chungWith.push(relNames[i]);
+        if (rel === 'hap') hapWith.push(relNames[i]);
+    });
+
     let totalFortune = fortune.positive + ' ' + fortune.negative;
     if (jiRelations.length > 0) totalFortune += ' ' + jiRelations.join(' ');
     totalFortune += ' ' + elementNote;
 
     return {
         year,
+        ganIdx: yearGanIdx,
+        jiIdx: yearJiIdx,
+        chungWith,
+        hapWith,
         ganji: `${GANS[yearGanIdx].name}${JIJIS[yearJiIdx].hangul}`,
         ganjiKor: `${GANS[yearGanIdx].hangul}${JIJIS[yearJiIdx].hangul}`,
         sipseong,
@@ -905,10 +987,12 @@ function generateAllFortunes(sajuPillars, dayGanIdx, dayJiIdx, birthYear, startY
     const fortunes = [];
     for (let i = 0; i < count; i++) {
         const year = startYear + i;
-        // ★ v5.1: 세운 연주는 입춘(2/4 이후) 기준으로 계산 (2026년 → 丙午, 종전 1/1 기준은 乙巳 오류)
-        const yearPillar = calcYearPillar(year, 2, 15);
+        // ★ v6.0: 세운 간지는 양력 1/1이 아니라 입춘(황경 315°) 절입 시각 이후 기준
+        const yearPillar = getIpchunYearPillar(year);
         const fortune = generateYearFortune(sajuPillars, dayGanIdx, dayJiIdx, year, yearPillar.ganIdx, yearPillar.jiIdx);
-        fortune.age = year - birthYear;
+        fortune.age = year - birthYear + 1;   // 한국 나이(출생연도 = 1세)
+        fortune.ageMan = year - birthYear;
+        fortune.ipchun = yearPillar.ipchun;
         fortunes.push(fortune);
     }
     return fortunes;
@@ -1204,6 +1288,7 @@ function calculateSaju(inputYear, inputMonth, inputDay, hour, gender, calType = 
 
     return {
         yearPillar, monthPillar, dayPillar, hourPillar,
+        birthYear: solarYear, gender,
         pillars, ohaengCount, sipseongs,
         dayGan: dayPillar.gan, dayGanIdx: dayPillar.ganIdx,
         dayJi: dayPillar.ji,
@@ -1306,12 +1391,18 @@ function buildFortuneJSON(result, inputMeta) {
         },
         daewoon: {
             startAge: result.daewoon.startAge,
+            diffMinutes: result.daewoon.diffMinutes,
+            diffDays: Math.round(result.daewoon.diffDays * 1000) / 1000,
+            quotient: result.daewoon.quotient,
+            remainderDays: Math.round(result.daewoon.remainderDays * 1000) / 1000,
             direction: result.daewoon.direction,
             daewoons: result.daewoon.daewoons.map(d => ({
                 index: d.index, ganji: d.ganji, ganjiKor: d.ganjiKor,
                 startAge: d.startAge, endAge: d.endAge,
                 startYear: d.startYear, endYear: d.endYear,
-                title: d.title, desc: d.desc, isCurrent: d.isCurrent
+                title: d.title, desc: d.desc, isCurrent: d.isCurrent,
+                sipseong: d.sipseong,
+                years: d.years.map(y => ({ year: y.year, age: y.age, ganji: y.ganji, ganjiKor: y.ganjiKor, sipseong: y.sipseong }))
             }))
         },
         wunseong: wunseongByPillar,
@@ -1413,46 +1504,212 @@ function buildManseHTML(result, options = {}) {
 /* ★ v5.5: 명리학자 핵심 풀이 (30년 경력 명리학자의 단정 문체)
    - 포괄 장문 대신 5줄 내외의 판단: 명식 → 용신 처방 → 현재 대운 → 올해 → 원국 주의
    - 모든 문장은 calculateSaju 산출값(검증 앵커 기준 엔진)에서 도출 */
+/* ═══════════════════════════════════════════
+   ★ v6.0 사주풀이 시스템 프롬프트 (직설·단정 전용)
+   - 바넘 효과 / 덕담 / 양비론 금지
+   - 반드시 5개 항목: 원국 → 재물 → 직업·사업 → 대인·애정 → 현재 대운·올해·내년
+   ═══════════════════════════════════════════ */
+const SAJU_READING_SYSTEM_PROMPT = [
+    '너는 30년 경력의 명리학자다. 아래 규칙을 예외 없이 지킨다.',
+    '',
+    '[금지]',
+    '1. 바넘 효과: "노력하면 잘 된다", "성격이 온화하지만 고집이 있다", "주변에 사람이 많다", "건강에 유의하라", "좋은 인연을 만난다" 같은 누구에게나 맞는 문장.',
+    '2. 덕담·위로·격려. 칭찬으로 문단을 채우지 않는다.',
+    '3. 양비론: "좋을 수도 있고 나쁠 수도 있다", "~할 수 있습니다", "~기대할 수 있습니다", "~경향이 있습니다".',
+    '4. 간지·십성 근거 없는 일반론.',
+    '',
+    '[문체]',
+    '1. 모든 문장은 "~한다 / ~할 운이다 / ~로 인해 ~가 깨진다"로 끝내는 단정형.',
+    '2. 한쪽으로 결론을 내리고 "A이므로 B한다"의 인과로 쓴다.',
+    '3. 모든 예측에 서기 연도와 간지를 붙인다. 연도 없는 예측은 쓰지 않는다.',
+    '',
+    '[출력 — 정확히 5개 항목, 이 순서]',
+    '(1) 원국: 핵심 성향 1문장 + 가장 치명적인 약점(기신·흉신·형충) + 강점(용신·희신).',
+    '(2) 재물운: 버는 방식, 벌어도 새는 구조인지, 큰돈이 들어오는 연도와 깨지는 연도(서기 명시).',
+    '(3) 직업·사업운: 조직 생활인지 독립·사업인지 단정. 이직·퇴사·창업 연도(서기 명시).',
+    '(4) 대인·애정운: 배우자복 유무 단정. 이별·갈등·구설이 터지는 대운과 세운 연도(서기 명시).',
+    '(5) 현재 대운·올해·내년: 합격·승진·계약·손재·관재·건강 악화 중 일어날 것을 골라 연도와 함께 단정.',
+    '',
+    '[데이터 규칙]',
+    '- 나이는 한국 나이(출생연도=1세). 세운 간지는 입춘 절입 시각 이후 기준.',
+    '- 주어진 계산값 밖의 간지·연도를 만들어내지 않는다. 항목당 2~3문장, 전체 700자 이내.'
+].join('\n');
+
+const SIPSEONG_GROUP = {
+    '비견': '비겁', '겁재': '비겁', '식신': '식상', '상관': '식상',
+    '편재': '재성', '정재': '재성', '편관': '관성', '정관': '관성',
+    '편인': '인성', '정인': '인성'
+};
+
+function ohaengOfGroup(dayOhaeng, group) {
+    const shift = { '비겁': 0, '식상': 1, '재성': 2, '관성': 3, '인성': 4 }[group];
+    return OHAENG_CYCLE[(OHAENG_CYCLE.indexOf(dayOhaeng) + (shift || 0)) % 5];
+}
+
+function charsOfGroup(pillars, target) {
+    return pillars.filter(p => p.gan.ohaeng === target || p.ji.ohaeng === target)
+        .map(p => `${p.gan.name}${p.ji.name}`).join('·');
+}
+
+function getGisinOhaeng(dayGan, isStrong) {
+    return isStrong
+        ? [dayGan.ohaeng, ohaengOfGroup(dayGan.ohaeng, '인성')]
+        : [ohaengOfGroup(dayGan.ohaeng, '재성'), ohaengOfGroup(dayGan.ohaeng, '관성')];
+}
+
+/* ★ v6.0: LLM 없이도 동일 규칙이 적용되도록, 계산된 명식·대운·세운을 프롬프트 페이로드로 고정 */
+function buildSajuReadingPrompt(result, options = {}) {
+    const P = result.pillars;
+    const yd = result.yongshinData;
+    const birthYear = result.solarDate.year;
+    const nowYear = options.currentYear || getMyeongriYear();
+    const names = ['년주', '월주', '일주', '시주'];
+    const gisin = getGisinOhaeng(result.dayGan, yd.isStrong).map(o => OHAENG_KOR[o]);
+
+    const payload = {
+        생년월일시: `${birthYear}-${String(result.solarDate.month).padStart(2, '0')}-${String(result.solarDate.day).padStart(2, '0')}`,
+        성별: result.gender === 'female' ? '여' : '남',
+        사주팔자: P.map((p, i) => ({
+            기둥: names[i],
+            간지: `${p.gan.name}${p.ji.name}`,
+            십성: result.sipseongs[i]
+        })),
+        오행: result.ohaengCount,
+        격국: result.gyeokguk,
+        신강신약: { 판정: yd.strengthText, 점수: yd.score, 용신: yd.yongshin, 희신: yd.heeshin, 기신: gisin.join('·') },
+        형충파해: (result.hyeongchungDetails || []).map(d => `${d.a}·${d.b} ${d.type}`),
+        대운: result.daewoon.daewoons.map(d => ({
+            대운: `${d.index}대운 ${d.ganjiKor}(${d.ganji})`,
+            기간: `${d.startYear}~${d.endYear}년 (한국나이 ${d.startAge}~${d.endAge}세)`,
+            세운: d.years.map(y => `${y.year} ${y.ganjiKor}(${y.sipseong})`).join(', ')
+        })),
+        올해: nowYear,
+        내년: nowYear + 1
+    };
+
+    return {
+        system: SAJU_READING_SYSTEM_PROMPT,
+        user: JSON.stringify(payload, null, 2),
+        payload
+    };
+}
+
+/* ★ v6.0: 명리학자 핵심 풀이 — 5개 항목 고정, 단정형, 연도 명시
+   (시스템 프롬프트와 동일 규칙을 결정론적으로 구현한 엔진 출력) */
+const HC_TYPE_KOR = { hap: '합', chung: '충', hyeong: '형', pa: '파', hae: '해' };
+const HC_EFFECT = {
+    'hap': '인연과 돈이 묶여 쉽게 끊지 못한다',
+    'chung': '자리와 관계가 한 번에 뒤집힌다',
+    'hyeong': '말과 행동이 사고를 만들고 관재로 번진다',
+    'pa': '가까운 사이에서 돈과 신뢰가 깨진다',
+    'hae': '은근한 손해와 배신이 반복된다'
+};
+
+const OHAENG_HANJA = { wood: '木', fire: '火', earth: '土', metal: '金', water: '水' };
+function ohaengLabel(o) { return `${OHAENG_KOR[o]}(${OHAENG_HANJA[o]})`; }
+
 function buildExpertReading(result, currentFortune) {
     const P = result.pillars;
     const yd = result.yongshinData;
+    const birthYear = result.solarDate.year;
+    const nowYear = getMyeongriYear();
+    const isMale = result.gender !== 'female';
+    const dayOhaeng = result.dayGan.ohaeng;
     const lines = [];
 
-    const ohaengKeyByPathsName = {};
-    OHAENG_CYCLE.forEach(k => { ohaengKeyByPathsName[OHAENG_NAMES[k]] = k; });
-    const ohaengKor = (nameStr) => {
-        const k = ohaengKeyByPathsName[nameStr];
-        return k ? OHAENG_KOR[k] : nameStr;
+    const gisinOhaeng = getGisinOhaeng(result.dayGan, yd.isStrong);
+    const gisinLabel = gisinOhaeng.map(ohaengLabel).join('·');
+    const gisinGanji = gisinOhaeng.map(o => charsOfGroup(P, o)).filter(Boolean).join('·');
+    const gisinCount = gisinOhaeng.reduce((a, o) => a + (result.ohaengCount[o] || 0), 0);
+    const yongOhaeng = ohaengOfGroup(dayOhaeng, yd.isStrong ? '식상' : '인성');
+    const yongshinGanji = charsOfGroup(P, yongOhaeng);
+
+    const dwList = result.daewoon.daewoons;
+    const cdw = dwList.find(d => nowYear >= d.startYear && nowYear <= d.endYear)
+        || (nowYear > dwList[dwList.length - 1].endYear ? dwList[dwList.length - 1] : dwList[0]);
+
+    const scan = generateAllFortunes(P, result.dayGanIdx, result.dayPillar.jiIdx, birthYear,
+        cdw.startYear, (cdw.endYear + 10) - cdw.startYear + 1);
+    const yearTag = (f) => `${f.year}년 ${f.ganjiKor}(${f.sipseong}${f.chungWith.includes('일지') ? '·일지충' : ''})`;
+    const pick = (fn, n = 2) => scan.filter(fn).slice(0, n).map(yearTag);
+
+    // ① 원국 — 성향 + 치명적 약점(기신·형충) + 강점(용신)
+    const weakness = gisinCount >= 2
+        ? `치명적 약점은 기신 오행 ${gisinLabel}이 원국에 ${gisinCount}자 박혀 있다는 것이다(${gisinGanji || '천간·지지 없음'}). 이 글자가 살아 있는 한 ${yd.isStrong ? '일을 벌이기만 하고 마무리를 못 하며 몸이 먼저 망가진다' : '벌인 일을 감당하지 못해 중간에 무너지고 빚이 남는다'}.`
+        : `치명적 약점은 기신 ${gisinLabel}이 ${gisinCount}자뿐이라는 것이다. 결정적 파국은 오지 않지만 ${yd.isStrong ? '넘치는 기운으로 주변을 누르는 것이 문제다' : '추진력이 약해 기회를 그냥 흘리는 것이 문제다'}.`;
+    const strengthTxt = yongshinGanji
+        ? `강점은 용신 ${ohaengLabel(yongOhaeng)} 기운이 ${yongshinGanji}에 실제로 앉아 있다는 것이다. 이 글자를 쓰는 일과 사람에서 돈과 자리가 나온다.`
+        : `강점은 용신 ${ohaengLabel(yongOhaeng)} 기운이 대운·세운으로 들어오는 해에만 터진다는 것이다. 그 해를 놓치면 성과가 없다.`;
+    const hcList = result.hyeongchungDetails || [];
+    const hc = hcList.find(d => d.type !== 'hap') || hcList[0];   // 흉 관계 우선
+    const hcNote = hc ? ` 원국 ${hc.a}·${hc.b}의 ${HC_TYPE_KOR[hc.type]}이 붙어 ${HC_EFFECT[hc.type]} — 이 자리에서 인생의 변곡이 반복된다.` : '';
+    lines.push(`<li><strong>원국</strong> — 일간 ${result.dayGan.name}(${result.dayGan.hangul}), 월지 ${P[1].ji.name}(${P[1].ji.hangul})이고 ${result.gyeokguk}, ${yd.strengthText}(${yd.score}점)이다. ${weakness}${hcNote} ${strengthTxt}</li>`);
+
+    // ② 재물운 — 버는 방식 / 새는 구조 / 들어오고 깨지는 연도
+    const jaeOhaeng = ohaengOfGroup(dayOhaeng, '재성');
+    const jaeCount = result.ohaengCount[jaeOhaeng] || 0;
+    const jaeShape = jaeCount === 0
+        ? `재성 오행 ${ohaengLabel(jaeOhaeng)}이 원국에 한 글자도 없다. 돈이 들어와도 손에 쥐지 못하는 명식이라 월급과 사업수입이 통장에 남지 않는다.`
+        : jaeCount >= 3
+            ? `재성 오행 ${ohaengLabel(jaeOhaeng)}이 ${jaeCount}자로 넘친다. 돈은 계속 도는데 관리가 안 돼 들어온 만큼 그대로 나간다.`
+            : `재성 오행 ${ohaengLabel(jaeOhaeng)}이 ${jaeCount}자로 자리를 잡았다. 벌어들인 돈이 재산으로 남는 구조다.`;
+    const wealthUp = pick(f => f.sipseong === '편재' || f.sipseong === '정재');
+    const wealthLoss = pick(f => f.sipseong === '겁재' || (f.chungWith.includes('일지') && (f.sipseong === '편관' || f.sipseong === '상관')));
+    const wealthLine = `큰돈은 ${wealthUp.length ? wealthUp.join(', ') + '에 들어온다' : '이 대운 안에서는 잡히지 않는다'}. ${wealthLoss.length ? '목돈이 깨지는 해는 ' + wealthLoss.join(', ') + '이다' : '이 대운 안에 목돈이 깨지는 해는 없다'}.`;
+    lines.push(`<li><strong>재물운</strong> — ${jaeShape} ${wealthLine}</li>`);
+
+    // ③ 직업·사업운 — 조직 vs 독립 단정 / 이동 연도
+    const gwanOhaeng = ohaengOfGroup(dayOhaeng, '관성');
+    const gwanCount = result.ohaengCount[gwanOhaeng] || 0;
+    const sanggwanCount = result.sipseongs.filter(x => x === '상관').length;
+    const isOrgType = gwanCount >= 2 && sanggwanCount === 0;
+    const jobVerdict = isOrgType
+        ? `관성 오행 ${ohaengLabel(gwanOhaeng)}이 ${gwanCount}자로 버티고 있다. 조직에 붙어 있어야 자리가 오르는 명식이고, 혼자 나오면 그 자리를 잃는다.`
+        : `관성 오행 ${ohaengLabel(gwanOhaeng)}은 ${gwanCount}자, 상관은 ${sanggwanCount}자다. 조직의 규율에 눌려 오래 버티지 못한다. 독립·사업·전문직으로 나가야 돈이 커진다.`;
+    const moveYears = pick(f => f.sipseong === '상관' || f.sipseong === '편관', 3);
+    const bizYears = pick(f => f.sipseong === '편재', 2);
+    lines.push(`<li><strong>직업·사업운</strong> — ${jobVerdict} ${moveYears.length ? '이직·퇴사·좌천은 ' + moveYears.join(', ') + '에 터진다' : '이 대운 안에 강제 이동은 없다'}. ${bizYears.length ? '사업과 계약으로 돈이 잡히는 해는 ' + bizYears.join(', ') + '이다' : '사업 확장은 다음 대운으로 넘겨야 한다'}.</li>`);
+
+    // ④ 대인·애정운 — 배우자복 / 이별·구설 대운·세운
+    const spouseGroup = isMale ? '재성' : '관성';
+    const spouseOhaeng = ohaengOfGroup(dayOhaeng, spouseGroup);
+    const spouseCount = result.ohaengCount[spouseOhaeng] || 0;
+    const iljiBroken = (result.hyeongchungDetails || []).some(d =>
+        (d.a === '일지' || d.b === '일지') && (d.type === 'chung' || d.type === 'hyeong' || d.type === 'pa'));
+    const spouseVerdict = spouseCount === 0
+        ? `배우자성인 ${spouseGroup} 오행 ${ohaengLabel(spouseOhaeng)}이 원국에 없다. 인연이 들어와도 붙잡지 못하는 명식이라 늦은 혼인이나 재혼 형태로 간다.`
+        : iljiBroken
+            ? `배우자성은 ${spouseCount}자 있으나 일지에 형충이 걸렸다. 결혼은 하지만 배우자와 부딪혀 별거·이혼 위험을 안고 산다.`
+            : `배우자성 ${spouseCount}자에 일지가 깨끗하다. 배우자복이 있는 명식이라 혼인 뒤 재산이 는다.`;
+    const breakYears = pick(f => f.chungWith.includes('일지') || f.sipseong === '겁재' || f.sipseong === '상관', 3);
+    lines.push(`<li><strong>대인·애정운</strong> — ${spouseVerdict} ${breakYears.length ? '이별·갈등·구설은 ' + breakYears.join(', ') + '에 터진다' : '이 대운 안에 관계가 끊기는 해는 없다'}. 현재 ${cdw.ganjiKor}대운(${cdw.startYear}~${cdw.endYear}년)의 ${cdw.sipseong} 기운은 이렇다 — ${SIPSEONG_PHASE[cdw.sipseong]}</li>`);
+
+    // ⑤ 현재 대운 · 올해 · 내년 — 구체 길흉사
+    const EVENT_OF = {
+        '정관': '합격·승진·임용이 문서로 확정된다',
+        '편관': '관재·소송·수술·인사이동이 강제로 온다',
+        '정재': '고정수입과 혼인·매매 계약이 성사된다',
+        '편재': '큰돈이 한 번에 들어오고 지출도 같이 커진다',
+        '겁재': '보증·투자·지인 부탁으로 목돈이 깨진다',
+        '비견': '동업·공동명의에서 몫이 갈라진다',
+        '식신': '기술·생산으로 부수입이 생기고 건강이 안정된다',
+        '상관': '구설·이직·퇴사가 터지고 윗사람과 정면충돌한다',
+        '편인': '계약·문서·자격으로 신분이 바뀐다',
+        '정인': '시험·임용에 붙고 윗사람의 후원을 받는다'
     };
-
-    // ① 명식 판정
-    lines.push(`<li><strong>명식</strong> — 일간 ${result.dayGan.hangul}(${result.dayGan.name})이 월지 ${P[1].ji.hangul}에 앉았다. ${result.gyeokguk}이며 ${yd.strengthText}(${yd.score}점)으로 판정된다.</li>`);
-
-    // ② 용신 처방 (단정문)
-    const rx = yd.isStrong
-        ? `기운이 이미 충분하니 ${ohaengKor(yd.yongshin)}으로 힘을 내보내십시오. 쥐는 만큼 답답해진다.`
-        : `기운이 부족하니 ${ohaengKor(yd.yongshin)}을 반드시 보충하십시오. 이것이 팔자를 살리는 길이다.`;
-    lines.push(`<li><strong>용신</strong> — ${yd.yongshin} / 희신 ${yd.heeshin}. ${rx}</li>`);
-
-    // ③ 현재 대운
-    const cdw = result.daewoon.daewoons.find(d => d.isCurrent) || result.daewoon.daewoons[0];
-    if (cdw) {
-        const ganIdx = GANS.findIndex(g => g.name === cdw.ganji.charAt(0));
-        const phase = ganIdx >= 0 ? (SIPSEONG_PHASE[calcSipseong(result.dayGanIdx, ganIdx)] || '') : '';
-        lines.push(`<li><strong>대운</strong> — ${cdw.startAge}~${cdw.endAge}세(${cdw.startYear}~${cdw.endYear}년) ${cdw.ganjiKor}운, ${result.daewoon.direction.replace(/\(|\)/g, '')}이다. ${String(phase).replace(/\.$|\.\s*$/, '')}.</li>`);
-    }
-
-    // ④ 올해 세운
-    if (currentFortune) {
-        lines.push(`<li><strong>올해 ${currentFortune.year}년(${currentFortune.ganjiKor})</strong> — 일간과 ${currentFortune.sipseong} 기운이 겹친 해. ${String(currentFortune.advice || '').replace(/\.$|\.\s*$/, '')}.</li>`);
-    }
-
-    // ⑤ 원국 주의 (형충파해 최우선 1건, 원진장물 없으면 생략)
-    const hc = (result.hyeongchungDetails || [])[0];
-    if (hc) {
-        const head = String(hc.text || '').split(':')[0];
-        lines.push(`<li><strong>원국 주의</strong> — ${hc.a}·${hc.b}에 ${head}이 걸린다. ${HPH_TEXT[hc.type].split('관계입니다.')[1] ? HPH_TEXT[hc.type].split('관계입니다.')[1].trim() : ''}</li>`);
-    }
+    const thisYear = (currentFortune && currentFortune.year === nowYear)
+        ? currentFortune : scan.find(f => f.year === nowYear);
+    const nextYear = scan.find(f => f.year === nowYear + 1);
+    const evText = (f) => `${f.year}년 ${f.ganjiKor}(${f.sipseong})에는 ${EVENT_OF[f.sipseong]}`;
+    const evLine = [thisYear, nextYear].filter(Boolean).map(evText).join('. ');
+    const healthLine = thisYear
+        ? (thisYear.sipseong === '편관'
+            ? ` 건강은 ${thisYear.year}년에 먼저 무너진다 — 관성 ${ohaengLabel(gwanOhaeng)}이 일간을 누르는 해다.`
+            : thisYear.sipseong === '편인'
+                ? ` 건강은 ${thisYear.year}년에 소화기와 면역이 먼저 무너진다.`
+                : '')
+        : '';
+    lines.push(`<li><strong>현재 대운 · ${nowYear}~${nowYear + 1}년</strong> — ${cdw.index}대운 ${cdw.ganjiKor}(${cdw.ganji}) ${cdw.startAge}~${cdw.endAge}세(${cdw.startYear}~${cdw.endYear}년, ${cdw.sipseong})이다. ${evLine}.${healthLine}</li>`);
 
     return `<ul class="expert-reading">${lines.join('')}</ul>`;
 }
@@ -1478,5 +1735,9 @@ window.findSolarTermTime = findSolarTermTime;
 window.SIPSEONG_DETAIL = SIPSEONG_DETAIL;
 window.buildManseHTML = buildManseHTML;
 window.buildExpertReading = buildExpertReading;
+window.buildSajuReadingPrompt = buildSajuReadingPrompt;
+window.SAJU_READING_SYSTEM_PROMPT = SAJU_READING_SYSTEM_PROMPT;
+window.getIpchunYearPillar = getIpchunYearPillar;
+window.calcDaewoonStartAge = calcDaewoonStartAge;
 window.OHAENG_KOR = OHAENG_KOR;
 window.OHAENG_NAMES = OHAENG_NAMES;

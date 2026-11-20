@@ -605,16 +605,23 @@ function renderBaseDateTime(now, myeongriYear, myeongriGanjiKor) {
         + `<span class="base-dt-divider">·</span><span class="base-dt-year">명리학 기준 올해 ${myeongriYear}년${ganji}</span>`;
 }
 
-/* ─── 대운 렌더링 ─── */
+/* ─── 대운 렌더링 (★ v6.0: 대운수 산출 근거 + 대운별 10년 세운 1:1 배열) ─── */
 function renderDaewoon(daewoon) {
     const section = $('#daewoonSection');
+    const first = daewoon.daewoons[0];
+    const last = daewoon.daewoons[daewoon.daewoons.length - 1];
+    const dirKor = daewoon.direction.replace(/\(|\)/g, '');
+    const calcDetail = daewoon.diffMinutes
+        ? `${Math.floor(daewoon.diffMinutes / 1440)}일 ${Math.floor((daewoon.diffMinutes % 1440) / 60)}시간 ${daewoon.diffMinutes % 60}분 · ${Math.round(daewoon.diffDays * 100) / 100}일 ÷ 3 = ${daewoon.quotient}년 + ${Math.round(daewoon.remainderDays * 100) / 100}일 → ${daewoon.startAge}세`
+        : '절입 시각 산출 불가 → 최소 대운수 1세 적용';
     let html = `
         <div class="daewoon-header">
             <div class="daewoon-info">
-                <span class="daewoon-badge">${daewoon.startAge}세 기산</span>
+                <span class="daewoon-badge">대운수 ${daewoon.startAge}세</span>
                 <span class="daewoon-direction">${daewoon.direction}</span>
-                <span class="daewoon-start">${daewoon.daewoons[0].startYear}년 ~ ${daewoon.daewoons[daewoon.daewoons.length - 1].startYear + 10}년</span>
+                <span class="daewoon-start">${first.startYear}년 ~ ${last.endYear}년</span>
             </div>
+            <div class="daewoon-calc">${dirKor} · ${calcDetail}</div>
         </div>
         <div class="daewoon-timeline">
     `;
@@ -632,8 +639,11 @@ function renderDaewoon(daewoon) {
                         <span class="daewoon-ganji">${dw.ganjiKor} (${dw.ganji})</span>
                         <span class="daewoon-range">${dw.startYear}년 ~ ${dw.endYear}년</span>
                     </div>
-                    <div class="daewoon-title">${dw.index}대운 · ${dw.title}</div>
+                    <div class="daewoon-title">${dw.index}대운 · ${dw.title} · ${dw.sipseong}</div>
                     <div class="daewoon-desc">${dw.desc}</div>
+                    <div class="daewoon-years">
+                        ${(dw.years || []).map(y => `<span class="daewoon-year${y.isCurrent ? ' now' : ''}"><em>${y.year}</em><b>${y.ganjiKor}</b><i>${y.sipseong}</i></span>`).join('')}
+                    </div>
                 </div>
             </div>
         `;
@@ -954,7 +964,7 @@ function renderYearlyFortune(fortunes) {
                         <span class="fortune-year-num">${f.year}년</span>
                         <span class="fortune-year-ganji">${f.ganjiKor}(${f.ganji}) · ${f.sipseong}</span>
                     </div>
-                    <span class="fortune-age">만 ${f.age}세</span>
+                    <span class="fortune-age">세는나이 ${f.age}세</span>
                 </div>
                 <div class="fortune-year-body">
                     <div class="fortune-categories">
