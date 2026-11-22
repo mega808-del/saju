@@ -301,7 +301,7 @@ function generateDaewoonDesc(ganIdx, jiIdx, dayGanIdx, decadeIdx) {
     const ganKor = GANS[ganIdx].hangul;
     const jiKor = JIJIS[jiIdx].hangul;
     const jiFlavor = OHAENG_CHARACTER[jiOhaeng].trait;
-    return `${decade.desc} 이 시기의 기운은 ${ganKor}${jiKor}(${OHAENG_KOR[GANS[ganIdx].ohaeng]}·${OHAENG_KOR[jiOhaeng]})로 ${jiFlavor}의 에너지가 담겨 있으며, ${phase}`;
+    return `${decade.desc} 이 시기의 기운은 ${ganKor}${jiKor}(${OHAENG_KOR[GANS[ganIdx].ohaeng]}·${OHAENG_KOR[jiOhaeng]})${josaOf(jiKor, '으로')} ${jiFlavor}의 에너지가 담겨 있으며, ${phase}`;
 }
 
 /* ═══════════════════════════════════════════
@@ -452,7 +452,7 @@ function calcDaewoon(birthYear, birthMonth, birthDay, hour, gender, yearGanIdx, 
 const SIPSEONG_DETAIL = {
     '비견': {
         personality: '독립심이 강하고 자기주관이 뚜렷합니다. 경쟁심이 있어 승부욕이 강하며, 리더십이 있습니다. 정의감이 투철하고 의리가 있습니다.',
-        wealth: '고정적인 수입보다 활동적인 재물운이 있습니다. 남과 협력하기보다 독자적인 방식으로 재물을 모옵니다.',
+        wealth: '고정적인 수입보다 활동적인 재물운이 있습니다. 남과 협력하기보다 독자적인 방식으로 재물을 모읍니다.',
         love: '연애에서 주도적인 역할을 선호합니다. 상대방에게 적극적으로 표현하지만, 자기 주장이 강해 다툼이 있을 수 있습니다.',
         career: '경쟁이 있는 분야에서 능력을 발휘합니다. 운동, 군인, 경찰, 경영자, 창업에 적합합니다.',
         caution: '고집과 자존심이 지나치면 주변과 갈등이 생길 수 있습니다. 타인의 의견을 존중하는 태도가 필요합니다.'
@@ -1129,14 +1129,44 @@ function buildCharacterProfile(result) {
     const ohStr = OHAENG_CYCLE.map(o => `${OHAENG_KOR[o]}${result.ohaengCount[o] || 0}`).join(' ');
     const fp = `일간 ${dayGan.name} · ${yd.strengthText.replace(' 사주', '')} ${yd.score}점 · ${ohStr} · ${hc ? hc.a + HC_TYPE_KOR[hc.type] + hc.b : '형충 없음'} · 용신 ${yd.yongshin}`;
 
+    // 축5 — 일주(日柱) 60갑자 기질
+    const iljuKey = `${P[2].gan.name}${P[2].ji.name}`;
+    const ilju = ILJU_PROFILE[iljuKey] || { key: '일주', core: '', strength: '', caution: '' };
+    const iljuLine = `일주는 ${iljuKey}(${P[2].gan.hangul}${P[2].ji.hangul}), ${ilju.key}다. ${ilju.core} 타고난 무기는 ${ilju.strength}이고, 반복되는 실수는 ${ilju.caution}`;
+    sig.push(`A5|${iljuKey}`);
+
+    // 축6 — 신살·귀인
+    const ss = analyzeSinsal(result);
+    const gilTop = ss.gil.slice(0, 3);
+    const hyungTop = ss.hyung.slice(0, 3);
+    const gilLine = gilTop.length
+        ? gilTop.map(s => `${s.name}(${s.hanja})${josaOf(s.name, '이')} ${s.where.join('·')}에 있다 — ${s.text}`).join(' ')
+        : '뚜렷한 길신이 원국에 걸리지 않았다. 귀인은 대운·세운으로 들어오는 해에만 붙는다.';
+    const hyungLine = hyungTop.length
+        ? hyungTop.map(s => `${s.name}(${s.hanja})${josaOf(s.name, '이')} ${s.where.join('·')}에 걸렸다 — ${s.text}`).join(' ')
+        : '흉살이 원국에 겹치지 않았다. 사고는 대운·세운이 원국을 건드릴 때만 온다.';
+    sig.push(`A6|${ss.gil.length}|${ss.hyung.length}`);
+
+    // 축7 — 무기와 반복되는 실수
+    const cCounts = getSipseongCounts(result).counts;
+    const cTop = Object.keys(cCounts).sort((a, b) => (cCounts[b] || 0) - (cCounts[a] || 0))[0] || '비견';
+    const cTopN = cCounts[cTop] || 0;
+    const gisinNow = getGisinOhaeng(dayGan, yd.isStrong);
+    const gisinCnt = gisinNow.reduce((a, o) => a + (result.ohaengCount[o] || 0), 0);
+    const gisinJoin = gisinNow.map(ohaengLabel).join('·');
+    const weaponLine = `가장 두꺼운 십성은 ${cTop} ${cTopN}자다. ${SIPSEONG_CORE[cTop] ? SIPSEONG_CORE[cTop].work : ''} 기신 오행은 ${gisinJoin}${josaOf(gisinJoin, '으로')} 원국에 ${gisinCnt}자다. ${gisinCnt >= 3 ? '이 기운이 살아 있는 동안 같은 손실이 반복된다.' : '결정적 파국은 아니지만 이 기운이 도는 해에 손실이 몰린다.'}`;
+
     const html = `<p class="char-fingerprint" style="font-size:0.82rem;color:var(--text-secondary);border-left:3px solid var(--gold-bright);padding-left:10px;">${fp}</p>`
         + `<p><strong>① 기본 기질 — 일간 × 월령</strong><br>${ax1}</p>`
         + `<p><strong>①-2 기후와 뿌리 — 조후 × 득령·통근</strong><br>${ax1b}</p>`
         + `<p><strong>② 행동력 — 신강약 × 격국</strong><br>${ax2}</p>`
         + `<p><strong>③ 집착과 결핍 — 태과 × 불급</strong><br>${ax3}</p>`
-        + `<p><strong>④ 겉과 속 — 십성 위치 × 생극제화</strong><br>${ax4}</p>`;
+        + `<p><strong>④ 겉과 속 — 십성 위치 × 생극제화</strong><br>${ax4}</p>`
+        + `<p><strong>⑤ 일주 — 60갑자 기질</strong><br>${iljuLine}</p>`
+        + `<p><strong>⑥ 길신과 흉살 — 신살·귀인</strong><br>${gilLine} ${hyungLine}</p>`
+        + `<p><strong>⑦ 무기와 반복되는 실수 — 십성 분포 × 기신</strong><br>${weaponLine}</p>`;
 
-    return { html, signature: sig.join(' / '), fingerprint: fp, axis: { season: seasonKey, state: stateKey, tutul, johu: johu.key, johuNeed: johu.need, root: rootInfo.level, deukryeong, seongpae: spKey, dominant: dom, missing, surface, inner, patterns } };
+    return { html, signature: sig.join(' / '), fingerprint: fp, ilju: iljuKey, gilsin: ss.gil.map(s => s.name), hyungsal: ss.hyung.map(s => s.name), axis: { season: seasonKey, state: stateKey, tutul, johu: johu.key, johuNeed: johu.need, root: rootInfo.level, deukryeong, seongpae: spKey, dominant: dom, missing, surface, inner, patterns } };
 }
 
 /* 2) 12운성 의미 사전 */
@@ -1510,12 +1540,12 @@ function generateCharacterAnalysis(dayGan, ohaengCount, sajuPillars) {
     const dayJiWunseong = calc12Wunseong(dayGanIdx, sajuPillars[2].jiIdx);
     const maxOhaeng = Object.entries(ohaengCount).sort((a, b) => b[1] - a[1])[0];
 
-    let text = `<p>당신의 일간은 <strong>${dayGan.hangul}(${dayGan.name})</strong>으로, 오행 중 <strong>${dayElement.name}</strong>에 속합니다. ${dayElement.trait}의 특성을 지니고 있으며, ${dayGanChar.essence}의 기질을 지닌 존재입니다.</p>`;
+    let text = `<p>당신의 일간은 <strong>${dayGan.hangul}(${dayGan.name})</strong>${josaOf(dayGan.hangul, '으로')}, 오행 중 <strong>${dayElement.name}</strong>에 속합니다. ${dayElement.trait}의 특성을 지니고 있으며, ${dayGanChar.essence}의 기질을 지닌 존재입니다.</p>`;
     text += `<p>${dayGanChar.personality}</p>`;
     text += `<p><strong>강점:</strong> ${dayGanChar.strength} / <strong>약점:</strong> ${dayGanChar.weakness}</p>`;
     text += `<p><strong>성장 방향:</strong> ${dayGanChar.growth}</p>`;
 
-    text += `<p>사주의 월간은 <strong>${sajuPillars[1].gan.hangul}(${sajuPillars[1].gan.name})</strong>로, 일간 기준 <strong>${monthSipseong}</strong>의 기운을 품고 있습니다. ${MONTH_SIPSEONG_NOTE[monthSipseong] || ''}</p>`;
+    text += `<p>사주의 월간은 <strong>${sajuPillars[1].gan.hangul}(${sajuPillars[1].gan.name})</strong>${josaOf(sajuPillars[1].gan.hangul, '으로')}, 일간 기준 <strong>${monthSipseong}</strong>의 기운을 품고 있습니다. ${MONTH_SIPSEONG_NOTE[monthSipseong] || ''}</p>`;
     text += `<p>일지의 12운성은 <strong>${dayJiWunseong}</strong>입니다. ${WUNSEONG_MEANING[dayJiWunseong]}</p>`;
 
     if (maxOhaeng[1] >= 4) {
@@ -1756,6 +1786,10 @@ function calculateSaju(inputYear, inputMonth, inputDay, hour, gender, calType = 
     const sinsals = pillars.map(p => calc12Sinsal(yearPillar.jiIdx, p.jiIdx));
     const yongshinData = evaluateStrengthAndYongshin(dayPillar.gan, pillars);
 
+    // ★ v6.7: 대운 설명을 명식(용신·기신·원국 관계) 기준으로 다시 계산 — 생일이 다르면 문장도 달라진다
+    const dwCtx = { pillars, dayGan: dayPillar.gan, dayGanIdx: dayPillar.ganIdx, yongshinData, hourKnown: hourVal !== null };
+    daewoon.daewoons.forEach(d => { d.desc = generateDaewoonDescV2(d, dwCtx); });
+
     // ★ v5.2: 격국 / 12신살 전체 / 형충파해 / 육친관계
     const gyeokguk = calcGyeokguk(dayPillar.ganIdx, monthPillar);
     const gyeokgukDesc = GYEOKGUK_DESC[gyeokguk] || '';
@@ -1795,6 +1829,7 @@ function calculateSaju(inputYear, inputMonth, inputDay, hour, gender, calType = 
         isYajasi,
         jasiRule,
         yongshinData,
+        hourKnown: hourVal !== null,
         solarDate: { year: solarYear, month: solarMonth, day: solarDay },
         lunarDate: lunarDateInfo
     };
@@ -2013,16 +2048,19 @@ const SAJU_READING_SYSTEM_PROMPT = [
     '2. 한쪽으로 결론을 내리고 "A이므로 B한다"의 인과로 쓴다.',
     '3. 모든 예측에 서기 연도와 간지를 붙인다. 연도 없는 예측은 쓰지 않는다.',
     '',
-    '[출력 — 정확히 5개 항목, 이 순서]',
+    '[출력 — 정확히 8개 항목, 이 순서]',
     '(1) 원국: 핵심 성향 1문장 + 가장 치명적인 약점(기신·흉신·형충) + 강점(용신·희신).',
-    '(2) 재물운: 버는 방식, 벌어도 새는 구조인지, 큰돈이 들어오는 연도와 깨지는 연도(서기 명시).',
-    '(3) 직업·사업운: 조직 생활인지 독립·사업인지 단정. 이직·퇴사·창업 연도(서기 명시).',
-    '(4) 대인·애정운: 배우자복 유무 단정. 이별·갈등·구설이 터지는 대운과 세운 연도(서기 명시).',
-    '(5) 현재 대운·올해·내년: 합격·승진·계약·손재·관재·건강 악화 중 일어날 것을 골라 연도와 함께 단정.',
+    '(2) 성격·기질: 일주(60갑자) 기질, 겉으로 보이는 십성과 지지에 깔린 십성, 생극 패턴을 근거로 단정.',
+    '(3) 재물운: 버는 방식, 벌어도 새는 구조인지, 큰돈이 들어오는 연도와 깨지는 연도(서기 명시).',
+    '(4) 직업·사업운: 조직 생활인지 독립·사업인지 단정. 이직·퇴사·창업 연도(서기 명시).',
+    '(5) 대인·애정운: 배우자복 유무 단정. 이별·갈등·구설이 터지는 대운과 세운 연도(서기 명시).',
+    '(6) 향후 3년: 올해·내년·내후년 세운 십성과 지지 충합으로 실제 사건을 연도별로 단정.',
+    '(7) 대운 총운: 현재 대운의 남은 기간과 다음 대운을 하나로 합쳐 10년 판을 단정. 대운을 여러 항목으로 쪼개지 않는다.',
+    '(8) 길흉·말년: 길신·흉살·공망과 용신의 방위·색·숫자를 제시하고, 시주와 대운으로 노후 자산·건강·관계를 단정.',
     '',
     '[데이터 규칙]',
     '- 나이는 한국 나이(출생연도=1세). 세운 간지는 입춘 절입 시각 이후 기준.',
-    '- 주어진 계산값 밖의 간지·연도를 만들어내지 않는다. 항목당 2~3문장, 전체 700자 이내.'
+    '- 주어진 계산값 밖의 간지·연도를 만들어내지 않는다. 항목당 3~4문장, 전체 2,000자 이내.'
 ].join('\n');
 
 const SIPSEONG_GROUP = {
@@ -2068,7 +2106,12 @@ function buildSajuReadingPrompt(result, options = {}) {
         격국: result.gyeokguk,
         신강신약: { 판정: yd.strengthText, 점수: yd.score, 용신: yd.yongshin, 희신: yd.heeshin, 기신: gisin.join('·') },
         형충파해: (result.hyeongchungDetails || []).map(d => `${d.a}·${d.b} ${d.type}`),
-        대운: result.daewoon.daewoons.map(d => ({
+        일주: ILJU_PROFILE[`${P[2].gan.name}${P[2].ji.name}`] || null,
+        신살: analyzeSinsal(result).all.map(s => `${s.name}(${s.hanja}) ${s.where.join('·')}`),
+        공망: gongmangOf(result).map(g => g.hangul).join('·'),
+        대운: (result.daewoon.daewoons.filter(d => d.endYear >= nowYear).length
+            ? result.daewoon.daewoons.filter(d => d.endYear >= nowYear)
+            : [result.daewoon.daewoons[result.daewoon.daewoons.length - 1]]).map(d => ({
             대운: `${d.index}대운 ${d.ganjiKor}(${d.ganji})`,
             기간: `${d.startYear}~${d.endYear}년 (한국나이 ${d.startAge}~${d.endAge}세)`,
             세운: d.years.map(y => `${y.year} ${y.ganjiKor}(${y.sipseong})`).join(', ')
@@ -2087,6 +2130,7 @@ function buildSajuReadingPrompt(result, options = {}) {
 /* ★ v6.0: 명리학자 핵심 풀이 — 5개 항목 고정, 단정형, 연도 명시
    (시스템 프롬프트와 동일 규칙을 결정론적으로 구현한 엔진 출력) */
 const HC_TYPE_KOR = { hap: '합', chung: '충', hyeong: '형', pa: '파', hae: '해' };
+const HC_HANJA = { hap: '合', chung: '沖', hyeong: '刑', pa: '破', hae: '害' };
 const HC_EFFECT = {
     'hap': '인연과 돈이 묶여 쉽게 끊지 못한다',
     'chung': '자리와 관계가 한 번에 뒤집힌다',
@@ -2098,14 +2142,591 @@ const HC_EFFECT = {
 const OHAENG_HANJA = { wood: '木', fire: '火', earth: '土', metal: '金', water: '水' };
 function ohaengLabel(o) { return `${OHAENG_KOR[o]}(${OHAENG_HANJA[o]})`; }
 
+/* ★ v6.5: 앞말의 받침에 맞춰 조사를 고른다 (예: 토(土)→가, 신(申)→으로, 계(癸)→로) */
+function josaOf(word, base) {
+    const s = String(word == null ? '' : word);
+    let ch = '';
+    for (let i = s.length - 1; i >= 0; i--) {
+        const code = s.charCodeAt(i);
+        if (code >= 0xAC00 && code <= 0xD7A3) { ch = s[i]; break; }
+    }
+    if (!ch) return base;
+    const jong = (ch.charCodeAt(0) - 0xAC00) % 28;
+    switch (base) {
+        case '이': return jong ? '이' : '가';
+        case '은': return jong ? '은' : '는';
+        case '을': return jong ? '을' : '를';
+        case '과': return jong ? '과' : '와';
+        case '으로': return (jong === 0 || jong === 8) ? '로' : '으로';
+        default: return base;
+    }
+}
+
+/* ★ v6.7: 명리학자 핵심 풀이 — 8개 항목(원국·재물·직업·애정·향후 3년·현재 대운·다음 대운·말년)
+   - 이미 지난 연도·지난 대운은 서술하지 않는다. 현재와 미래만 다룬다.
+   - 같은 생일이 아니면 같은 문장이 나오지 않도록 용신·기신·원국 관계·본기 십성을 조합한다.
+   - 모든 문장은 calculateSaju 산출값에서만 도출한다. */
+const DAY_GAN_DEEP = {
+    '甲': {
+        core: '곧게 뻗는 큰 나무다. 한번 정한 방향을 끝까지 밀어붙이고, 중간에 꺾는 법을 모른다.',
+        strong: '기운이 넘쳐 남의 몫까지 떠안는다. 부탁을 거절하지 못해 내 일이 뒤로 밀리고, 끝까지 혼자 짊어지다 몸이 먼저 상한다.',
+        weak: '뿌리가 얕아 첫발이 늦다. 머리로는 다 계산해놓고 결정을 미루는 사이에 자리가 남에게 넘어간다.',
+        speech: '말이 직선이라 옳은 소리도 적을 만든다.',
+        money: '돈을 사람과 명예에 쓴다. 지인 보증과 후배 지원에 먼저 손을 대고, 정작 내 통장은 비어 있다.',
+        work: '남이 세운 판을 밀고 올라가는 자리에서 강하다.',
+        love: '상대를 내 방식으로 이끌려 한다. 다투면 논리로 이기고 관계는 잃는다.',
+        body: '간·담·눈·근육이 먼저 상한다.',
+        shadow: '고집이 신념으로 포장된다. 틀렸다는 말을 들으면 사람을 정리한다.'
+    },
+    '乙': {
+        core: '벽을 타고 오르는 덩굴이다. 정면으로 부딪히지 않고 틈을 찾아 비집고 들어간다.',
+        strong: '눈치와 끈기로 판을 오래 버틴다. 대신 사람에게 붙어 늘어지고, 혼자 서는 순간 힘이 빠진다.',
+        weak: '주변 눈치를 보느라 속마음을 못 꺼낸다. 좋은 자리도 남이 먼저 가져가고 나는 뒤에서 삭힌다.',
+        speech: '말을 부드럽게 돌리지만 핵심은 숨긴다.',
+        money: '작은 돈을 오래 모은다. 큰돈 앞에서 겁을 먹고 기회를 놓치며, 빌려준 돈은 못 받는다.',
+        work: '관계와 정보를 다루는 자리에서 강하다.',
+        love: '상대에게 맞춰주다가 한 번에 폭발한다. 그때 관계가 끝난다.',
+        body: '간·신경·손목·목이 먼저 상한다.',
+        shadow: '애매하게 남겨두는 습관이 사람을 지치게 한다. 결론을 미루고 상대에게 결정을 떠넘긴다.'
+    },
+    '丙': {
+        core: '해다. 감정을 숨기지 못하고 밝은 쪽으로 사람을 끌어당긴다.',
+        strong: '기세가 하늘을 찌른다. 시작과 선언은 화려한데 마무리가 없어 뒤처리를 남이 한다.',
+        weak: '열정이 오래가지 않는다. 처음엔 크게 벌리고 중반에 지쳐 손을 놓는다.',
+        speech: '말이 크고 빠르다. 재미는 있지만 약속을 가볍게 던진다.',
+        money: '벌면 크게 쓰고 없으면 크게 당긴다. 카드와 외식이 수입을 앞지른다.',
+        work: '사람 앞에 서는 일에서 강하다.',
+        love: '사랑을 불꽃처럼 태운다. 식으면 냉정하게 정리하고 미련이 없다.',
+        body: '심장·혈압·눈이 먼저 상한다.',
+        shadow: '자존심이 강해 사과를 못 한다. 잘못을 인정하는 순간 사람을 잃는다고 믿는다.'
+    },
+    '丁': {
+        core: '촛불이다. 밝기는 좁지만 그 좁은 곳을 정확히 비춘다.',
+        strong: '집중력이 무섭다. 한 가지에 파고들어 끝을 보지만, 그 사이 다른 사람은 내 판단에서 빠진다.',
+        weak: '속으로 삭이고 참다가 한 번에 끊는다. 그 전까지는 아무도 모른다.',
+        speech: '말수가 적고 목소리가 낮다. 결정적인 한마디로 사람을 베고 나서 후회한다.',
+        money: '돈보다 안정과 체면을 택한다. 싼 것을 오래 쓰고, 결정적인 순간에만 큰돈을 쓴다.',
+        work: '정밀함과 손기술이 필요한 일에서 강하다.',
+        love: '좋아하면 오래 본다. 그러나 배신을 확인하면 그날로 정리하고 다시 보지 않는다.',
+        body: '심장·신경·수면이 먼저 상한다.',
+        shadow: '의심이 깊어 확인하지 않고 결론을 낸다. 혼자 시나리오를 쓰고 상대를 재단한다.'
+    },
+    '戊': {
+        core: '산이다. 쉽게 움직이지 않고 한번 자리를 잡으면 사람이 기댄다.',
+        strong: '버티는 힘이 세다. 대신 변화를 거부해 기회가 와도 받아들이지 못한다.',
+        weak: '무게만 있고 추진이 없다. 결정을 미루고 주변에 떠넘기다 판이 식는다.',
+        speech: '말이 느리고 무게 있다. 약속은 지키지만 칭찬은 안 한다.',
+        money: '돈을 땅과 안정에 묶는다. 현금을 묻어두고 물가와 세금에 갉아먹힌다.',
+        work: '조직과 사람을 관리하는 자리에서 강하다.',
+        love: '표현이 없어 상대가 사랑을 확인하지 못한다. 있다는 사실만으로 충분하다고 믿는다.',
+        body: '위장·비장·허리다. 앉아 있는 시간이 길어 허리와 소화가 같이 망가진다.',
+        shadow: '고집을 신용으로 착각한다. 틀린 결정도 끝까지 밀어붙여 판을 통째로 잃는다.'
+    },
+    '己': {
+        core: '밭흙이다. 실속을 계산하고 사람과 돈을 골라 담는다.',
+        strong: '현실 감각이 날카롭다. 대신 셈이 지나쳐 인색하다는 소리를 듣고 사람이 떠난다.',
+        weak: '속내를 감추고 눈치를 본다. 좋은 기회도 계산하다가 남에게 넘긴다.',
+        speech: '말은 고운데 속은 계산되어 있다. 부탁을 받으면 못 한다고 하면서 조건을 붙인다.',
+        money: '돈이 새지 않게 막는 데 강하다. 작은 이익을 오래 쌓지만 큰 투자 앞에서 겁이 난다.',
+        work: '세밀한 관리와 거래에서 강하다.',
+        love: '상대의 조건을 먼저 본다. 사랑보다 생활이 맞는지를 따진다.',
+        body: '비장·위·피부다. 불규칙한 식사가 위염으로 굳는다.',
+        shadow: '손해 볼 일을 피하려다 인연까지 계산한다. 사람이 떠난 뒤에야 후회한다.'
+    },
+    '庚': {
+        core: '벼려진 칼이다. 옳고 그름을 자르고 결론을 빨리 낸다.',
+        strong: '밀어붙이는 힘이 세다. 잘라야 할 것을 정확히 자르지만 베인 사람이 오래 기억한다.',
+        weak: '결단이 앞서고 확인이 없다. 말로 사람을 베고 나서 수습이 안 된다.',
+        speech: '말이 짧고 직설적이다. 상대 기분을 살피지 않는다.',
+        money: '돈을 의리와 결투에 쓴다. 한 번에 크게 벌고 한 번에 크게 잃는다.',
+        work: '위험을 감수하는 자리에서 강하다.',
+        love: '좋으면 바로 직진한다. 상대가 망설이면 기다리지 않고 끊는다.',
+        body: '폐·대장·피부다. 건조함과 흡연이 기관지로 온다.',
+        shadow: '의리가 강해 잘못된 사람 편에 끝까지 선다. 그 의리가 인생을 망친다.'
+    },
+    '辛': {
+        core: '보석이자 바늘이다. 겉은 반짝이고 속은 날카롭다.',
+        strong: '완벽을 끝까지 밀어붙인다. 대신 남의 허점을 못 넘겨 함께 일하는 사람을 지치게 한다.',
+        weak: '체면과 비교에 눌린다. 남이 인정하지 않으면 시작도 하지 않는다.',
+        speech: '말이 정확하고 비판적이다. 칭찬은 아끼고 지적은 정확히 한다.',
+        money: '돈을 취향과 품질에 쓴다. 값싼 것을 못 참고, 비싼 것을 오래 쓴다.',
+        work: '정밀함과 미감이 필요한 일에서 강하다.',
+        love: '상대를 오래 관찰하고 점수를 매긴다. 기준에 안 맞으면 시작하지 않는다.',
+        body: '폐·피부·신경이다. 예민함이 피부와 수면으로 나타난다.',
+        shadow: '비판이 사람을 몰아낸다. 맞는 말을 틀린 타이밍에 해서 적을 만든다.'
+    },
+    '壬': {
+        core: '큰 물이다. 흐르며 낮은 곳을 채우고, 막으면 돌아간다.',
+        strong: '포용력이 커 사람이 모인다. 대신 경계가 없어 내 자원과 시간을 다 내준다.',
+        weak: '흐름을 못 타고 방향을 잃는다. 여기저기 기웃거리다 아무것도 남기지 못한다.',
+        speech: '말이 유연하고 상대를 맞춘다. 진심인지 알기 어렵다.',
+        money: '돈이 들어오고 나가는 속도가 빠르다. 흐름을 만들지만 곳간을 못 지킨다.',
+        work: '사람과 자원을 연결하는 자리에서 강하다.',
+        love: '관계를 넓게 열어두고 하나를 정하지 못한다. 정하면 상대에게 다 준다.',
+        body: '신장·방광·허리다. 수분 부족과 과음이 같이 온다.',
+        shadow: '책임을 흐름으로 포장해 피한다. 결정적인 순간에 사라진다.'
+    },
+    '癸': {
+        core: '이슬비다. 소리 없이 스며들어 판을 적신다.',
+        strong: '직관이 빠르고 섬세하다. 대신 생각이 많아 스스로를 의심하고 결정을 못 한다.',
+        weak: '겁이 많아 먼저 나서지 못한다. 뒤에서 계산만 하다 기회를 흘린다.',
+        speech: '말이 적고 조심스럽다. 속으로는 다 계산해놓고 겉으로는 모른다 한다.',
+        money: '작은 돈을 숨기고 모은다. 큰돈 앞에서 의심이 앞서 놓친다.',
+        work: '분석과 관찰이 필요한 일에서 강하다.',
+        love: '상대를 의심하며 오래 관찰한다. 확인되면 깊이 빠지고, 배신하면 얼어붙는다.',
+        body: '신장·생식기·귀다. 냉증과 부종이 반복된다.',
+        shadow: '의심이 관계를 먼저 끊는다. 확인하기 전에 마음의 문을 닫는다.'
+    }
+};
+
+const MONTH_DEEP = {
+    0: { env: '한겨울 子월의 물이다. 집안이 조용하고 감정을 드러내지 않는다.', early: '어릴 때 혼자 노는 시간이 많았고, 부모의 속마음을 읽는 눈이 일찍 생겼다.', field: '연구·금융·IT·수산·야간근무', body: '신장·방광·귀' },
+    1: { env: '늦겨울 얼어붙은 밭이다. 집안이 검소하고 참는 분위기다.', early: '어릴 때 물질적으로 넉넉하지 않았고, 아껴 쓰는 습관이 몸에 붙었다.', field: '건설·농업·의료·물류·요식', body: '비장·위·관절' },
+    2: { env: '이른 봄의 나무다. 집안에 추진하는 사람이 있고 이사가 잦다.', early: '어릴 때 환경이 자주 바뀌었고, 새것을 먼저 시작하는 습관이 생겼다.', field: '개척·영업·교육·건설·체육', body: '간·담·근육' },
+    3: { env: '봄의 풀이다. 집안 분위기가 부드럽고 정서 쪽 기운이 있다.', early: '어릴 때 칭찬과 관심을 받았고, 사람 눈치를 빨리 익혔다.', field: '디자인·교육·상담·패션·서비스', body: '간·신경·손목' },
+    4: { env: '환절기 습한 흙이다. 집안이 보수적이고 물건을 버리지 못한다.', early: '어릴 때 이사와 정리가 반복됐고, 오래된 물건과 사람을 붙드는 습관이 생겼다.', field: '부동산·유통·농수산·행정·물류', body: '위·비장·피부' },
+    5: { env: '초여름의 불이다. 집안에 야심이 있고 말이 세다.', early: '어릴 때부터 앞에 나서는 자리가 많았고, 말로 인정받는 경험이 일찍 생겼다.', field: '영업·방송·기술·법조·서비스', body: '심장·소장·눈' },
+    6: { env: '한여름의 불이다. 집안이 화려하고 명예욕이 강하다.', early: '어릴 때 주목받는 자리가 많았고, 인정받지 못하면 삐치는 습관이 생겼다.', field: '예술·방송·서비스·스포츠·영업', body: '심장·혈압·눈' },
+    7: { env: '늦여름 습한 흙이다. 집안이 인내와 정리를 중시한다.', early: '어릴 때 참고 기다리는 법을 배웠고, 감정을 늦게 꺼내는 습관이 생겼다.', field: '요식·의료·복지·농업·유통', body: '위·비장·관절' },
+    8: { env: '초가을의 쇠다. 집안에 규율과 절차가 있다.', early: '어릴 때 규칙과 벌이 분명했고, 손으로 만드는 일을 일찍 익혔다.', field: '금융·기계·법·군경·운송', body: '폐·대장·피부' },
+    9: { env: '가을의 쇠다. 집안이 깔끔하고 기준이 높다.', early: '어릴 때 정리정돈과 예의를 엄격히 배웠고, 남과 비교하는 습관이 생겼다.', field: '의료·금융·회계·미용·금속', body: '폐·피부·신경' },
+    10: { env: '늦가을 마른 흙이다. 집안이 전통과 책임을 중시한다.', early: '어릴 때 집안의 책임을 일찍 떠안았고, 어른 앞에서 말을 아끼는 습관이 생겼다.', field: '법·군경·부동산·종교·행정', body: '위·관절·피부' },
+    11: { env: '초겨울의 물이다. 집안이 자유롭고 밖으로 나가는 기운이 있다.', early: '어릴 때 이동과 여행이 많았고, 낯선 사람과 빨리 친해지는 습관이 생겼다.', field: '무역·여행·수산·영업·기획', body: '신장·방광·귀' }
+};
+
+const GYEOKGUK_DEEP = {
+    '건록격(建禄格)': { fit: '내 힘으로 자리를 만든다. 조직 안에서도 독립된 사업부나 지점을 맡을 때 성과가 난다.', fail: '월급에 안주하면 실력이 늙는다. 40대 이후 조직이 흔들리면 내 자리가 먼저 사라진다.', field: '프랜차이즈·기술 자격·전문직·중간 관리' },
+    '양인격(羊刃格)': { fit: '위험을 감수하는 자리에서 강하다. 남이 못 하는 일을 해내고 그 대가를 받는다.', fail: '칼을 잘못 쓰면 관재와 수술로 돌아온다. 감정적인 결투를 피해야 한다.', field: '외과·법조·군경·요리·정육·스포츠' },
+    '식신격(食神格)': { fit: '기술과 생산으로 돈을 만든다. 손에 익은 것을 오래 반복할수록 재산이 된다.', fail: '안정에 눌려 판을 못 키운다. 같은 일만 반복하면 10년 뒤에도 값이 그대로다.', field: '요식·제조·콘텐츠·교육·미용' },
+    '상관격(傷官格)': { fit: '말과 재주로 이름을 얻는다. 강의·영업·창작·방송에서 내 이름이 값이 된다.', fail: '조직의 규율과 충돌한다. 윗사람을 이기려 들면 그 자리에서 잘린다.', field: '강의·방송·마케팅·디자인·법조·영업' },
+    '편재격(偏財格)': { fit: '큰 판을 굴린다. 유통·투자·플랫폼처럼 돈이 도는 구조를 만들 때 크게 번다.', fail: '한 번에 몰빵하고 한 번에 잃는다. 담보와 지인 투자가 재산을 통째로 가져간다.', field: '무역·유통·부동산·투자·플랫폼' },
+    '정재격(正財格)': { fit: '정해진 수입을 오래 쌓는다. 월급·임대·이자처럼 반복되는 돈이 재산이 된다.', fail: '안정에 눌려 더 큰 기회를 스스로 차버린다. 물가와 세금이 저축을 갉아먹는다.', field: '금융·회계·공무·임대·유통' },
+    '칠살격(七殺格)': { fit: '압박을 뚫고 자리를 올린다. 책임이 무거운 자리일수록 힘이 나온다.', fail: '몸이 먼저 부서진다. 관재·수술·인사이동이 강제로 온다.', field: '군경·법조·외과·구조·영업 총괄' },
+    '정관격(正官格)': { fit: '절차와 직급이 있는 조직에서 오래 간다. 공직·대기업·교육에서 신뢰를 얻는다.', fail: '융통성이 없어 개편 때마다 대상이 된다. 책임을 혼자 떠안아 몸에 쌓인다.', field: '공직·대기업·관리·교육·행정' },
+    '편인격(偏印格)': { fit: '남이 모르는 기술과 자격으로 돈을 만든다. 연구·분석·전문 자격이 무기다.', fail: '확정되지 않은 제안에 매달려 시간을 태운다. 고립되면 소화기와 수면이 무너진다.', field: '연구·개발·의료·종교·전문 자격' },
+    '정인격(正印格)': { fit: '배움과 자격이 신분을 만든다. 교육·상담·의료·행정에서 인정받는다.', fail: '보호가 끊기면 판단을 못 한다. 의지하던 자리가 사라지는 해에 무너진다.', field: '교육·상담·의료·행정·출판' }
+};
+
+const STAGE_SIPSEONG_DEEP = {
+    '비견': '형제·또래와 자원을 나눠 써야 했고, 내 몫을 지키는 법을 일찍 배웠다.',
+    '겁재': '경쟁자가 늘 가까이 있었고, 돈과 사람을 빼앗기는 경험을 일찍 했다.',
+    '식신': '먹고사는 기술을 일찍 익혔고, 손으로 만든 결과물로 인정받았다.',
+    '상관': '말과 재주로 주목받았고, 윗사람과 부딪히는 일이 반복됐다.',
+    '편재': '돈이 크게 들어오고 크게 나가는 환경을 일찍 봤다.',
+    '정재': '정해진 돈과 규칙을 중시하는 환경에서 자랐다.',
+    '편관': '압박과 책임이 일찍 찾아왔고, 참고 버티는 법을 배웠다.',
+    '정관': '규율과 절차가 분명한 환경에서 자랐고, 그 틀을 몸에 익혔다.',
+    '편인': '혼자 파고드는 시간이 많았고, 남이 모르는 것을 익히는 습관이 생겼다.',
+    '정인': '보호와 공부가 뒤따랐고, 인정받으려는 마음이 일찍 생겼다.'
+};
+
+const WHERE_KOR = {
+    '년간': '년간(집안·초년)', '월간': '월간(사회·부모)', '시간': '시간(말년·자식)',
+    '년지': '년지(집안)', '월지': '월지(성격의 뿌리)', '일지': '일지(배우자 자리)', '시지': '시지(노후)'
+};
+
+const AGE_BAND_TEXT = [
+    { max: 19, label: '10대', text: '지금은 성적과 진로가 곧 자존심이다. 부모의 통제에서 벗어나는 시점이 이후 10년을 가른다.' },
+    { max: 29, label: '20대', text: '지금은 첫 직장과 첫 연애가 이후 10년을 정한다. 돈보다 실력을 쌓는 쪽이 오래 남는다.' },
+    { max: 39, label: '30대', text: '지금은 결혼·출산·주택이 한꺼번에 몰린다. 번아웃이 오면 몸이 먼저 신호를 보낸다.' },
+    { max: 49, label: '40대', text: '지금은 관리자 자리와 자녀 교육, 부모 간병이 겹친다. 건강검진을 미루면 그 해에 청구서가 온다.' },
+    { max: 59, label: '50대', text: '지금은 은퇴 준비와 자산 재편이 핵심이다. 자녀 독립과 부모 상속이 같이 움직인다.' },
+    { max: 69, label: '60대', text: '지금은 연금과 건강이 수입과 지출을 결정한다. 무리한 투자보다 현금 흐름이 우선이다.' },
+    { max: 200, label: '70대 이후', text: '지금은 유지가 목표다. 자산을 지키고 관계를 정리하는 쪽이 이긴다.' }
+];
+
+function ageBandOf(age) {
+    for (const b of AGE_BAND_TEXT) if (age <= b.max) return b;
+    return AGE_BAND_TEXT[AGE_BAND_TEXT.length - 1];
+}
+
+function whereOf(result, sipseongList) {
+    const info = getSipseongCounts(result);
+    const out = [];
+    info.chars.filter(c => sipseongList.includes(c.s)).forEach(c => {
+        const k = WHERE_KOR[c.where] || c.where;
+        if (!out.includes(k)) out.push(k);
+    });
+    return out.join('·');
+}
+
+function stageDaewoons(dwList, from, to) {
+    return dwList.filter(d => d.startAge <= to && d.endAge >= from).slice(0, 3);
+}
+
+function dwTag(d) {
+    return `${d.index}대운 ${d.ganjiKor}(${d.sipseong}) ${d.startAge}~${d.endAge}세(${d.startYear}~${d.endYear}년)`;
+}
+
+const WUNSEONG_STAGE_SHORT = {
+    '장생': '힘이 막 트는 자리라 배우고 시작하는 쪽이 이긴다.',
+    '목욕': '정리와 이미지 관리가 필요한 자리라 흐트러지면 그대로 드러난다.',
+    '관대': '책임이 붙는 자리라 맡은 일을 끝내야 신뢰가 남는다.',
+    '건록': '실력으로 인정받는 자리라 조직의 평가가 곧 돈이 된다.',
+    '제왕': '힘이 정점인 자리라 밀어붙이는 만큼 반발도 크다.',
+    '쇠': '힘이 꺾이는 자리라 욕심을 줄여야 오래 간다.',
+    '병': '몸과 마음이 시드는 자리라 속도를 줄여야 버틴다.',
+    '사': '힘이 바닥인 자리라 새 일을 벌이면 손실만 남는다.',
+    '묘': '끊고 다시 시작하는 자리라 미련을 버려야 문이 열린다.',
+    '절': '완전히 끊긴 자리라 바닥에서 다시 세우는 사람이 이긴다.',
+    '태': '새로 잉태되는 자리라 준비와 학습이 곧 자산이 된다.',
+    '양': '연약하게 시작하는 자리라 보호자를 붙여야 자란다.'
+};
+
+function stageLine(result, label, from, to, idxs, dwList, nowAge, lead) {
+    const P = result.pillars;
+    const nowYear = getMyeongriYear();
+    const items = idxs.map(i => `${P[i].gan.name}${P[i].ji.name}(${result.sipseongs[i]}·${result.wunseongs[i]})`);
+    const firstSip = result.sipseongs[idxs[0]];
+    const tense = nowAge > to ? '지나온' : (nowAge >= from ? '지금 지나는' : '앞으로 올');
+    const dws = stageDaewoons(dwList, from, to).filter(d => d.endYear >= nowYear).map(dwTag).join(', ');
+    const wun = WUNSEONG_STAGE_SHORT[result.wunseongs[idxs[0]]] || '';
+    return `${lead || ''}${tense} ${label}(${from}~${to}세)은 ${items.join(' · ')}이다. ${STAGE_SIPSEONG_DEEP[firstSip] || ''} ${wun}${dws ? ` 이 구간의 대운은 ${dws}이다.` : ' 이 구간은 대운이 닿지 않아 원국과 가정 환경으로만 판정한다.'}`;
+}
+
+/* ═══════════════════════════════════════════
+   ★ v6.8 오픈소스 명리 데이터 확장 (해석 데이터 계층)
+   - 60갑자 일주론: 자평진전·삼명통회 계열의 통용 일주론을 60갑자 전수로 정리
+   - 신살·공망 규칙: korean-saju (MIT, github.com/glee1228/korean_saju) sinsal.py / xun_gong.py 대조
+   - 해석 문장은 이 엔진의 기존 계산값(일간·월지·십성·신강약)과 충돌하지 않도록 재작성
+   ═══════════════════════════════════════════ */
+const ILJU_PROFILE = {
+    '甲子': { key: '물 위의 큰 나무', core: '총명하고 문서와 배움에 강하다. 머리로 판을 그린 뒤에 움직여 시작이 늦다.', strength: '한번 세운 계획을 오래 끌고 가는 지구력', caution: '재능을 확인받기 전에는 좀처럼 속을 열지 않는다.' },
+    '乙丑': { key: '얼어붙은 밭의 풀', core: '재물 감각이 있고 아껴 모은다. 겉은 부드러운데 속은 계산이 끝나 있다.', strength: '적은 돈도 새지 않게 묶어두는 관리력', caution: '속내를 감춰 가까운 사람에게도 오해를 산다.' },
+    '丙寅': { key: '숲에서 뜨는 해', core: '기획과 추진이 빠르고 앞에 나서는 일을 즐긴다. 감정이 먼저 올라와 말이 앞선다.', strength: '사람을 끌어당기는 밝은 기세', caution: '선언을 크게 하고 뒤처리를 남에게 맡긴다.' },
+    '丁卯': { key: '풀 아래의 등불', core: '섬세하고 예술적이며 눈치가 빠르다. 계산이 앞서 정작 할 말을 삼킨다.', strength: '좁은 곳을 정확히 비추는 집중력', caution: '확인하지 않고 혼자 결론을 내린다.' },
+    '戊辰': { key: '산 위에 쌓인 산', core: '자존심이 강하고 쉽게 물러서지 않는다. 물을 머금어 재물이 고이는 자리다.', strength: '한번 잡은 자리를 지키는 버팀', caution: '틀린 판단도 신용이라며 끝까지 민다.' },
+    '己巳': { key: '따뜻한 밭의 불', core: '문서와 자격에 강하고 윗사람의 신임을 얻는다. 화가 나면 오래 기억한다.', strength: '사람과 서류를 함께 다루는 실무력', caution: '서운함을 쌓아두었다가 한 번에 쏟는다.' },
+    '庚午': { key: '불에 달군 칼', core: '명예욕과 추진력이 세고 서열이 분명한 자리에서 강하다. 배우자 자리에 관성이 앉아 책임이 크다.', strength: '결정을 미루지 않는 결단', caution: '압박을 몸으로 버티다 건강이 먼저 꺾인다.' },
+    '辛未': { key: '흙에 묻힌 보석', core: '실력에 비해 인정이 늦다. 때가 되면 한 번에 드러나지만 그 전까지는 답답하다.', strength: '남이 모르는 사이 완성도를 올리는 끈기', caution: '비교와 체면에 눌려 시작 자체를 미룬다.' },
+    '壬申': { key: '바위를 만난 큰 물', core: '두뇌 회전이 빠르고 이동이 많다. 말이 세어 옳은 소리도 적을 만든다.', strength: '돌아갈 길을 찾아내는 임기응변', caution: '확인보다 단정이 앞서 사람을 자른다.' },
+    '癸酉': { key: '금 위에 맺힌 이슬', core: '예민하고 미적 감각이 있다. 의심이 앞서 좋은 인연도 오래 관찰한다.', strength: '미세한 차이를 읽는 관찰력', caution: '확인 전에 마음의 문을 닫는다.' },
+    '甲戌': { key: '마른 산의 나무', core: '재물과 명예를 함께 좇는다. 고집이 세고 한번 정하면 물러서지 않는다.', strength: '목표를 향해 끝까지 가는 추진력', caution: '주변의 경고를 무시하고 밀어붙인다.' },
+    '乙亥': { key: '물에 뿌리내린 풀', core: '생각이 깊고 인덕이 있다. 결정이 늦어 좋은 자리를 남에게 넘긴다.', strength: '사람을 오래 품는 포용력', caution: '결론을 미루고 상대에게 결정을 떠넘긴다.' },
+    '丙子': { key: '물 위에 뜬 해', core: '총명하고 처세가 빠르다. 자존심과 체면이 강해 손해를 숨긴다.', strength: '분위기를 읽고 판을 바꾸는 순발력', caution: '체면 때문에 도움을 청하지 못한다.' },
+    '丁丑': { key: '흙 속의 촛불', core: '끈기와 기술로 오래 간다. 속앓이가 많고 감정을 밖으로 내지 않는다.', strength: '한 우물을 오래 파는 인내', caution: '삭히다가 몸과 관계가 같이 상한다.' },
+    '戊寅': { key: '바위를 뚫은 나무', core: '추진력과 리더십이 강하다. 압박이 클수록 힘이 나지만 몸이 먼저 상한다.', strength: '남이 포기한 일을 끝내는 돌파력', caution: '윗사람과 정면으로 부딪혀 자리를 잃는다.' },
+    '己卯': { key: '밭을 덮은 풀', core: '부드러워 보이는데 고집이 세다. 배우자와 생활 방식에서 자주 부딪힌다.', strength: '상대의 빈틈을 채워 넣는 섬세함', caution: '싫다는 말을 못 해 관계가 꼬인다.' },
+    '庚辰': { key: '흙에 넣어둔 칼', core: '실속을 챙기고 계산이 빠르다. 겉으로 드러내지 않고 때를 기다린다.', strength: '손해를 보지 않는 현실 감각', caution: '의심이 많아 좋은 제안도 막는다.' },
+    '辛巳': { key: '불에 달궈진 보석', core: '세련됐고 기준이 높다. 배우자에게도 같은 기준을 들이대 관계가 긴장한다.', strength: '품질을 끝까지 끌어올리는 완벽주의', caution: '맞는 말을 틀린 타이밍에 해 적을 만든다.' },
+    '壬午': { key: '흐르는 물 위의 불', core: '재물과 인연이 함께 들어온다. 감정 기복이 크고 지출도 같이 커진다.', strength: '돈과 사람을 동시에 움직이는 판 짜기', caution: '들어온 돈을 붙잡아두지 못한다.' },
+    '癸未': { key: '흙에 스민 이슬', core: '눈치가 빠르고 현실적이다. 불안이 많아 결정 전에 경우의 수를 다 따진다.', strength: '위험을 먼저 읽는 감각', caution: '망설이다 때를 놓치고 남의 몫이 된다.' },
+    '甲申': { key: '바위를 뚫은 나무', core: '승부욕이 강하고 어려운 일에 먼저 달려든다. 윗사람과 부딪히는 자리가 반복된다.', strength: '위기에서 오히려 강해지는 승부근성', caution: '이기려다 관계와 자리를 함께 잃는다.' },
+    '乙酉': { key: '가을 풀 위의 서리', core: '예민하고 결단이 빠르다. 말이 정확해 사람을 베고 나서 후회한다.', strength: '허점을 정확히 찌르는 분석력', caution: '비판이 습관이 되어 사람이 떠난다.' },
+    '丙戌': { key: '마른 언덕의 해', core: '재능과 활동력이 크다. 강한 기세로 밀어붙이지만 체력 소모가 크다.', strength: '한 번에 판을 뒤집는 폭발력', caution: '과로와 사고가 겹치는 해가 온다.' },
+    '丁亥': { key: '물 위의 등불', core: '지혜롭고 배려심이 깊다. 속으로 삭여 표현이 늦고 기회를 흘린다.', strength: '상대의 처지를 먼저 읽는 통찰', caution: '참다가 끊으면 다시 돌아보지 않는다.' },
+    '戊子': { key: '산 아래 흐르는 물', core: '재물이 들어오고 나가는 흐름이 빠르다. 계산이 빠른 대신 붙잡는 힘이 약하다.', strength: '돈의 흐름을 읽는 감각', caution: '현금을 묶지 않아 수입만 남는다.' },
+    '己丑': { key: '얼어붙은 밭', core: '인내와 실속이 강하다. 겉은 조용한데 속은 단단한 고집으로 차 있다.', strength: '어려운 시기를 버티는 지구력', caution: '변화를 거부해 기회를 스스로 막는다.' },
+    '庚寅': { key: '바위 위의 나무를 벤다', core: '큰돈을 좇고 활동 반경이 넓다. 무리한 확장으로 한 번 크게 잃는다.', strength: '큰 판을 시작하는 실행력', caution: '담보와 확장이 몸을 옥죄다.' },
+    '辛卯': { key: '보석 위의 풀', core: '미적 감각과 재물욕이 함께 있다. 남과 비교하는 습관이 관계를 지치게 한다.', strength: '취향을 돈으로 바꾸는 감각', caution: '남의 기준에 맞추다 내 것을 놓친다.' },
+    '壬辰': { key: '물을 가둔 저수지', core: '포용력이 크고 큰 그림을 그린다. 속을 드러내지 않아 신뢰에 시간이 걸린다.', strength: '사람과 자원을 모으는 그릇', caution: '결정적인 순간에 속내를 숨겨 신뢰를 잃는다.' },
+    '癸巳': { key: '뜨거운 돌 위의 이슬', core: '현실적이고 재물 감각이 있다. 조급함이 앞서 확인 없이 지르는 일이 있다.', strength: '기회를 빨리 계산하는 실무력', caution: '조급하게 확장해 손실을 키운다.' },
+    '甲午': { key: '불 위의 나무', core: '표현력과 재능이 뛰어나 눈에 띈다. 말이 앞서 윗사람과 부딪힌다.', strength: '사람을 움직이는 말과 기세', caution: '말실수 하나가 몇 년치 관계를 끊는다.' },
+    '乙未': { key: '마른 밭의 풀', core: '재물을 오래 모으고 쉽게 쓰지 않는다. 인색하다는 소리를 듣고 사람이 뜬다.', strength: '작은 이익을 오래 쌓는 근면', caution: '아끼다가 사람과 기회를 함께 잃는다.' },
+    '丙申': { key: '금 위의 해', core: '사업수완과 활동력이 좋다. 벌어도 쓰는 속도가 빨라 통장이 비어 있다.', strength: '판을 키우는 영업 감각', caution: '수익을 현금으로 묶지 않아 다 나간다.' },
+    '丁酉': { key: '보석 위의 등불', core: '세련되고 재물복이 있다. 기준이 높아 함께 일하는 사람을 지치게 한다.', strength: '디테일을 놓치지 않는 완성도', caution: '비판이 관계를 먼저 끊는다.' },
+    '戊戌': { key: '산 위에 다시 쌓은 산', core: '자존심과 고집이 매우 강하다. 재산을 지키는 힘은 있으나 새 판을 놓친다.', strength: '어떤 압박에도 자리를 지키는 힘', caution: '틀린 결정을 끝까지 밀어 판을 잃는다.' },
+    '己亥': { key: '물을 머금은 밭', core: '재물과 인덕이 함께 따른다. 결정이 늦고 눈치를 보다 자리를 넘긴다.', strength: '사람을 오래 챙기는 실속', caution: '확신이 없으면 시작도 하지 않는다.' },
+    '庚子': { key: '물 위의 칼', core: '총명하고 말이 날카롭다. 구설이 붙고 윗사람과의 충돌이 잦다.', strength: '허점을 바로 찌르는 판단', caution: '말로 이기고 관계를 잃는다.' },
+    '辛丑': { key: '흙 속의 보석', core: '끈기와 전문성이 있다. 인정이 늦지만 한 번 인정받으면 오래 간다.', strength: '남이 싫어하는 일을 끝까지 파는 끈기', caution: '서운함을 쌓아두고 결론을 미룬다.' },
+    '壬寅': { key: '숲을 적시는 큰 물', core: '재능과 포용이 크다. 시작은 거창한데 마무리가 약해 수습은 남이 한다.', strength: '큰 그림을 그리는 기획력', caution: '벌여놓고 손을 놓아 신뢰를 잃는다.' },
+    '癸卯': { key: '풀잎의 이슬', core: '섬세하고 감수성이 풍부하다. 현실 감각이 약해 손해를 뒤늦게 안다.', strength: '감정과 분위기를 읽는 섬세함', caution: '현실 계산 없이 마음만 앞선다.' },
+    '甲辰': { key: '물을 머금은 큰 나무', core: '재물과 명예를 함께 좇고 뿌리가 깊다. 강한 기세로 주변을 누른다.', strength: '큰 판을 세우고 버티는 힘', caution: '내 힘만 믿다 협력자를 잃는다.' },
+    '乙巳': { key: '불 위의 덩굴', core: '재주와 표현력이 좋고 끈질기다. 윗사람에게 붙어 자리를 만든다.', strength: '어디에 붙어도 살아남는 적응력', caution: '정면 승부를 피하다 신뢰를 잃는다.' },
+    '丙午': { key: '두 개의 해', core: '기세가 세고 경쟁이 붙는다. 감정이 앞서 결정하고 뒤처리가 남는다.', strength: '사람을 압도하는 존재감', caution: '자존심 때문에 사과를 못 한다.' },
+    '丁未': { key: '마른 흙의 등불', core: '안정과 기술을 택한다. 속앓이가 많고 표현이 늦어 인정을 못 받는다.', strength: '조용히 완성하는 손기술', caution: '참다가 관계를 한 번에 끊는다.' },
+    '戊申': { key: '바위 위의 산', core: '재능과 실속이 있고 이동이 많다. 계산이 빠르고 사람을 쉽게 믿지 않는다.', strength: '현장에서 답을 찾는 실무력', caution: '의심이 앞서 좋은 인연도 놓친다.' },
+    '己酉': { key: '밭 위의 보석', core: '세련되고 실속이 있다. 예민해 사소한 일에 마음이 상한다.', strength: '미감과 실리를 동시에 챙기는 감각', caution: '비교와 체면이 판단을 흐린다.' },
+    '庚戌': { key: '흙에 묻힌 칼', core: '결단과 전문성이 있다. 말이 짧고 직설적이어서 오해를 산다.', strength: '잘라야 할 것을 정확히 자르는 결단', caution: '베인 사람이 오래 기억한다.' },
+    '辛亥': { key: '물 위의 보석', core: '총명하고 미적 감각이 있다. 배우자 인연이 약해 늦은 혼인이 많다.', strength: '감각과 논리를 함께 쓰는 재주', caution: '배우자에게 기준을 들이대 관계가 식는다.' },
+    '壬子': { key: '큰 물이 다시 큰 물', core: '포부가 크고 경쟁이 세다. 재물이 들어와도 새는 구멍이 많다.', strength: '물이 불어나듯 판을 키우는 힘', caution: '경쟁에 이기려다 재산을 태운다.' },
+    '癸丑': { key: '얼어붙은 흙의 이슬', core: '인내와 현실감이 강하다. 압박을 안으로 삭여 몸과 마음이 굳는다.', strength: '어려운 환경을 견디는 지구력', caution: '도움을 청하지 않아 혼자 무너진다.' },
+    '甲寅': { key: '숲의 큰 나무', core: '자립심과 리더십이 강하다. 남에게 기대지 않고 혼자 판을 세운다.', strength: '스스로 길을 만드는 개척력', caution: '고집이 세어 협력의 타이밍을 놓친다.' },
+    '乙卯': { key: '봄 풀밭', core: '유연하고 끈질기다. 사람을 따라가며 자리를 잡지만 결정은 미룬다.', strength: '어디에서도 살아남는 생명력', caution: '우유부단해 주도권을 넘긴다.' },
+    '丙辰': { key: '물을 머금은 해', core: '재능과 활동력이 크고 속을 드러내지 않는다. 감정이 겉으로 잘 안 보인다.', strength: '큰 판을 밝히는 존재감', caution: '속을 숨겨 가까운 사람도 오해한다.' },
+    '丁巳': { key: '두 개의 불', core: '열정과 경쟁심이 강하다. 감정 기복이 크고 관계가 뜨겁게 타올랐다 식는다.', strength: '한 가지에 끝까지 몰입하는 힘', caution: '감정이 식으면 냉정하게 끊는다.' },
+    '戊午': { key: '산 위의 해', core: '인덕과 명예가 따르고 배우자 자리에 인성이 앉아 보호를 받는다. 대신 부딪히면 오래 간다.', strength: '사람을 품고 자리를 지키는 힘', caution: '서운함을 쌓아두고 관계를 끊는다.' },
+    '己未': { key: '마른 밭', core: '인내와 실속이 강하고 쉽게 흔들리지 않는다. 변화 앞에서 몸이 굳는다.', strength: '오랜 시간을 버티는 지구력', caution: '새 판을 거부해 기회를 놓친다.' },
+    '庚申': { key: '두 개의 칼', core: '결단과 실행이 빠르다. 말이 직설적이어서 관계가 끊기는 자리가 반복된다.', strength: '결정하면 바로 움직이는 실행력', caution: '확인 없이 베고 나서 수습이 안 된다.' },
+    '辛酉': { key: '두 개의 보석', core: '완벽주의와 미감이 강하다. 예민해 사소한 결점도 넘기지 못한다.', strength: '품질을 끝까지 올리는 기준', caution: '비판이 사람을 몰아낸다.' },
+    '壬戌': { key: '마른 언덕의 물', core: '큰 그림을 그리고 압박을 견딘다. 속을 숨기고 혼자 결론을 낸다.', strength: '위기에서 판을 다시 짜는 힘', caution: '결정적인 순간에 사라진다.' },
+    '癸亥': { key: '큰 물 위의 이슬', core: '포용과 직관이 크다. 경계가 없어 내 시간과 돈을 다 내준다.', strength: '사람과 흐름을 읽는 직관', caution: '거절을 못 해 손해를 떠안는다.' }
+};
+
+/* ── 신살·귀인 (korean-saju MIT 규칙 대조) ── */
+const GWIIN_BRANCH_TARGETS = {
+    '천을귀인': { '甲': ['丑', '未'], '戊': ['丑', '未'], '庚': ['丑', '未'], '乙': ['子', '申'], '己': ['子', '申'], '丙': ['亥', '酉'], '丁': ['亥', '酉'], '辛': ['寅', '午'], '壬': ['卯', '巳'], '癸': ['卯', '巳'] },
+    '문창귀인': { '甲': ['巳'], '乙': ['午'], '丙': ['申'], '丁': ['酉'], '戊': ['申'], '己': ['酉'], '庚': ['亥'], '辛': ['子'], '壬': ['寅'], '癸': ['卯'] },
+    '암록': { '甲': ['亥'], '乙': ['戌'], '丙': ['申'], '丁': ['未'], '戊': ['申'], '己': ['未'], '庚': ['巳'], '辛': ['辰'], '壬': ['寅'], '癸': ['丑'] },
+    '금여': { '甲': ['辰'], '乙': ['巳'], '丙': ['未'], '丁': ['申'], '戊': ['未'], '己': ['申'], '庚': ['戌'], '辛': ['亥'], '壬': ['丑'], '癸': ['寅'] },
+    '천주귀인': { '甲': ['巳'], '乙': ['午'], '丙': ['巳'], '丁': ['午'], '戊': ['申'], '己': ['酉'], '庚': ['亥'], '辛': ['子'], '壬': ['寅'], '癸': ['卯'] },
+    '학당귀인': { '甲': ['亥'], '乙': ['午'], '丙': ['寅'], '丁': ['酉'], '戊': ['寅'], '己': ['酉'], '庚': ['巳'], '辛': ['子'], '壬': ['申'], '癸': ['卯'] },
+    '문곡귀인': { '甲': ['亥'], '乙': ['子'], '丙': ['寅'], '丁': ['卯'], '戊': ['寅'], '己': ['卯'], '庚': ['巳'], '辛': ['午'], '壬': ['申'], '癸': ['酉'] },
+    '태극귀인': { '甲': ['子', '卯'], '乙': ['子', '卯'], '丙': ['卯', '酉'], '丁': ['卯', '酉'], '戊': ['辰', '戌', '丑', '未'], '己': ['辰', '戌', '丑', '未'], '庚': ['寅', '亥'], '辛': ['寅', '亥'], '壬': ['巳', '申'], '癸': ['巳', '申'] },
+    '양인살': { '甲': ['卯'], '丙': ['午'], '戊': ['午'], '庚': ['酉'], '壬': ['子'] },
+    '홍염살': { '甲': ['午'], '乙': ['午'], '丙': ['寅'], '丁': ['寅'], '戊': ['辰'], '己': ['辰'], '庚': ['戌'], '辛': ['戌'], '壬': ['子'], '癸': ['子'] },
+    '낙정관살': { '甲': ['巳'], '己': ['巳'], '乙': ['子'], '庚': ['子'], '丙': ['申'], '辛': ['申'], '丁': ['戌'], '壬': ['戌'], '戊': ['卯'], '癸': ['卯'] }
+};
+const SINSAL_META = {
+    '천을귀인': { hanja: '天乙貴人', kind: '길', text: '막힌 일이 사람의 손에 풀린다. 서류·소개·연결로 위기를 넘긴다.' },
+    '문창귀인': { hanja: '文昌貴人', kind: '길', text: '글과 말로 인정받는다. 시험·기획·강의에서 성과가 난다.' },
+    '암록': { hanja: '暗祿', kind: '길', text: '남이 모르는 곳에서 돈과 도움이 들어온다. 위기에서 현금이 생긴다.' },
+    '금여': { hanja: '金輿', kind: '길', text: '배우자 덕과 생활의 안정이 따른다. 차·집 같은 큰 물건이 붙는다.' },
+    '천주귀인': { hanja: '天廚貴人', kind: '길', text: '먹을 복이 타고났다. 요식·식품·복지에서 돈이 된다.' },
+    '학당귀인': { hanja: '學堂貴人', kind: '길', text: '배우고 가르치는 자리에서 강하다. 자격·연구로 신분이 바뀐다.' },
+    '문곡귀인': { hanja: '文曲貴人', kind: '길', text: '문학·예술·아이디어로 이름을 얻는다. 말과 글에 재능이 있다.' },
+    '태극귀인': { hanja: '太極貴人', kind: '길', text: '초년 고생이 있어도 끝에 성취가 남는다. 철학·종교·전문 분야와 인연이 깊다.' },
+    '양인살': { hanja: '陽刃殺', kind: '흉', text: '추진력이 칼날처럼 서 있다. 전문 기술로 쓰면 권력이 되고, 감정으로 쓰면 관재·수술이 된다.' },
+    '홍염살': { hanja: '紅艶殺', kind: '흉', text: '개인적인 매력이 강해 이성이 붙는다. 관계가 겹치면 구설과 손실이 따른다.' },
+    '낙정관살': { hanja: '落井關殺', kind: '흉', text: '발을 헛디디는 자리다. 급한 투자와 무리한 이동에서 사고가 난다.' },
+    '백호대살': { hanja: '白虎大殺', kind: '흉', text: '힘이 폭발하는 자리다. 사고와 수술처럼 몸이 갈라지는 일이 오고, 대신 위기에서 남이 못 하는 일을 해낸다.' },
+    '괴강살': { hanja: '魁罡殺', kind: '흉', text: '결단과 카리스마가 강하다. 총명하지만 독선으로 가면 조직에서 잘린다.' },
+    '고란살': { hanja: '孤鸞殺', kind: '흉', text: '배우자 인연이 약하고 혼자 지내는 시간이 길다. 관계를 서두르면 두 번 깨진다.' },
+    '귀문관살': { hanja: '鬼門關殺', kind: '흉', text: '신경이 예민하고 직관이 강하다. 확인하지 않은 의심이 관계를 먼저 끊는다.' },
+    '원진살': { hanja: '怨嗔殺', kind: '흉', text: '이유 없이 서로 미워하고 말이 꼬인다. 가까운 사이일수록 거리를 둬야 한다.' },
+    '현침살': { hanja: '懸針殺', kind: '흉', text: '바늘을 든 형상이라 정밀한 기술과 날카로운 말이 함께 있다. 말끝이 사람을 찌른다.' },
+    '고신살': { hanja: '孤辰殺', kind: '흉', text: '혼자 있는 시간이 길고 배우자와의 인연이 늦다. 독립은 강하지만 관계는 늦게 익는다.' },
+    '과숙살': { hanja: '寡宿殺', kind: '흉', text: '곁을 비워두는 자리다. 배우자와 동행이 짧아지고 혼자 살림을 꾸리는 형태가 된다.' },
+    '천라지망': { hanja: '天羅地網', kind: '흉', text: '일이 막히고 빠져나갈 길이 보이지 않는 자리다. 밀어붙이면 손실만 커진다.' },
+    '격각살': { hanja: '隔角殺', kind: '흉', text: '육친과의 인연이 박하고 고향을 떠나게 된다. 집안일과 거리를 두는 자리다.' },
+    '철사계': { hanja: '鐵蛇戒', kind: '흉', text: '몸에 칼을 대는 일이 생긴다. 수술·흉터·교통사고를 조심해야 하는 자리다.' },
+    '탕화살': { hanja: '湯火殺', kind: '흉', text: '화상과 중독을 조심하는 자리다. 감정이 끓으면 말과 행동이 폭발한다.' },
+    '급각살': { hanja: '急脚殺', kind: '흉', text: '다리와 신경을 다치는 자리다. 무리한 운동과 급한 이동이 부상으로 온다.' }
+};
+
+function sinsalPositions(result, targets) {
+    const names = ['년지', '월지', '일지', '시지'];
+    const out = [];
+    result.pillars.forEach((p, i) => {
+        if (i === 3 && result.hourKnown === false) return;
+        if (targets.includes(p.ji.name)) out.push(names[i]);
+    });
+    return out;
+}
+
+function analyzeSinsal(result) {
+    const dayGan = result.pillars[2].gan.name;
+    const dayPillar = `${result.pillars[2].gan.name}${result.pillars[2].ji.name}`;
+    const found = [];
+    const add = (name, where) => {
+        const meta = SINSAL_META[name] || { hanja: '', kind: '흉', text: '' };
+        found.push({ name, hanja: meta.hanja, kind: meta.kind, text: meta.text, where: where || [] });
+    };
+
+    for (const [name, table] of Object.entries(GWIIN_BRANCH_TARGETS)) {
+        const targets = table[dayGan] || [];
+        if (!targets.length) continue;
+        const where = sinsalPositions(result, targets);
+        if (where.length) add(name, where);
+    }
+
+    if (['甲辰', '乙未', '丙戌', '丁丑', '戊辰', '壬戌', '癸丑'].includes(dayPillar)) add('백호대살', ['일지']);
+    if (['庚辰', '庚戌', '壬辰', '壬戌', '戊戌', '戊辰'].includes(dayPillar)) add('괴강살', ['일지']);
+    if (['甲寅', '乙巳', '丙午', '丁巳', '戊申', '辛亥', '壬子'].includes(dayPillar)) add('고란살', ['일지']);
+
+    const gwimunPairs = [['子', '未'], ['丑', '午'], ['寅', '酉'], ['卯', '申'], ['辰', '亥'], ['巳', '戌']];
+    const jiNames = result.pillars.map(p => p.ji.name);
+    gwimunPairs.forEach(pair => {
+        const a = jiNames.indexOf(pair[0]), b = jiNames.indexOf(pair[1]);
+        if (a >= 0 && b >= 0) {
+            const where = [a, b].map(i => ['년지', '월지', '일지', '시지'][i]);
+            add('귀문관살', where);
+            if (!found.some(x => x.name === '원진살')) add('원진살', where);
+        }
+    });
+
+    const sharpStems = ['甲', '辛'], sharpBranches = ['卯', '申'];
+    const sharpWhere = [];
+    result.pillars.forEach((p, i) => {
+        if (i === 3 && result.hourKnown === false) return;
+        if (sharpStems.includes(p.gan.name) || sharpBranches.includes(p.ji.name)) sharpWhere.push(['년주', '월주', '일주', '시주'][i]);
+    });
+    if (sharpWhere.length) add('현침살', sharpWhere);
+
+    const goSin = [['寅', '卯', '辰', '巳'], ['巳', '午', '未', '申'], ['申', '酉', '戌', '亥'], ['亥', '子', '丑', '寅']]
+        .find(g => g.slice(0, 3).includes(result.pillars[0].ji.name));
+    if (goSin) {
+        const w = sinsalPositions(result, [goSin[3]]);
+        if (w.length) add('고신살', w);
+    }
+    const gwaSuk = [['寅', '卯', '辰', '丑'], ['巳', '午', '未', '辰'], ['申', '酉', '戌', '未'], ['亥', '子', '丑', '戌']]
+        .find(g => g.slice(0, 3).includes(result.pillars[0].ji.name));
+    if (gwaSuk) {
+        const w = sinsalPositions(result, [gwaSuk[3]]);
+        if (w.length) add('과숙살', w);
+    }
+
+    if (jiNames.includes('戌') && jiNames.includes('亥')) add('천라지망', ['술', '해']);
+    if (jiNames.includes('辰') && jiNames.includes('巳')) add('천라지망', ['진', '사']);
+
+    if (result.hourKnown !== false) {
+        const diff = Math.abs(result.pillars[3].jiIdx - result.pillars[2].jiIdx);
+        const shortest = Math.min(diff, 12 - diff);
+        if (shortest === 2) add('격각살', ['일지', '시지']);
+    }
+
+    if (result.pillars[2].ji.name === '巳') add('철사계', ['일지']);
+    if (['寅', '午', '丑'].includes(result.pillars[2].ji.name)) add('탕화살', ['일지']);
+
+    const mIdx = result.pillars[1].jiIdx;
+    const geupGroups = [
+        { months: [2, 3, 4], targets: ['亥', '子'] },
+        { months: [5, 6, 7], targets: ['卯', '未'] },
+        { months: [8, 9, 10], targets: ['寅', '戌'] },
+        { months: [11, 0, 1], targets: ['丑', '辰'] }
+    ];
+    const geup = geupGroups.find(g => g.months.includes(mIdx));
+    if (geup) {
+        const w = sinsalPositions(result, geup.targets);
+        if (w.length) add('급각살', w);
+    }
+
+    const unique = [];
+    found.forEach(s => {
+        if (!unique.some(u => u.name === s.name)) unique.push(s);
+    });
+    return {
+        all: unique,
+        gil: unique.filter(s => s.kind === '길'),
+        hyung: unique.filter(s => s.kind === '흉')
+    };
+}
+
+/* 일주 기준 공망(旬空) — 60갑자 6순(旬)마다 지지 2개 */
+function gongmangOf(result) {
+    const g = result.dayPillar.ganIdx;
+    const j = result.dayPillar.jiIdx;
+    let idx = 0;
+    for (let i = 0; i < 60; i++) {
+        if (i % 10 === g && i % 12 === j) { idx = i; break; }
+    }
+    const start = Math.floor(idx / 10) * 10;
+    const b1 = (start % 12 + 10) % 12;
+    const b2 = (start % 12 + 11) % 12;
+    return [JIJIS[b1], JIJIS[b2]];
+}
+
+/* 오행별 길방·색·숫자·계절·직업군 (용신 처방에 사용) */
+const OHAENG_GILBANG = {
+    wood: { dir: '동쪽', color: '청색·녹색', num: '3·8', season: '봄', job: '교육·출판·의료·섬유·원예' },
+    fire: { dir: '남쪽', color: '붉은색·자주색', num: '2·7', season: '여름', job: '방송·요식·에너지·예술·영업' },
+    earth: { dir: '중앙과 사방', color: '노란색·갈색', num: '5·10', season: '환절기', job: '부동산·건축·농업·중개·행정' },
+    metal: { dir: '서쪽', color: '흰색·금색', num: '4·9', season: '가을', job: '금융·기계·법조·의료·운송' },
+    water: { dir: '북쪽', color: '검은색·남색', num: '1·6', season: '겨울', job: '무역·유통·IT·수산·연구' }
+};
+
+/* ★ v6.6: 오행 과다 시 실제로 나타나는 문제 — 단정형 */
+const OHAENG_EXCESS_DIRECT = {
+    wood: '밀어붙이는 힘이 세져 남의 속도를 기다리지 못한다.',
+    fire: '감정이 먼저 튀어 말과 결정이 앞선다.',
+    earth: '안정에 붙어 새 판을 놓치고 변화에 늦는다.',
+    metal: '칼날이 서서 사람을 베고 원칙으로 관계를 끊는다.',
+    water: '계산이 많아 결정을 미루고 흐름에 몸을 맡긴다.'
+};
+
+/* ★ v6.6: 새 공식 없이 기존 계산값만 재조합한 대운·세운 보강 문장 */
+function expertDwRelation(result, cdw) {
+    const names = ['년지', '월지', '일지', '시지'];
+    const rels = [];
+    const effects = [];
+    for (let i = 0; i < 4; i++) {
+        if (i === 3 && result.hourKnown === false) continue;
+        const t = checkJiJiRelation(cdw.jiIdx, result.pillars[i].jiIdx)
+            || checkHyeongPaHae(cdw.jiIdx, result.pillars[i].jiIdx);
+        if (!t) continue;
+        rels.push(`${names[i]} ${HC_TYPE_KOR[t]}(${HC_HANJA[t]})`);
+        if (!effects.includes(HC_EFFECT[t])) effects.push(HC_EFFECT[t]);
+    }
+    if (!rels.length) return '대운 지지와 원국 사이에는 합도 충도 없다. 판이 크게 뒤집히는 사건 없이 완만하게 간다.';
+    return `대운 지지와 원국의 관계는 ${rels.join('·')}이다 — ${effects.join('. ')}.`;
+}
+
+function expertYearDensity(scan, cdw, nowYear) {
+    const map = {};
+    scan.filter(f => f.year >= Math.max(cdw.startYear, nowYear) && f.year <= cdw.endYear)
+        .forEach(f => { (map[f.sipseong] = map[f.sipseong] || []).push(f.year); });
+    const top = Object.entries(map).sort((a, b) => b[1].length - a[1].length)[0];
+    if (!top || top[1].length < 3) return '';
+    return `이 10년의 세운 십성은 ${top[0]} ${top[1].length}회(${top[1].join('·')}년)로 가장 몰린다. 같은 사건이 그 해마다 반복된다.`;
+}
+
+function expertTripleChung(result, scan, cdw, nowYear) {
+    const years = scan.filter(f => f.year >= nowYear && f.chungWith.includes('일지')
+        && checkJiJiRelation(f.jiIdx, cdw.jiIdx) === 'chung').map(f => f.year);
+    if (!years.length) return '';
+    return `대운·세운·일지가 동시에 충하는 해는 ${years.join('·')}년이다. 그 해에 이사·이직·관계 단절이 한꺼번에 온다.`;
+}
+
+/* ★ v6.7: 대운 차별화 — 대운 간지만 같고 명식이 다르면 문장이 달라지도록 용신·기신·원국 관계를 넣는다 */
+function dwFitText(result, dw) {
+    const yd = result.yongshinData;
+    const yong = ohaengOfGroup(result.dayGan.ohaeng, yd.isStrong ? '식상' : '인성');
+    const gisin = getGisinOhaeng(result.dayGan, yd.isStrong);
+    const ganOh = GANS[dw.ganIdx].ohaeng;
+    const jiOh = JIJIS[dw.jiIdx].ohaeng;
+    const yongPos = [];
+    if (ganOh === yong) yongPos.push('천간');
+    if (jiOh === yong) yongPos.push('지지');
+    const gisinPos = [];
+    if (gisin.includes(ganOh)) gisinPos.push('천간');
+    if (gisin.includes(jiOh)) gisinPos.push('지지');
+    const yongLb = ohaengLabel(yong);
+    if (yongPos.length === 2) return `대운 천간과 지지가 모두 용신 ${yongLb}이다. 이 10년은 돈과 자리가 열리고 막힌 일이 풀린다.`;
+    if (yongPos.length === 1 && gisinPos.length === 0) return `대운 ${yongPos[0]}에 용신 ${yongLb}${josaOf(yongLb, '이')} 들어온다. 그 기운을 쓰는 일과 사람에서 돈과 자리가 나온다.`;
+    if (gisinPos.length === 2) return `대운 천간과 지지가 모두 기신 ${gisin.map(ohaengLabel).join('·')}이다. 이 10년은 벌인 일이 새고 몸이 먼저 상한다.`;
+    if (gisinPos.length === 1 && yongPos.length === 0) {
+        const one = gisin.includes(ganOh) ? ganOh : jiOh;
+        return `대운 ${gisinPos[0]}에 기신 ${ohaengLabel(one)}${josaOf(ohaengLabel(one), '이')} 붙는다. 그 기운이 도는 동안 손실과 압박이 몰린다.`;
+    }
+    if (yongPos.length && gisinPos.length) return `대운에 용신 ${yongLb}${josaOf(yongLb, '과')} 기신이 섞였다. 좋은 해와 나쁜 해가 갈려 판이 한 번씩 뒤집힌다.`;
+    return '대운 간지가 용신도 기신도 아니다. 판이 크게 바뀌지 않고 현상 유지로 간다.';
+}
+
+function dwBongiText(result, dw) {
+    const s = calcSipseong(result.dayGanIdx, JI_BONGI[dw.jiIdx]);
+    const core = SIPSEONG_CORE[s] ? SIPSEONG_CORE[s].self : '';
+    return `대운 지지의 본기 십성은 ${s}이다. ${core}`;
+}
+
+function daewoonDeepText(result, dw) {
+    return `${dwFitText(result, dw)} ${expertDwRelation(result, dw)} ${dwBongiText(result, dw)}`;
+}
+
+/* 대운 타임라인 설명 — 고정 연차 문구 대신 명식 맞춤(용신·기신 + 원국 관계 + 본기 십성) */
+function generateDaewoonDescV2(dw, result) {
+    return `${SIPSEONG_PHASE[dw.sipseong] || ''} ${dwFitText(result, dw)} ${expertDwRelation(result, dw)} ${dwBongiText(result, dw)}`;
+}
+
 function buildExpertReading(result, currentFortune) {
     const P = result.pillars;
     const yd = result.yongshinData;
     const birthYear = result.solarDate.year;
     const nowYear = getMyeongriYear();
+    const nowAge = nowYear - birthYear + 1;
     const isMale = result.gender !== 'female';
     const dayOhaeng = result.dayGan.ohaeng;
+    const deep = DAY_GAN_DEEP[result.dayGan.name] || DAY_GAN_DEEP['甲'];
+    const md = MONTH_DEEP[P[1].jiIdx] || MONTH_DEEP[0];
+    const gk = GYEOKGUK_DEEP[result.gyeokguk] || { fit: '', fail: '', field: '' };
+    const counts = getSipseongCounts(result).counts;
+    const topSip = Object.keys(counts).sort((a, b) => (counts[b] || 0) - (counts[a] || 0))[0] || '비견';
+    const topCount = counts[topSip] || 0;
+    const topLine = topCount >= 2
+        ? `${topSip} ${topCount}자가 가장 세다 — ${SIPSEONG_CORE[topSip] ? SIPSEONG_CORE[topSip].self : ''}`
+        : '십성이 한 자씩 흩어져 있다. 한 기운이 몰리지 않아 판단이 여러 갈래로 갈린다.';
     const lines = [];
+    const EVENT_OF = {
+        '정관': '합격·승진·임용이 문서로 확정된다',
+        '편관': '관재·소송·수술·인사이동이 강제로 온다',
+        '정재': '고정수입과 혼인·매매 계약이 성사된다',
+        '편재': '큰돈이 한 번에 들어오고 지출도 같이 커진다',
+        '겁재': '보증·투자·지인 부탁으로 목돈이 깨진다',
+        '비견': '동업·공동명의에서 몫이 갈라진다',
+        '식신': '기술·생산으로 부수입이 생기고 건강이 안정된다',
+        '상관': '구설·이직·퇴사가 터지고 윗사람과 정면충돌한다',
+        '편인': '계약·문서·자격으로 신분이 바뀐다',
+        '정인': '시험·임용에 붙고 윗사람의 후원을 받는다'
+    };
 
     const gisinOhaeng = getGisinOhaeng(result.dayGan, yd.isStrong);
     const gisinLabel = gisinOhaeng.map(ohaengLabel).join('·');
@@ -2121,85 +2742,146 @@ function buildExpertReading(result, currentFortune) {
     const scan = generateAllFortunes(P, result.dayGanIdx, result.dayPillar.jiIdx, birthYear,
         cdw.startYear, (cdw.endYear + 10) - cdw.startYear + 1);
     const yearTag = (f) => `${f.year}년 ${f.ganjiKor}(${f.sipseong}${f.chungWith.includes('일지') ? '·일지충' : ''})`;
-    const pick = (fn, n = 2) => scan.filter(fn).slice(0, n).map(yearTag);
+    const pick = (fn, n = 2) => scan.filter(f => f.year >= nowYear && fn(f)).slice(0, n).map(yearTag);
+    const dwExtra = [expertYearDensity(scan, cdw, nowYear), expertTripleChung(result, scan, cdw, nowYear)].filter(Boolean).join(' ');
 
-    // ① 원국 — 성향 + 치명적 약점(기신·형충) + 강점(용신)
+    // ① 원국 — 기질 + 계절 환경 + 최다 십성 + 치명적 약점 + 그림자 + 형충 + 용신
     const weakness = gisinCount >= 2
-        ? `치명적 약점은 기신 오행 ${gisinLabel}이 원국에 ${gisinCount}자 박혀 있다는 것이다(${gisinGanji || '천간·지지 없음'}). 이 글자가 살아 있는 한 ${yd.isStrong ? '일을 벌이기만 하고 마무리를 못 하며 몸이 먼저 망가진다' : '벌인 일을 감당하지 못해 중간에 무너지고 빚이 남는다'}.`
-        : `치명적 약점은 기신 ${gisinLabel}이 ${gisinCount}자뿐이라는 것이다. 결정적 파국은 오지 않지만 ${yd.isStrong ? '넘치는 기운으로 주변을 누르는 것이 문제다' : '추진력이 약해 기회를 그냥 흘리는 것이 문제다'}.`;
+        ? `치명적 약점은 기신 오행 ${gisinLabel}${josaOf(gisinLabel, '이')} 원국에 ${gisinCount}자 박혀 있다는 것이다(${gisinGanji || '천간·지지 없음'}). 이 글자가 살아 있는 한 ${yd.isStrong ? '일을 벌이기만 하고 마무리를 못 하며 몸이 먼저 망가진다' : '벌인 일을 감당하지 못해 중간에 무너지고 빚이 남는다'}.`
+        : `치명적 약점은 기신 ${gisinLabel}, ${gisinCount}자뿐이라는 것이다. 결정적 파국은 오지 않지만 ${yd.isStrong ? '넘치는 기운으로 주변을 누르는 것이 문제다' : '추진력이 약해 기회를 그냥 흘리는 것이 문제다'}.`;
     const strengthTxt = yongshinGanji
         ? `강점은 용신 ${ohaengLabel(yongOhaeng)} 기운이 ${yongshinGanji}에 실제로 앉아 있다는 것이다. 이 글자를 쓰는 일과 사람에서 돈과 자리가 나온다.`
         : `강점은 용신 ${ohaengLabel(yongOhaeng)} 기운이 대운·세운으로 들어오는 해에만 터진다는 것이다. 그 해를 놓치면 성과가 없다.`;
     const hcList = result.hyeongchungDetails || [];
-    const hc = hcList.find(d => d.type !== 'hap') || hcList[0];   // 흉 관계 우선
+    const hc = hcList.find(d => d.type !== 'hap') || hcList[0];
     const hcNote = hc ? ` 원국 ${hc.a}·${hc.b}의 ${HC_TYPE_KOR[hc.type]}이 붙어 ${HC_EFFECT[hc.type]} — 이 자리에서 인생의 변곡이 반복된다.` : '';
-    lines.push(`<li><strong>원국</strong> — 일간 ${result.dayGan.name}(${result.dayGan.hangul}), 월지 ${P[1].ji.name}(${P[1].ji.hangul})이고 ${result.gyeokguk}, ${yd.strengthText}(${yd.score}점)이다. ${weakness}${hcNote} ${strengthTxt}</li>`);
+    const hcAll = hcList.length > 1
+        ? ` 원국 지지의 관계는 ${hcList.map(d => `${d.a}·${d.b} ${HC_TYPE_KOR[d.type]}(${HC_HANJA[d.type]})`).join(', ')}이다.`
+            + [...new Set(hcList.filter(d => d.type !== hc.type).map(d => HC_EFFECT[d.type]))].map(t => ` ${t}.`).join('')
+        : '';
+    lines.push(`<li><strong>원국</strong> — 일간 ${result.dayGan.name}(${result.dayGan.hangul}), 월지 ${P[1].ji.name}(${P[1].ji.hangul}), ${result.gyeokguk}, ${yd.strengthText}(${yd.score}점)이다. ${deep.core} ${yd.isStrong ? deep.strong : deep.weak} ${md.env} ${topLine} ${weakness} 그림자는 ${deep.shadow}${hcNote}${hcAll} ${strengthTxt}</li>`);
 
-    // ② 재물운 — 버는 방식 / 새는 구조 / 들어오고 깨지는 연도
+    // ② 성격·기질 — 일주 60갑자 + 겉/속 십성 + 생극 패턴
+    const iljuP = ILJU_PROFILE[`${P[2].gan.name}${P[2].ji.name}`] || { key: '일주', core: '', strength: '', caution: '' };
+    const surfSip = pickSurfaceSipseong(result);
+    const innerSip = pickInnerSipseong(result);
+    const patList = detectPatterns(result);
+    const charText = `일주는 ${P[2].gan.name}${P[2].ji.name}(${P[2].gan.hangul}${P[2].ji.hangul}), ${iljuP.key}다. ${iljuP.core} ${topLine} 겉으로는 ${surfSip} 기운이 보이고, 속에는 ${innerSip}${josaOf(innerSip, '이')} 깔렸다. ${SURFACE_TEXT[surfSip]} ${INNER_TEXT[innerSip]}${patList.length ? ' ' + patList.map(p => PATTERN_TEXT[p]).join(' ') : ''} 타고난 무기는 ${iljuP.strength}이고, 반복되는 실수는 ${iljuP.caution} 그림자는 ${deep.shadow}`;
+    lines.push(`<li><strong>성격·기질</strong> — ${charText}</li>`);
+
+    // ③ 재물운 — 재성 구조 + 돈 쓰는 습관 + 재성 위치 + 들어오고 깨지는 연도
     const jaeOhaeng = ohaengOfGroup(dayOhaeng, '재성');
     const jaeCount = result.ohaengCount[jaeOhaeng] || 0;
+    const jaeWhere = whereOf(result, ['편재', '정재']);
     const jaeShape = jaeCount === 0
-        ? `재성 오행 ${ohaengLabel(jaeOhaeng)}이 원국에 한 글자도 없다. 돈이 들어와도 손에 쥐지 못하는 명식이라 월급과 사업수입이 통장에 남지 않는다.`
+        ? `재성 오행은 ${ohaengLabel(jaeOhaeng)}, 원국에 한 글자도 없다. 돈이 들어와도 손에 쥐지 못하는 명식이라 월급과 사업수입이 통장에 남지 않는다.`
         : jaeCount >= 3
-            ? `재성 오행 ${ohaengLabel(jaeOhaeng)}이 ${jaeCount}자로 넘친다. 돈은 계속 도는데 관리가 안 돼 들어온 만큼 그대로 나간다.`
-            : `재성 오행 ${ohaengLabel(jaeOhaeng)}이 ${jaeCount}자로 자리를 잡았다. 벌어들인 돈이 재산으로 남는 구조다.`;
+            ? `재성 오행은 ${ohaengLabel(jaeOhaeng)}, ${jaeCount}자로 넘친다. 돈은 계속 도는데 관리가 안 돼 들어온 만큼 그대로 나간다.`
+            : `재성 오행은 ${ohaengLabel(jaeOhaeng)}, ${jaeCount}자로 자리를 잡았다. 벌어들인 돈이 재산으로 남는 구조다.`;
     const wealthUp = pick(f => f.sipseong === '편재' || f.sipseong === '정재');
     const wealthLoss = pick(f => f.sipseong === '겁재' || (f.chungWith.includes('일지') && (f.sipseong === '편관' || f.sipseong === '상관')));
-    const wealthLine = `큰돈은 ${wealthUp.length ? wealthUp.join(', ') + '에 들어온다' : '이 대운 안에서는 잡히지 않는다'}. ${wealthLoss.length ? '목돈이 깨지는 해는 ' + wealthLoss.join(', ') + '이다' : '이 대운 안에 목돈이 깨지는 해는 없다'}.`;
-    lines.push(`<li><strong>재물운</strong> — ${jaeShape} ${wealthLine}</li>`);
+    const wealthLine = `큰돈은 ${wealthUp.length ? wealthUp.join(', ') + '에 들어온다' : '앞으로 10년 안에서는 잡히지 않는다'}. ${wealthLoss.length ? '목돈이 깨지는 해는 ' + wealthLoss.join(', ') + '이다' : '앞으로 10년 안에 목돈이 깨지는 해는 없다'}.`;
+    lines.push(`<li><strong>재물운</strong> — ${jaeShape} ${deep.money}${jaeWhere ? ` 재성은 ${jaeWhere}에 앉아 있다.` : ''} ${wealthLine}</li>`);
 
-    // ③ 직업·사업운 — 조직 vs 독립 단정 / 이동 연도
+    // ③ 직업·사업운 — 조직/독립 판정 + 격국 적성·실패 지점 + 분야 + 이동 연도
     const gwanOhaeng = ohaengOfGroup(dayOhaeng, '관성');
     const gwanCount = result.ohaengCount[gwanOhaeng] || 0;
+    const gwanWhere = whereOf(result, ['편관', '정관']);
     const sanggwanCount = result.sipseongs.filter(x => x === '상관').length;
-    const isOrgType = gwanCount >= 2 && sanggwanCount === 0;
+    const orgGyeok = ['정관격(正官格)', '정인격(正印格)', '건록격(建禄格)'].includes(result.gyeokguk);
+    const isOrgType = sanggwanCount === 0 && (gwanCount >= 2 || (orgGyeok && gwanCount >= 1));
     const jobVerdict = isOrgType
-        ? `관성 오행 ${ohaengLabel(gwanOhaeng)}이 ${gwanCount}자로 버티고 있다. 조직에 붙어 있어야 자리가 오르는 명식이고, 혼자 나오면 그 자리를 잃는다.`
-        : `관성 오행 ${ohaengLabel(gwanOhaeng)}은 ${gwanCount}자, 상관은 ${sanggwanCount}자다. 조직의 규율에 눌려 오래 버티지 못한다. 독립·사업·전문직으로 나가야 돈이 커진다.`;
+        ? `관성 오행은 ${ohaengLabel(gwanOhaeng)}, ${gwanCount}자로 버티고 있다. 조직에 붙어 있어야 자리가 오르는 명식이고, 혼자 나오면 그 자리를 잃는다.`
+        : `관성 오행은 ${ohaengLabel(gwanOhaeng)}, ${gwanCount}자, 상관은 ${sanggwanCount}자다. 조직의 규율에 눌려 오래 버티지 못한다. 독립·사업·전문직으로 나가야 돈이 커진다.`;
     const moveYears = pick(f => f.sipseong === '상관' || f.sipseong === '편관', 3);
     const bizYears = pick(f => f.sipseong === '편재', 2);
-    lines.push(`<li><strong>직업·사업운</strong> — ${jobVerdict} ${moveYears.length ? '이직·퇴사·좌천은 ' + moveYears.join(', ') + '에 터진다' : '이 대운 안에 강제 이동은 없다'}. ${bizYears.length ? '사업과 계약으로 돈이 잡히는 해는 ' + bizYears.join(', ') + '이다' : '사업 확장은 다음 대운으로 넘겨야 한다'}.</li>`);
+    lines.push(`<li><strong>직업·사업운</strong> — ${jobVerdict} ${gk.fit} ${gk.fail} 적성 분야는 ${gk.field}이고, 월지 기운으로는 ${md.field} 쪽이 맞는다. ${deep.work} ${gwanWhere ? `관성은 ${gwanWhere}에 앉아 있다.` : '관성은 어느 자리에도 뚜렷하지 않다.'} ${moveYears.length ? '이직·퇴사·좌천은 ' + moveYears.join(', ') + '에 터진다' : '앞으로 10년 안에 강제 이동은 없다'}. ${bizYears.length ? '사업과 계약으로 돈이 잡히는 해는 ' + bizYears.join(', ') + '이다' : '사업 확장은 다음 대운으로 넘겨야 한다'}.</li>`);
 
-    // ④ 대인·애정운 — 배우자복 / 이별·구설 대운·세운
+    // ④ 대인·애정운 — 배우자성 유무 + 일지 상태 + 연애 습관 + 끊기는 연도
     const spouseGroup = isMale ? '재성' : '관성';
     const spouseOhaeng = ohaengOfGroup(dayOhaeng, spouseGroup);
     const spouseCount = result.ohaengCount[spouseOhaeng] || 0;
     const iljiBroken = (result.hyeongchungDetails || []).some(d =>
         (d.a === '일지' || d.b === '일지') && (d.type === 'chung' || d.type === 'hyeong' || d.type === 'pa'));
     const spouseVerdict = spouseCount === 0
-        ? `배우자성인 ${spouseGroup} 오행 ${ohaengLabel(spouseOhaeng)}이 원국에 없다. 인연이 들어와도 붙잡지 못하는 명식이라 늦은 혼인이나 재혼 형태로 간다.`
+        ? `배우자성 ${spouseGroup} 오행은 ${ohaengLabel(spouseOhaeng)}, 원국에 없다. 인연이 들어와도 붙잡지 못하는 명식이라 늦은 혼인이나 재혼 형태로 간다.`
         : iljiBroken
             ? `배우자성은 ${spouseCount}자 있으나 일지에 형충이 걸렸다. 결혼은 하지만 배우자와 부딪혀 별거·이혼 위험을 안고 산다.`
             : `배우자성 ${spouseCount}자에 일지가 깨끗하다. 배우자복이 있는 명식이라 혼인 뒤 재산이 는다.`;
     const breakYears = pick(f => f.chungWith.includes('일지') || f.sipseong === '겁재' || f.sipseong === '상관', 3);
-    lines.push(`<li><strong>대인·애정운</strong> — ${spouseVerdict} ${breakYears.length ? '이별·갈등·구설은 ' + breakYears.join(', ') + '에 터진다' : '이 대운 안에 관계가 끊기는 해는 없다'}. 현재 ${cdw.ganjiKor}대운(${cdw.startYear}~${cdw.endYear}년)의 ${cdw.sipseong} 기운은 이렇다 — ${SIPSEONG_PHASE[cdw.sipseong]}</li>`);
+    const spouseSip = calcSipseong(result.dayGanIdx, JI_BONGI[P[2].jiIdx]);
+    const spousePalace = `배우자 자리인 일지 ${P[2].ji.name}(${P[2].ji.hangul})의 본기 십성은 ${spouseSip}이다. ${SIPSEONG_CORE[spouseSip] ? SIPSEONG_CORE[spouseSip].self : ''}`;
+    lines.push(`<li><strong>대인·애정운</strong> — ${spouseVerdict} ${spousePalace} ${deep.love} ${breakYears.length ? '이별·갈등·구설은 ' + breakYears.join(', ') + '에 터진다' : '앞으로 10년 안에 관계가 끊기는 해는 없다'}.</li>`);
 
-    // ⑤ 현재 대운 · 올해 · 내년 — 구체 길흉사
-    const EVENT_OF = {
-        '정관': '합격·승진·임용이 문서로 확정된다',
-        '편관': '관재·소송·수술·인사이동이 강제로 온다',
-        '정재': '고정수입과 혼인·매매 계약이 성사된다',
-        '편재': '큰돈이 한 번에 들어오고 지출도 같이 커진다',
-        '겁재': '보증·투자·지인 부탁으로 목돈이 깨진다',
-        '비견': '동업·공동명의에서 몫이 갈라진다',
-        '식신': '기술·생산으로 부수입이 생기고 건강이 안정된다',
-        '상관': '구설·이직·퇴사가 터지고 윗사람과 정면충돌한다',
-        '편인': '계약·문서·자격으로 신분이 바뀐다',
-        '정인': '시험·임용에 붙고 윗사람의 후원을 받는다'
-    };
+    // ⑤ 향후 3년 — 올해·내년·내후년의 실제 세운 사건만 (지난 연도 제외)
     const thisYear = (currentFortune && currentFortune.year === nowYear)
         ? currentFortune : scan.find(f => f.year === nowYear);
-    const nextYear = scan.find(f => f.year === nowYear + 1);
-    const evText = (f) => `${f.year}년 ${f.ganjiKor}(${f.sipseong})에는 ${EVENT_OF[f.sipseong]}`;
-    const evLine = [thisYear, nextYear].filter(Boolean).map(evText).join('. ');
     const healthLine = thisYear
         ? (thisYear.sipseong === '편관'
-            ? ` 건강은 ${thisYear.year}년에 먼저 무너진다 — 관성 ${ohaengLabel(gwanOhaeng)}이 일간을 누르는 해다.`
+            ? ` 건강은 ${thisYear.year}년에 먼저 무너진다 — 관성 ${ohaengLabel(gwanOhaeng)}${josaOf(ohaengLabel(gwanOhaeng), '이')} 일간을 누르는 해다.`
             : thisYear.sipseong === '편인'
                 ? ` 건강은 ${thisYear.year}년에 소화기와 면역이 먼저 무너진다.`
                 : '')
         : '';
-    lines.push(`<li><strong>현재 대운 · ${nowYear}~${nowYear + 1}년</strong> — ${cdw.index}대운 ${cdw.ganjiKor}(${cdw.ganji}) ${cdw.startAge}~${cdw.endAge}세(${cdw.startYear}~${cdw.endYear}년, ${cdw.sipseong})이다. ${evLine}.${healthLine}</li>`);
+    const band = ageBandOf(nowAge);
+    const nearText = [0, 1, 2].map(k => scan.find(f => f.year === nowYear + k)).filter(Boolean)
+        .map(f => `${f.year}년 ${f.ganjiKor}(${f.sipseong})에는 ${EVENT_OF[f.sipseong]}.${f.chungWith.includes('일지') ? ' 일지충이 붙어 그 결정이 관계까지 흔든다.' : ''}`)
+        .join(' ') || '계산 범위를 넘어 세운을 산출하지 못한다.';
+    lines.push(`<li><strong>향후 3년</strong> — ${nearText}${healthLine} ${band.text}</li>`);
+
+    // ⑦ 대운 총운 — 현재 대운과 다음 대운을 하나로 합쳐 10년 판을 단정
+    const remainYears = Math.max(1, cdw.endYear - nowYear + 1);
+    const cdwPeriod = nowYear > cdw.endYear
+        ? `대운 8구간이 모두 끝났다. 이후는 대운 계산 범위 밖이라 세운만으로 판단한다.`
+        : `${cdw.index}대운 ${cdw.ganjiKor}(${cdw.ganji}) ${cdw.startAge}~${cdw.endAge}세 중 남은 ${remainYears}년(${nowYear}~${cdw.endYear}년, ${cdw.sipseong})이다.`;
+    const nextDw = dwList[cdw.index] || null;
+    const nextText = nextDw
+        ? `이어지는 ${nextDw.index}대운 ${nextDw.ganjiKor}(${nextDw.ganji})${josaOf(nextDw.ganjiKor, '은')} ${nextDw.startAge}~${nextDw.endAge}세(${nextDw.startYear}~${nextDw.endYear}년, ${nextDw.sipseong})이다. ${daewoonDeepText(result, nextDw)} ${SIPSEONG_PHASE[nextDw.sipseong] || ''}`
+        : '8대운이 끝나 다음 대운은 계산 범위에 없다. 남은 기운으로 노후를 마무리한다.';
+    const fitNow = dwFitText(result, cdw);
+    const fitNext = nextDw ? dwFitText(result, nextDw) : '';
+    const yongCount = [fitNow, fitNext].filter(t => t.includes('용신') && !t.includes('기신')).length;
+    const gisinCountDw = [fitNow, fitNext].filter(t => t.includes('기신') && !t.includes('용신')).length;
+    const totalJudge = yongCount === 2
+        ? '두 구간이 모두 용신을 쓰는 판이라 지금부터 10년은 밀어붙이는 만큼 남는다. 돈과 자리를 한 번에 키우고, 다음 대운이 끝나기 전에 현금으로 바꿔야 한다.'
+        : gisinCountDw === 2
+            ? '두 구간이 모두 기신을 쓰는 판이라 지금부터 10년은 벌이는 만큼 새는 구간이다. 확장을 멈추고 몸과 현금을 지키는 쪽으로 판을 짜야 한다.'
+            : '한 구간은 열리고 한 구간은 닫히는 판이다. 지금 대운에서 만든 것을 다음 대운에서 지켜야 하고, 순서를 바꾸면 만든 것도 잃는다.';
+    lines.push(`<li><strong>대운 총운</strong> — ${cdwPeriod} ${daewoonDeepText(result, cdw)} ${dwExtra} ${SIPSEONG_PHASE[cdw.sipseong] || ''} ${nextText} ${totalJudge}</li>`);
+
+    // ⑧ 길흉·말년 — 신살·귀인·공망 + 용신 길방 + 노후 구간
+    const ssr = analyzeSinsal(result);
+    const gilTxt = ssr.gil.length
+        ? ssr.gil.slice(0, 3).map(s => `${s.name}(${s.hanja})${josaOf(s.name, '이')} ${s.where.join('·')}에 있다 — ${s.text}`).join(' ')
+        : '뚜렷한 길신이 원국에 걸리지 않았다. 귀인은 대운·세운으로 들어오는 해에만 붙는다.';
+    const hyungTxt = ssr.hyung.length
+        ? ssr.hyung.slice(0, 3).map(s => `${s.name}(${s.hanja})${josaOf(s.name, '이')} ${s.where.join('·')}에 걸렸다 — ${s.text}`).join(' ')
+        : '흉살이 원국에 겹치지 않았다. 사고는 대운·세운이 원국을 건드릴 때만 온다.';
+    const gm = gongmangOf(result);
+    const gmWhere = [];
+    result.pillars.forEach((p, i) => {
+        if (i === 3 && result.hourKnown === false) return;
+        if (gm.some(g => g.name === p.ji.name)) gmWhere.push(['년지', '월지', '일지', '시지'][i]);
+    });
+    const gmTxt = gmWhere.length
+        ? `공망은 ${gm.map(g => g.hangul).join('·')}이고 ${gmWhere.join('·')}가 비어 있다. 그 자리의 인연과 재산은 채워도 오래 남지 않는다.`
+        : `공망은 ${gm.map(g => g.hangul).join('·')}이나 원국 네 자리에는 걸리지 않았다.`;
+    const gb = OHAENG_GILBANG[yongOhaeng];
+    const yongLabel = ohaengLabel(yongOhaeng);
+    const gilbang = `용신 ${yongLabel}${josaOf(yongLabel, '을')} 쓰는 방위는 ${gb.dir}, 색은 ${gb.color}, 숫자는 ${gb.num}이고 ${gb.season}에 힘이 붙는다. 직업군은 ${gb.job}이다.`;
+
+    // 말년 — 51세 이후만. 이미 지난 구간은 서술하지 않는다.
+    const hourKnown = result.hourKnown !== false;
+    const malIdx = hourKnown ? [3] : [1];
+    const malLead = hourKnown ? '' : '시주가 없어 말년은 월지와 대운으로만 판정한다. ';
+    const domOh = yd.dominantOhaeng;
+    const domCount = result.ohaengCount[domOh] || 0;
+    const missLabels = (yd.missingOhaeng || []).map(ohaengLabel).join('·');
+    const ohaengLine = `오행 분포는 ${ohaengLabel(domOh)} ${domCount}자로 가장 두껍고, ${missLabels ? `0자인 오행은 ${missLabels}이다` : '0자인 오행은 없다'}. ${OHAENG_CHARACTER[domOh].trait} 쪽으로 기울어 ${OHAENG_EXCESS_DIRECT[domOh]}`;
+    const malText = nowAge > 90
+        ? '90세를 넘겨 말년 구간을 지나고 있다. 대운 계산 범위를 지났으므로 남은 해는 세운과 원국만으로 판단한다.'
+        : stageLine(result, '말년', 51, 90, malIdx, dwList, nowAge);
+    lines.push(`<li><strong>길흉·말년</strong> — ${gilTxt} ${hyungTxt} ${gmTxt} ${gilbang} ${malLead}${malText} 노후에 먼저 상하는 곳은 ${deep.body} 계절 기운이 약한 곳은 ${md.body}이다. ${ohaengLine}</li>`);
 
     return `<ul class="expert-reading">${lines.join('')}</ul>`;
 }
@@ -2219,6 +2901,10 @@ window.getMyeongriYear = getMyeongriYear;
 window.generateAllFortunes = generateAllFortunes;
 window.generateCharacterAnalysis = generateCharacterAnalysis;
 window.buildCharacterProfile = buildCharacterProfile;
+window.ILJU_PROFILE = ILJU_PROFILE;
+window.analyzeSinsal = analyzeSinsal;
+window.gongmangOf = gongmangOf;
+window.OHAENG_GILBANG = OHAENG_GILBANG;
 window.buildSipseongReading = buildSipseongReading;
 window.pickPrimarySipseong = pickPrimarySipseong;
 window.getSipseongCounts = getSipseongCounts;

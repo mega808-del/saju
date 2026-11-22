@@ -83,11 +83,17 @@ for (const c of CASES) {
     const f0 = window.generateAllFortunes(r.pillars, r.dayGanIdx, r.dayPillar.jiIdx, c.y, window.getMyeongriYear(), 2)[0];
     const html = window.buildExpertReading(r, f0);
     const text = stripTags(html);
-    const labels = ['원국', '재물운', '직업·사업운', '대인·애정운', '현재 대운'];
-    chk(labels.every(l => text.includes(l)), `${c.label} 핵심 풀이 5개 항목 라벨`);
+    const labels = ['원국', '성격·기질', '재물운', '직업·사업운', '대인·애정운', '향후 3년', '대운 총운', '길흉·말년'];
+    chk(labels.every(l => text.includes(l)), `${c.label} 핵심 풀이 8개 항목 라벨(현재·미래)`);
     chk(BANNED.every(b => !text.includes(b) && !html.includes(b)), `${c.label} 금지 표현(바넘·양비론) 0건`);
-    chk(html.split('<li>').length - 1 === 5, `${c.label} 항목 5개 고정`);
+    chk(html.split('<li>').length - 1 === 8, `${c.label} 항목 8개 고정(현재·미래)`);
+    chk(text.includes('일주는') && text.includes('공망은') && text.includes('방위는'), `${c.label} 일주·공망·길방 데이터 포함`);
+    chk(!/<strong>(현재 대운|다음 대운)<\/strong>/.test(html), `${c.label} 대운 세분화 제거(총운 1항목)`);
     chk(/20\d\d년/.test(text), `${c.label} 연도 명시 포함`);
+    chk(!/<strong>초년<\/strong>|<strong>중년<\/strong>|지나온/.test(html), `${c.label} 지나온 삶(초년·중년) 서술 제거`);
+    const nowY = window.getMyeongriYear();
+    const pastYears = (text.match(/(?<!~)\b(19|20)\d\d년(?!\s*~)/g) || []).filter(x => parseInt(x, 10) < nowY);
+    chk(pastYears.length === 0, `${c.label} 지난 연도 0건 (기준 ${nowY}년${pastYears.length ? ' / ' + [...new Set(pastYears)].slice(0, 3).join(',') : ''})`);
 
     // 연도별 카드 텍스트도 금지 표현 0건
     const yearText = stripTags(f0.total + f0.wealth + f0.love + f0.health + f0.career + f0.academic + f0.money + f0.luck + f0.advice);
@@ -95,7 +101,7 @@ for (const c of CASES) {
 
     // 프롬프트 규격
     const pr = window.buildSajuReadingPrompt(r);
-    chk(pr.system.includes('바넘') && pr.system.includes('5개 항목'), `${c.label} 시스템 프롬프트 규칙 포함`);
+    chk(pr.system.includes('바넘') && pr.system.includes('8개 항목'), `${c.label} 시스템 프롬프트 규칙 포함`);
     chk(pr.payload && pr.payload.사주팔자.length === 4 && pr.payload.대운[0].세운.split(',').length === 10, `${c.label} 프롬프트 페이로드(명식4·대운10세운)`);
 
     // 출력 요약
@@ -108,6 +114,83 @@ for (const c of CASES) {
     });
     console.log('풀이: ' + text.slice(0, 220) + '…\n');
 }
+
+// [7] v6.5 맞춤법: 동적 조사(이/가·으로/로) 불일치 0건 — 300명식 표본
+let spellBad = [];
+for (let sy = 1940; sy <= 2010; sy += 5) {
+    for (const sm of [1, 4, 7, 10]) {
+        for (const sd of [5, 20]) {
+            const sr = window.calculateSaju(sy, sm, sd, '10', 'male', 'solar');
+            const shtml = window.buildExpertReading(sr, null)
+                + window.buildManseHTML(sr, { hourKnown: true })
+                + (window.buildCharacterProfile(sr).html || '')
+                + window.generateCharacterAnalysis(sr.dayGan, sr.ohaengCount, sr.pillars);
+            const stxt = String(shtml).replace(/<[^>]+>/g, '');
+            const sre = /([가-힣])\(([^)]{1,12})\)\s*(이|가|을|를|은|는|과|와|으로|로)(?=[\s.,;:!?)]|$)/g;
+            let sm2;
+            while ((sm2 = sre.exec(stxt))) {
+                const jong = (sm2[1].charCodeAt(0) - 0xAC00) % 28;
+                const needJong = ['이', '을', '은', '과', '으로'].includes(sm2[3]);
+                const okJosa = needJong ? jong > 0 : (jong === 0 || (sm2[3] === '로' && jong === 8));
+                if (!okJosa) spellBad.push(sm2[0]);
+            }
+            if (stxt.includes('모옵')) spellBad.push('모옵');
+        }
+    }
+}
+chk(spellBad.length === 0, `맞춤법 조사·오타 0건 (표본 300명식, 발견 ${spellBad.length}${spellBad.length ? ': ' + spellBad.slice(0, 3).join(' / ') : ''})`);
+
+// [8] v6.6 핵심 풀이 보강 — 기존 데이터 재조합 문장 존재 + 서술격 조사 오류 0건
+let richBad = [];
+for (const ry of [1945, 1966, 1980, 1995, 2003, 2010]) {
+    for (const rm of [3, 7, 11]) {
+        for (const rd of [8, 22]) {
+            const rr = window.calculateSaju(ry, rm, rd, '09', 'female', 'solar');
+            const rt = window.buildExpertReading(rr, null).replace(/<[^>]+>/g, '');
+            if (!rt.includes('오행 분포는')) richBad.push(`${ry}-${rm}-${rd} 오행분포`);
+            if (!rt.includes('대운 지지와 원국')) richBad.push(`${ry}-${rm}-${rd} 대운관계`);
+            if (!rt.includes('본기 십성은')) richBad.push(`${ry}-${rm}-${rd} 궁`);
+            if (/본기 십성은 [가-힣]{1,2}다\./.test(rt)) richBad.push(`${ry}-${rm}-${rd} 서술격`);
+        }
+    }
+}
+chk(richBad.length === 0, `보강 문장 36명식 존재·서술격 0건 (문제 ${richBad.length}${richBad.length ? ': ' + richBad.slice(0, 3).join(' / ') : ''})`);
+
+// [9] v6.7 대운 차별화 + 지난 대운·연도 제거
+let dwBad = [];
+const dwSigs = new Set();
+for (const [dy, dm, dd] of [[1974, 5, 10], [1984, 5, 10], [1994, 5, 10], [2004, 5, 10]]) {
+    const dr = window.calculateSaju(dy, dm, dd, '10', 'male', 'solar');
+    const sig = dr.daewoon.daewoons.map(d => d.desc).join('|');
+    if (dwSigs.has(sig)) dwBad.push(`${dy} 대운 설명 중복`);
+    dwSigs.add(sig);
+    dr.daewoon.daewoons.forEach(d => {
+        if (!/(용신|기신)/.test(d.desc)) dwBad.push(`${dy} ${d.index}대운 용신·기신 없음`);
+        if (!/원국의 관계는|합도 충도 없다/.test(d.desc)) dwBad.push(`${dy} ${d.index}대운 원국관계 없음`);
+    });
+    if (/<strong>초년<\/strong>|<strong>중년<\/strong>|지나온/.test(window.buildExpertReading(dr, null))) dwBad.push(`${dy} 과거 서술 잔존`);
+}
+chk(dwBad.length === 0, `대운 명식별 차별화·과거 제거 (문제 ${dwBad.length}${dwBad.length ? ': ' + dwBad.slice(0, 3).join(' / ') : ''})`);
+
+// [10] v6.8 오픈소스 데이터 계층 — 일주 60갑자·신살·공망
+let d68 = [];
+if (Object.keys(window.ILJU_PROFILE).length !== 60) d68.push('일주 60갑자 누락(' + Object.keys(window.ILJU_PROFILE).length + ')');
+['甲子', '乙丑', '戊寅', '庚辰', '癸亥'].forEach(k => {
+    const v = window.ILJU_PROFILE[k];
+    if (!v || !v.key || !v.core || !v.strength || !v.caution) d68.push(k + ' 일주 해설 누락');
+});
+const gmAnchor = window.gongmangOf(window.calculateSaju(2000, 1, 1, '0', 'male', 'solar'));
+if (gmAnchor.map(g => g.hangul).join('') !== '자축') d68.push('공망 기준값 오류(' + gmAnchor.map(g => g.hangul).join('') + ')');
+for (const [sy, sm, sd, sh] of [[1966, 11, 15, '10.5'], [1995, 5, 10, '14'], [1988, 6, 1, '23.5'], [1974, 5, 10, '10']]) {
+    const sr = window.calculateSaju(sy, sm, sd, sh, 'male', 'solar');
+    const ss = window.analyzeSinsal(sr);
+    if (!ss.all.length) d68.push(`${sy} 신살 0건`);
+    ss.all.forEach(s => { if (!s.hanja || !s.text || !s.where.length) d68.push(`${sy} ${s.name} 해설 누락`); });
+}
+if (!window.analyzeSinsal(window.calculateSaju(1966, 11, 15, '10.5', 'male', 'solar')).gil.some(g => g.name === '학당귀인')) d68.push('학당귀인 기준값 오류');
+const char68 = window.buildCharacterProfile(window.calculateSaju(1995, 5, 10, '14', 'female', 'solar')).html;
+if (!/⑤ 일주|⑥ 길신과 흉살|⑦ 무기와/.test(char68)) d68.push('성격 카드 5~7축 누락');
+chk(d68.length === 0, `v6.8 일주·신살·공망 데이터 (문제 ${d68.length}${d68.length ? ': ' + d68.slice(0, 3).join(' / ') : ''})`);
 
 console.log(`\nFINAL: PASS ${pass} / FAIL ${fail}`);
 process.exit(fail > 0 ? 1 : 0);

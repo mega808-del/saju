@@ -1,0 +1,1131 @@
+/* ═══════════════════════════════════════════════════
+   이성효의 명리학 - 안드로이드 모바일 UI 스크립트 v4.2
+   (직접 텍스트 타이핑 + 노란색 달력 버튼 듀얼 기능)
+   ═══════════════════════════════════════════════════ */
+
+const $ = (s, p = document) => p.querySelector(s);
+const $$ = (s, p = document) => [...p.querySelectorAll(s)];
+
+const YEAR_COUNT = 15;
+
+let selectedGender = 'male';
+let selectedCal = 'solar';
+let selectedHour = '';          // ★ v5.6: 시간 직접 입력(type=time)의 시(HH) 문자열, ''=시간 모름
+let selectedFullTime = '';      // ★ v5.6: HH:MM 전체 (기록용, 사주 계산에는 시만 사용)
+let selectedBirthPlace = '';    // ★ v5.6: 출생지 (기록/확장용 — 계산은 KST 표준시 고정)
+
+let isCompatibilityMode = false;
+let selectedGender2 = 'male';
+let selectedHour2 = '';
+let selectedFullTime2 = '';
+
+// ★ v5.2: 자시 기준 (야자시분일 기본 - 표준 만세력과 동일)
+let selectedJasi = 'yajasi';
+
+let _lastResult = null;
+
+/* ═══════════════════════════════════════════
+★ v5.5: 공용 계산 헬퍼 (제출·자동 만세력 양쪽에서 사용)
+*/
+
+function isValidDate(y, m, d) {
+    // 날짜 유효성 검사 (예: 2023-02-30 방지)
+    if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)) return false;
+    const dt = new Date(y, m - 1, d);
+    return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
+
+// v5.1: 공통 사주 계산 헬퍼 (유효성 검사 + 오류 처리 단일화)
+// v5.2: jasiRule(야자시분일/자정분일) 8번째 파라미터 전달
+function computeSaju(y, m, d, hour, gender, cal, leap, jasiRule) {
+    if (!isValidDate(y, m, d)) return { ok: false, reason: 'invalid-date' };
+    if (cal === 'lunar' && typeof KoreanLunarCalendar === 'undefined') return { ok: false, reason: 'no-lunar-lib' };
+    try {
+        // ★ v5.7: 서울 진태양시 보정(−30분) 도입 — 시(HH) + 분(MM)을 분수 시각(예: "11", "23.5")으로 엔진 전달.
+        // 야자시(진태양시 23:00 = 표준시 23:30 이후) 처리는 엔진이 jasiRule과 함께 판정.
+        return { ok: true, result: window.calculateSaju(y, m, d, String(hour), gender, cal, !!leap, jasiRule || 'yajasi') };
+    } catch (err) {
+        console.error('사주 계산 오류:', err);
+        return { ok: false, reason: 'calc-error' };
+    }
+}
+
+/* ═══════════════════════════════════════════
+★ v5.5: 자동 만세력 (생년월일시 입력 시 운세 보기 없이 즉시 표시)
+- 천을귀인·원광만세력과 동일 시각 규칙: KST(동경 135°) · 정밀 절기 입절 · 야자시분일
+- 입력이 완전하지 않으면 조용히 숨김 (토스트/에러 없음)
+*/
+
+let _mansePreviewTimer = null;
+
+/* ★ v5.6.1: 24시간 HH:MM 시간 입력 도우미 (오전/오후 없음)
+   - formatTimeField : 타이핑 중 숫자만 수집, 4자리 초과 억제, 중간에 자동 콜론 삽입 (13:00 / 06:25)
+   - finalizeTimeField: 입력 완료(blur/change) 시 시 0~23 · 분 0~59로 클램프 + 2자리 패딩 */
+function formatTimeField(el) {
+    const v = (el.value || '').replace(/[^0-9]/g, '').slice(0, 4);
+    if (!v) { el.value = ''; return; }
+    if (v.length <= 2) { el.value = v; return; }
+    el.value = v.slice(0, 2) + ':' + v.slice(2);
+}
+
+function finalizeTimeField(el) {
+    const v = (el.value || '').replace(/[^0-9]/g, '').slice(0, 4);
+    if (!v) { el.value = ''; return; }
+    const hh = Math.min(parseInt(v.slice(0, 2), 10) || 0, 23);
+    const mm = Math.min(parseInt(v.slice(2, 4) || '0', 10) || 0, 59);
+    el.value = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+}
+
+function parseBirthDate(val) {
+    const m = String(val || '').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (!m) return null;
+    return { y: +m[1], m: +m[2], d: +m[3] };
+}
+
+function updateMansePreview() {
+    const wrap = $('#mansePreview');
+    const table = $('#mansePreviewTable');
+    if (!wrap || !table) return;
+    clearTimeout(_mansePreviewTimer);
+    _mansePreviewTimer = setTimeout(() => {
+        const date = parseBirthDate($('#saju_val_3') ? $('#saju_val_3').value : '');
+        if (!date) { wrap.style.display = 'none'; return; }
+        const leap = !!(selectedCal === 'lunar' && $('#saju_val_2') && $('#saju_val_2').checked);
+        const c = computeSaju(date.y, date.m, date.d, selectedHour, selectedGender, selectedCal, leap, selectedJasi);
+        if (!c.ok) { wrap.style.display = 'none'; return; }
+        table.innerHTML = window.buildManseHTML(c.result, { hourKnown: String(selectedHour) !== '' });
+        wrap.style.display = 'block';
+    }, 200);
+}
+
+function hideMansePreview() {
+    if (_mansePreviewTimer) clearTimeout(_mansePreviewTimer);
+    const wrap = $('#mansePreview');
+    if (wrap) wrap.style.display = 'none';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    // Initialize Pinch Zoom Engine
+    const pinchEngine = new window.PinchZoomEngine('#pinchContainer', {
+        minScale: 0.8,
+        maxScale: 3.5
+    });
+
+    // Toolbar Buttons
+    $('#btnZoomIn').addEventListener('click', () => pinchEngine.zoomIn(0.25));
+    $('#btnZoomOut').addEventListener('click', () => pinchEngine.zoomOut(0.25));
+    // ★ v5.4: ↺ 리셋 = 줌 리셋 + 입력 폼 초기화 (+ 결과 화면이면 입력 폼으로 복귀)
+    $('#btnZoomReset').addEventListener('click', () => {
+        pinchEngine.resetZoom();
+        resetFormInputs();
+        const resSec = $('#resultSection');
+        if (resSec && resSec.style.display !== 'none') {
+            resSec.style.display = 'none';
+            $('#formSection').style.display = 'flex';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    });
+    $('#btnFontInc').addEventListener('click', () => pinchEngine.changeFontSize(0.1));
+    $('#btnFontDec').addEventListener('click', () => pinchEngine.changeFontSize(-0.1));
+
+    createParticles();
+    setupFormEvents();
+    setupDualDatePickers();
+    checkSavedData();
+});
+
+function createParticles() {
+    const container = $('#bgParticles');
+    if (!container) return;
+    for (let i = 0; i < 25; i++) {
+        const p = document.createElement('div');
+        p.className = 'bg-particle';
+        p.style.left = Math.random() * 100 + '%';
+        p.style.top = Math.random() * 100 + '%';
+        p.style.width = (Math.random() * 2 + 1) + 'px';
+        p.style.height = p.style.width;
+        p.style.opacity = Math.random() * 0.3 + 0.1;
+        container.appendChild(p);
+    }
+}
+
+/* ═══════════════════════════════════════════
+   생년월일 직접입력 & 노란색 달력 버튼 듀얼 연동
+   ═══════════════════════════════════════════ */
+
+function setupDualDatePickers() {
+    setupSingleDualPicker('#saju_val_3', '#btnOpenCalPicker', '#saju_val_4');
+    setupSingleDualPicker('#saju_val_6', '#btnOpenCalPicker2', '#saju_val_7');
+}
+
+function setupSingleDualPicker(textInputSel, btnCalSel, hiddenPickerSel) {
+    const textInput = $(textInputSel);
+    const btnCal = $(btnCalSel);
+    const hiddenPicker = $(hiddenPickerSel);
+
+    if (!textInput || !hiddenPicker) return;
+
+    // 1. Direct Typing Auto Formatting (e.g. 19950515 -> 1995-05-15)
+    textInput.addEventListener('input', (e) => {
+        let val = e.target.value.replace(/[^0-9]/g, '');
+        if (val.length >= 8) {
+            val = val.substring(0, 8);
+            const formatted = `${val.substring(0, 4)}-${val.substring(4, 6)}-${val.substring(6, 8)}`;
+            textInput.value = formatted;
+            hiddenPicker.value = formatted;
+        }
+    });
+
+    // 2. Yellow Calendar Button Click Handler
+    if (btnCal) {
+        btnCal.addEventListener('click', () => {
+            try {
+                if (hiddenPicker.showPicker) {
+                    hiddenPicker.showPicker();
+                } else {
+                    hiddenPicker.focus();
+                    hiddenPicker.click();
+                }
+            } catch (err) {
+                hiddenPicker.focus();
+                hiddenPicker.click();
+            }
+        });
+    }
+
+    // 3. Hidden Date Picker Selection Sync
+    hiddenPicker.addEventListener('change', () => {
+        if (hiddenPicker.value) {
+            textInput.value = hiddenPicker.value;
+        }
+    });
+}
+
+function setupFormEvents() {
+    const form = $('#fortuneForm');
+
+
+    // v5.5: 날짜·윤달 입력 → 자동 만세력 즉시 갱신
+    ['#saju_val_3', '#saju_val_4'].forEach(sel => {
+        const el = $(sel);
+        if (el) el.addEventListener('input', updateMansePreview);
+        if (el) el.addEventListener('change', updateMansePreview);
+    });
+    const leapCb = $('#saju_val_2');
+    if (leapCb) leapCb.addEventListener('change', updateMansePreview);
+
+    // Calendar Toggle (v5.1: 음력 선택 시 윤달 입력란 표시)
+    $('#calendarToggle').addEventListener('click', (e) => {
+        const btn = e.target.closest('.cal-btn');
+        if (!btn) return;
+        $$('#calendarToggle .cal-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedCal = btn.dataset.cal;
+        const calHint = $('#calHint');
+        if (calHint) {
+            calHint.textContent = selectedCal === 'solar' ? '※ 직접 타이핑(예: 19950515) 또는 달력 이미지 클릭 선택' : '※ 음력 생년월일 입력 (동일 사주로 양력 자동 변환)';
+        }
+        const leapGroup = $('#intercalationGroup');
+        if (leapGroup) leapGroup.style.display = selectedCal === 'lunar' ? 'block' : 'none';
+        const leapGroup2 = $('#intercalationGroup2');
+        if (leapGroup2) leapGroup2.style.display = selectedCal === 'lunar' ? 'block' : 'none';
+        updateMansePreview();
+    });
+
+    // Gender Toggle
+    $('#genderToggle').addEventListener('click', (e) => {
+        const btn = e.target.closest('.gender-btn');
+        if (!btn) return;
+        $$('#genderToggle .gender-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedGender = btn.dataset.gender;
+        updateMansePreview(); // 대운수 기산에 성별 반영
+    });
+
+    // ★ v5.6: 시간 직접 입력 + 시간 모름 체크박스 (구 12지지 버튼 그리드 대체)
+    const timeInput1 = $('#saju_val_hour');
+    const unknownCb1 = $('#saju_val_unknown');
+    const syncTimeState1 = () => {
+        const digits = (timeInput1.value || '').replace(/[^0-9]/g, '');
+        if (digits === '') {
+            selectedFullTime = '';
+            selectedHour = ''; // 빈 값 → 시간 모름
+        } else {
+            selectedFullTime = timeInput1.value || '';
+            const d1 = (timeInput1.value || '').match(/^(\d{1,2}):(\d{2})$/);
+            // ★ v5.7: 시+분을 분수 시각 문자열로 저장 (예: 11:00→"11", 11:30→"11.5", 23:45→"23.75")
+            selectedHour = String((parseInt(d1[1], 10) || 0) + (parseInt(d1[2], 10) || 0) / 60);
+            if (unknownCb1 && unknownCb1.checked) unknownCb1.checked = false;
+        }
+        updateMansePreview();
+    };
+    if (timeInput1) {
+        timeInput1.addEventListener('input', () => { formatTimeField(timeInput1); syncTimeState1(); });
+        timeInput1.addEventListener('change', () => { finalizeTimeField(timeInput1); syncTimeState1(); });
+        timeInput1.addEventListener('blur', () => { finalizeTimeField(timeInput1); syncTimeState1(); });
+    }
+    if (unknownCb1) {
+        unknownCb1.addEventListener('change', () => {
+            if (unknownCb1.checked) {
+                selectedHour = '';
+                selectedFullTime = '';
+                if (timeInput1) { timeInput1.value = ''; timeInput1.disabled = true; }
+            } else if (timeInput1) {
+                timeInput1.disabled = false;
+            }
+            updateMansePreview();
+        });
+    }
+
+    // ★ v5.6: 출생지(지역) 선택 — 사주 계산 시각 표준은 KST(동경 135°) 고정, 이 값은 기록/확장용
+    const placeSel = $('#saju_birth_place');
+    if (placeSel) {
+        placeSel.addEventListener('change', () => { selectedBirthPlace = placeSel.value; });
+    }
+
+    // ★ v5.2: 자시 기준 토글 (야자시분일 / 자정분일)
+    if ($('#jasiToggle')) {
+        $('#jasiToggle').addEventListener('click', (e) => {
+            const btn = e.target.closest('.cal-btn');
+            if (!btn) return;
+            $$('#jasiToggle .cal-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            selectedJasi = btn.dataset.jasi;
+            updateMansePreview(); // 야자시분일/자정분일 규칙 즉시 반영
+        });
+    }
+
+    // Compatibility Mode Toggle
+    $('#compatModeToggle').addEventListener('click', (e) => {
+        const btn = e.target.closest('.toggle-btn');
+        if (!btn) return;
+        isCompatibilityMode = btn.dataset.mode === 'couple';
+        $$('#compatModeToggle .toggle-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        const compatFields = $('#compatFields');
+        if (compatFields) {
+            compatFields.style.display = isCompatibilityMode ? 'block' : 'none';
+        }
+        const submitText = $('#btnSubmit .btn-submit-text');
+        if (submitText) {
+            submitText.textContent = isCompatibilityMode ? '💑 궁합 보기' : '🔮 운세 보기';
+        }
+    });
+
+    // Person 2 Events
+    $('#genderToggle2').addEventListener('click', (e) => {
+        const btn = e.target.closest('.gender-btn');
+        if (!btn) return;
+        $$('#genderToggle2 .gender-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedGender2 = btn.dataset.gender;
+    });
+
+    // ★ v5.6: 상대방 시간 직접 입력 + 시간 모름 체크박스
+    const timeInput2 = $('#saju_val_hour2');
+    const unknownCb2 = $('#saju_val_unknown2');
+    const syncTimeState2 = () => {
+        const digits = (timeInput2.value || '').replace(/[^0-9]/g, '');
+        if (digits === '') {
+            selectedFullTime2 = '';
+            selectedHour2 = '';
+        } else {
+            selectedFullTime2 = timeInput2.value || '';
+            const d2 = (timeInput2.value || '').match(/^(\d{1,2}):(\d{2})$/);
+            selectedHour2 = String((parseInt(d2[1], 10) || 0) + (parseInt(d2[2], 10) || 0) / 60);
+            if (unknownCb2 && unknownCb2.checked) unknownCb2.checked = false;
+        }
+    };
+    if (timeInput2) {
+        timeInput2.addEventListener('input', () => { formatTimeField(timeInput2); syncTimeState2(); });
+        timeInput2.addEventListener('change', () => { finalizeTimeField(timeInput2); syncTimeState2(); });
+        timeInput2.addEventListener('blur', () => { finalizeTimeField(timeInput2); syncTimeState2(); });
+    }
+    if (unknownCb2) {
+        unknownCb2.addEventListener('change', () => {
+            if (unknownCb2.checked) {
+                selectedHour2 = '';
+                selectedFullTime2 = '';
+                if (timeInput2) { timeInput2.value = ''; timeInput2.disabled = true; }
+            } else if (timeInput2) {
+                timeInput2.disabled = false;
+            }
+        });
+    }
+
+    // 날짜 유효성 검사·사주 계산 헬퍼는 v5.5부터 전역(isValidDate/computeSaju)으로 이동 — 아래 참조
+
+    function sajuErrorMessage(reason, who) {
+        const prefix = who ? who + ' ' : '';
+        if (reason === 'invalid-date') return prefix + '생년월일이 존재하지 않는 날짜입니다. 확인해주세요.';
+        if (reason === 'no-lunar-lib') return '음력 변환 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해주세요.';
+        return prefix + '사주 계산 중 오류가 발생했습니다. 입력값을 확인해주세요.';
+    }
+
+    // Form Submit (v5.1: 사전 검증 후 계산 - 부분 상태 방지 + 윤달 연동)
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        // ★ v5.5.2: 이름 선택사항 — 미입력 시 '손님'으로 표시되고 레이블/계산은 생년월일(시) 기준으로 진행
+        const rawName = $('#saju_val_1').value.trim();
+        const name = rawName || '손님';
+        const birthVal = $('#saju_val_3').value.trim();
+
+        if (!birthVal || birthVal.length < 10) { showToast('생년월일을 YYYY-MM-DD (예: 19950515) 형식으로 입력 혹은 달력에서 선택해주세요.', '⚠️'); return; }
+
+        const [y, m, d] = birthVal.split('-').map(Number);
+        const isIntercalation = !!(selectedCal === 'lunar' && $('#saju_val_2') && $('#saju_val_2').checked);
+
+        // 1. 궁합 모드: 상대방 입력 사전 검증 (검증 통과 전에는 아무 상태도 변경하지 않음)
+        let name2 = '', y2 = 0, m2 = 0, d2 = 0, isIntercalation2 = isIntercalation, c2 = null;
+        if (isCompatibilityMode) {
+            name2 = $('#saju_val_5').value.trim() || '상대';
+            const birth2 = $('#saju_val_6').value.trim();
+            if (!birth2 || birth2.length < 10) {
+                showToast('궁합 모드입니다. 상대방 생년월일도 입력해주세요. (이름은 선택)', '⚠️');
+                return;
+            }
+            [y2, m2, d2] = birth2.split('-').map(Number);
+            isIntercalation2 = !!(selectedCal === 'lunar' && $('#saju_val_8') && $('#saju_val_8').checked);
+            c2 = computeSaju(y2, m2, d2, selectedHour2, selectedGender2, selectedCal, isIntercalation2, selectedJasi);
+            if (!c2.ok) {
+                showToast(sajuErrorMessage(c2.reason, '상대방'), '⚠️');
+                return;
+            }
+        }
+
+        // 2. 본인 사주 계산
+        const c1 = computeSaju(y, m, d, selectedHour, selectedGender, selectedCal, isIntercalation, selectedJasi);
+        if (!c1.ok) {
+            showToast(sajuErrorMessage(c1.reason, ''), '⚠️');
+            return;
+        }
+        const result = c1.result;
+        _lastResult = { name, year: y, month: m, day: d, gender: selectedGender, cal: selectedCal, hour: selectedHour, fullTime: selectedFullTime, birthPlace: selectedBirthPlace, isIntercalation, jasi: selectedJasi, result };
+
+        displayResults(name, y, m, d, result);
+
+        // 3. 궁합 결과 표시
+        if (isCompatibilityMode && c2) {
+            const result2 = c2.result;
+            const compat = window.calculateCompatibility(result, result2);
+            _lastResult.compat = { name2, year: y2, month: m2, day: d2, gender: selectedGender2, hour: selectedHour2, fullTime: selectedFullTime2, isIntercalation: isIntercalation2, result: result2, compat };
+            renderCompatibility(name, result, name2, result2, compat);
+            const label1 = name !== '손님' ? name + '님과 ' : '';
+            const label2 = name2 !== '상대' ? name2 + '님의' : '두 분의';
+            showToast(`${label1}${label2} 궁합을 분석했습니다!`, '💑');
+        } else {
+            $('#compatResultContainer').style.display = 'none';
+        }
+
+        $('#formSection').style.display = 'none';
+        const resSec = $('#resultSection');
+        resSec.style.display = 'flex';
+        resSec.classList.add('visible');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        showToast(name !== '손님' ? `${name}님의 사주를 분석했습니다!` : '사주를 분석했습니다!', '🔮');
+    });
+
+    // Back, Save, Print
+    $('#btnBack').addEventListener('click', () => {
+        $('#resultSection').style.display = 'none';
+        $('#formSection').style.display = 'flex';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    $('#btnSaveResult').addEventListener('click', () => {
+        if (!_lastResult) return;
+        localStorage.setItem('lee_saju_data', JSON.stringify(_lastResult));
+        showToast('결과가 저장되었습니다!', '💾');
+    });
+
+    $('#btnPrintResult').addEventListener('click', () => window.print());
+    $('#btnLoadSaved').addEventListener('click', loadSavedData);
+}
+
+/* ═══════════════════════════════════════════
+   입력 폼 초기화 (v5.4: ↺ 리셋 버튼)
+   - 이름/생년월일/시간/성별/달력/윤달/궁합/자시 기준 전부 기본값으로 복원
+   - localStorage 저장 데이터는 지우지 않음
+   ═══════════════════════════════════════════ */
+function resetFormInputs() {
+    // 상태 변수 기본값
+    selectedGender = 'male';
+    selectedCal = 'solar';
+    selectedHour = '';
+    selectedJasi = 'yajasi';
+    isCompatibilityMode = false;
+    selectedGender2 = 'male';
+    selectedHour2 = '';
+    _lastResult = null;
+
+    // 입력 필드 초기화
+    $('#saju_val_1').value = '';
+    $('#saju_val_3').value = '';
+    $('#saju_val_4').value = '';
+    $('#saju_val_5').value = '';
+    $('#saju_val_6').value = '';
+    $('#saju_val_7').value = '';
+
+    // 토글 활성 상태 기본값
+    setActiveToggle('#genderToggle .gender-btn', 'male', 'gender');
+    setActiveToggle('#genderToggle2 .gender-btn', 'male', 'gender');
+    setActiveToggle('#calendarToggle .cal-btn', 'solar', 'cal');
+    if ($('#jasiToggle')) setActiveToggle('#jasiToggle .cal-btn', 'yajasi', 'jasi');
+    // ★ v5.6: 시간 직접 입력·출생지 초기화
+    selectedFullTime = '';
+    selectedFullTime2 = '';
+    selectedBirthPlace = '';
+    ['#saju_val_hour', '#saju_val_hour2', '#saju_birth_place'].forEach(sel => {
+        const el = $(sel);
+        if (el) { el.value = ''; el.disabled = false; }
+    });
+    ['#saju_val_unknown', '#saju_val_unknown2'].forEach(sel => {
+        const el = $(sel);
+        if (el) el.checked = false;
+    });
+    setActiveToggle('#compatModeToggle .toggle-btn', 'single', 'mode');
+
+    // 달력 힌트·윤달·궁합 UI 복원
+    const calHint = $('#calHint');
+    if (calHint) calHint.textContent = '※ 직접 타이핑(예: 19950515) 또는 달력 이미지 클릭 선택';
+    ['#intercalationGroup', '#intercalationGroup2'].forEach(sel => {
+        const g = $(sel);
+        if (g) g.style.display = 'none';
+    });
+    const it1 = $('#saju_val_2'); if (it1) it1.checked = false;
+    const it2 = $('#saju_val_8'); if (it2) it2.checked = false;
+    const compatFields = $('#compatFields');
+    if (compatFields) compatFields.style.display = 'none';
+    const submitText = $('#btnSubmit .btn-submit-text');
+    if (submitText) submitText.textContent = '🔮 운세 보기';
+
+    hideMansePreview();
+
+    showToast('입력 내용을 초기화했습니다.', '↺');
+}
+
+/* ═══════════════════════════════════════════
+   결과 표시 (순서 엄격 정렬 & 오류 방지 완료)
+   ═══════════════════════════════════════════ */
+
+function displayResults(name, year, month, day, result) {
+    const { yearPillar, monthPillar, dayPillar, hourPillar, pillars, ohaengCount, sipseongs, dayGan, daewoon, solarDate, lunarDate } = result;
+
+    // Profile Card
+    $('#profileName').textContent = name;
+    $('#profileGender').textContent = selectedGender === 'male' ? '♂ 남자' : '♀ 여자';
+    
+    let birthStr = `양력 ${solarDate.year}년 ${solarDate.month}월 ${solarDate.day}일`;
+    if (lunarDate) {
+        const leapMark = lunarDate.intercalation ? '(윤)' : '';
+        birthStr += ` (음력 ${lunarDate.year}년 ${lunarDate.month}월${leapMark} ${lunarDate.day}일)`;
+    }
+    $('#profileBirth').textContent = birthStr;
+    $('#profileInitials').textContent = name.charAt(0);
+
+    // 1. 사주팔자 카드 — v5.6 만세력 표와 중복되어 제거 (만세력 표가 년~시 주 + 지장간 + 신살을 모두 표시)
+    const pillarNames = ['년주', '월주', '일주', '시주'];
+    const pillarsData = [yearPillar, monthPillar, dayPillar, hourPillar];
+
+    // 2. 용신 및 격국 분석 (v5.0: 개인별 동적 해설 포함)
+    const yd = result.yongshinData;
+    $('#yongshinSection').innerHTML = `
+        <div style="font-size: 1.05rem; font-weight: 800; color: var(--gold-bright); margin-bottom: 6px;">
+            ${yd.strengthText} (${yd.score}점)
+        </div>
+        <div style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.6; margin-bottom: 12px;">
+            일간 <strong>${dayGan.hangul}(${dayGan.name})</strong>의 기운 상태를 종합한 처방 오행입니다.
+        </div>
+        <div class="sipseong-detail-grid">
+            ${result.gyeokguk ? `<div class="sipseong-detail-item">
+                <span class="sipseong-detail-label">🎯 격국</span>
+                <span class="sipseong-detail-text">${result.gyeokguk}</span>
+            </div>` : ''}
+            <div class="sipseong-detail-item">
+                <span class="sipseong-detail-label">🔑 용신</span>
+                <span class="sipseong-detail-text">${yd.yongshin}</span>
+            </div>
+            <div class="sipseong-detail-item">
+                <span class="sipseong-detail-label">✨ 희신</span>
+                <span class="sipseong-detail-text">${yd.heeshin}</span>
+            </div>
+        </div>
+        ${result.gyeokgukDesc ? `<div style="margin-top:8px; font-size:0.82rem; color:var(--text-secondary); line-height:1.6;">🎯 ${result.gyeokguk} — ${result.gyeokgukDesc}</div>` : ''}
+        ${yd.desc ? `<div style="margin-top:12px; padding:12px 14px; border-left:3px solid var(--gold-bright); background:rgba(241,196,15,0.06); border-radius:8px; font-size:0.85rem; line-height:1.7; color:var(--text-primary);">${yd.desc}</div>` : ''}
+        ${result.isYajasi ? `<div style="margin-top:8px; font-size:0.78rem; color:#ec4899;">🌙 야자시(서울 진태양시 23시 이후 출생, 표준시 기준 23:30~23:59) 판정 — 다음날 일주를 기준으로 계산했습니다.</div>` : ''}
+    `;
+
+    // 3. 대운 (Daewoon)
+    renderDaewoon(daewoon);
+
+    // 4. 오행 분석 (Ohaeng)
+    renderOhaeng(ohaengCount, dayGan);
+
+    // 5. 십성 분석 (Sipseong)
+    renderSipseong(result);
+
+    // 6. 성격 및 특성 (Character)
+    const characterText = window.buildCharacterProfile
+        ? window.buildCharacterProfile(result).html
+        : window.generateCharacterAnalysis(dayGan, ohaengCount, pillarsData);
+    $('#characterCard').innerHTML = `<div class="character-text">${characterText}</div>`;
+
+    // 7. 12운성 & 12신살 & 형충파해 심화
+    renderExtraAnalysis(result);
+
+    // 8. 연도별 세운 (입춘 기준 명리학 올해부터 15년) - v5.3
+    const now = new Date();
+    const currentYear = (typeof window.getMyeongriYear === 'function')
+        ? window.getMyeongriYear(now)          // 입춘 전이면 전년으로 판정 (예: 2027-01-15 → 2026)
+        : now.getFullYear();
+    const fortunes = window.generateAllFortunes(pillarsData, dayPillar.ganIdx, dayPillar.jiIdx, solarDate.year, currentYear, YEAR_COUNT);
+    renderBaseDateTime(now, currentYear, fortunes.length ? fortunes[0].ganjiKor : '');
+    renderYearNav(fortunes);
+    renderYearlyFortune(fortunes);
+
+    // ★ v5.5: 명리학자 핵심 풀이 + 만세력 표 (표준 시각 규칙 기반)
+    const expertEl = $('#expertReadingSection');
+    if (expertEl && window.buildExpertReading) {
+        expertEl.innerHTML = window.buildExpertReading(result, fortunes[0]);
+    }
+    const manseEl = $('#manseResultSection');
+    if (manseEl && window.buildManseHTML) {
+        manseEl.innerHTML = window.buildManseHTML(result, { hourKnown: String(selectedHour) !== '' });
+    }
+}
+
+/* ─── 운세 조회 기준일시 표시 (v5.3) ─── */
+function renderBaseDateTime(now, myeongriYear, myeongriGanjiKor) {
+    const el = $('#baseDateTime');
+    if (!el) return;
+    const pad = n => String(n).padStart(2, '0');
+    const dateStr = `${now.getFullYear()}년 ${pad(now.getMonth() + 1)}월 ${pad(now.getDate())}일 ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    const ganji = myeongriGanjiKor ? ` (${myeongriGanjiKor})` : '';
+    el.innerHTML = `<span class="base-dt-icon">🕐</span> 운세 조회 기준일시: <strong>${dateStr}</strong>`
+        + `<span class="base-dt-divider">·</span><span class="base-dt-year">명리학 기준 올해 ${myeongriYear}년${ganji}</span>`;
+}
+
+/* ─── 대운 렌더링 (★ v6.0: 대운수 산출 근거 + 대운별 10년 세운 1:1 배열) ─── */
+function renderDaewoon(daewoon) {
+    const section = $('#daewoonSection');
+    const first = daewoon.daewoons[0];
+    const last = daewoon.daewoons[daewoon.daewoons.length - 1];
+    const dirKor = daewoon.direction.replace(/\(|\)/g, '');
+    const calcDetail = daewoon.diffMinutes
+        ? `${Math.floor(daewoon.diffMinutes / 1440)}일 ${Math.floor((daewoon.diffMinutes % 1440) / 60)}시간 ${daewoon.diffMinutes % 60}분 · ${Math.round(daewoon.diffDays * 100) / 100}일 ÷ 3 = ${daewoon.quotient}년 + ${Math.round(daewoon.remainderDays * 100) / 100}일 → ${daewoon.startAge}세`
+        : '절입 시각 산출 불가 → 최소 대운수 1세 적용';
+    let html = `
+        <div class="daewoon-header">
+            <div class="daewoon-info">
+                <span class="daewoon-badge">대운수 ${daewoon.startAge}세</span>
+                <span class="daewoon-direction">${daewoon.direction}</span>
+                <span class="daewoon-start">${first.startYear}년 ~ ${last.endYear}년</span>
+            </div>
+            <div class="daewoon-calc">${dirKor} · ${calcDetail}</div>
+        </div>
+        <div class="daewoon-timeline">
+    `;
+
+    daewoon.daewoons.forEach(dw => {
+        const active = dw.isCurrent ? ' active' : '';
+        html += `
+            <div class="daewoon-item${active}">
+                <div class="daewoon-age">
+                    <div class="daewoon-age-dot"></div>
+                    <span class="daewoon-age-num">${dw.startAge}~${dw.endAge}세</span>
+                </div>
+                <div class="daewoon-content">
+                    <div class="daewoon-content-header">
+                        <span class="daewoon-ganji">${dw.ganjiKor} (${dw.ganji})</span>
+                        <span class="daewoon-range">${dw.startYear}년 ~ ${dw.endYear}년</span>
+                    </div>
+                    <div class="daewoon-title">${dw.index}대운 · ${dw.title} · ${dw.sipseong}</div>
+                    <div class="daewoon-desc">${dw.desc}</div>
+                    <div class="daewoon-years">
+                        ${(dw.years || []).map(y => `<span class="daewoon-year${y.isCurrent ? ' now' : ''}"><em>${y.year}</em><b>${y.ganjiKor}</b><i>${y.sipseong}</i></span>`).join('')}
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+    html += '</div>';
+    section.innerHTML = html;
+}
+
+/* ─── 오행 렌더링 ─── */
+function renderOhaeng(ohaengCount, dayGan) {
+    const OHAENG_CYCLE = ['wood', 'fire', 'earth', 'metal', 'water'];
+    let html = '<div class="ohaeng-bars">';
+    OHAENG_CYCLE.forEach(oh => {
+        const count = ohaengCount[oh] || 0;
+        const percentage = (count / 8) * 100;
+        html += `
+            <div class="ohaeng-row">
+                <span class="ohaeng-label ${oh}">${window.OHAENG_KOR[oh]}</span>
+                <div class="ohaeng-bar-track">
+                    <div class="ohaeng-bar ${oh}" style="width: ${percentage}%"></div>
+                </div>
+                <span class="ohaeng-count">${count}</span>
+            </div>
+        `;
+    });
+    html += '</div>';
+
+    // v5.1: 오행 보충 조언 (입력값 기반 동적 문장)
+    if (window.getOhaengAdvice) {
+        const advice = window.getOhaengAdvice(ohaengCount, dayGan);
+        html += `<div class="ohaeng-advice">💡 ${advice}</div>`;
+    }
+
+    $('#ohaengSection').innerHTML = html;
+
+    setTimeout(() => {
+        $$('.ohaeng-bar').forEach(bar => {
+            const w = bar.style.width;
+            bar.style.width = '0%';
+            setTimeout(() => { bar.style.width = w; }, 100);
+        });
+    }, 200);
+}
+
+/* ─── 십성 렌더링 ─── */
+function renderSipseong(result) {
+    const pillarsData = result.pillars;
+    const sipseongs = result.sipseongs;
+    const sipseongNames = ['년간', '월간', '일간(본인)', '시간'];
+    let html = '<div class="sipseong-grid">';
+    pillarsData.forEach((p, i) => {
+        const sipseong = sipseongs[i];
+        const ohaengClass = p.gan.ohaeng;
+        html += `
+            <div class="sipseong-item">
+                <div class="sipseong-icon ${ohaengClass}">${p.gan.hangul}</div>
+                <div class="sipseong-info">
+                    <div class="sipseong-name">${sipseongNames[i]}: ${sipseong}</div>
+                    <div class="sipseong-detail">${p.gan.hangul}(${p.gan.name}) · ${window.OHAENG_KOR[p.gan.ohaeng]}</div>
+                </div>
+            </div>
+        `;
+    });
+    html += '</div>';
+
+    // ★ v6.2: 원국(천간4+지지 본기4)에 실제로 있는 주(主) 십성만 해설한다.
+    //    기존 sipseongs[2]는 '일간 vs 일간'이라 어떤 명식이든 항상 '비견'이었다(버그).
+    const primary = window.pickPrimarySipseong ? window.pickPrimarySipseong(result) : null;
+    const reading = (primary && window.buildSipseongReading) ? window.buildSipseongReading(result, primary) : null;
+    if (reading) {
+        html += `
+            <div class="sipseong-detail-box">
+                <div class="sipseong-detail-title">💡 ${reading.sipseong} ${reading.count}자 — ${reading.where.join('·')}</div>
+                <div class="sipseong-detail-grid">
+                    ${reading.items.map(it => `<div class="sipseong-detail-item"><span class="sipseong-detail-label">${it.label}</span><span class="sipseong-detail-text">${it.text}</span></div>`).join('')}
+                </div>
+            </div>`;
+    }
+    $('#sipseongSection').innerHTML = html;
+}
+
+/* ─── 12운성 / 12신살 렌더링 (v5.0: 개인별 의미 해설 동적 조합) ─── */
+function renderExtraAnalysis(result) {
+    const pillarNames = ['년주', '월주', '일주', '시주'];
+    let html = '<div class="sipseong-detail-grid">';
+
+    result.wunseongs.forEach((w, i) => {
+        html += `
+            <div class="sipseong-detail-item">
+                <span class="sipseong-detail-label">${pillarNames[i]}</span>
+                <span class="sipseong-detail-text">12운성: <strong>${w}</strong> / 12신살: <strong>${result.sinsals[i]}</strong></span>
+            </div>
+        `;
+    });
+    html += '</div>';
+
+    // 12운성 의미 해설
+    if (result.wunseongDetails) {
+        html += '<div class="sipseong-detail-box" style="margin-top:14px;">';
+        html += '<div class="sipseong-detail-title">🌱 12운성 해설</div>';
+        html += '<div class="sipseong-detail-grid">';
+        result.wunseongDetails.forEach((w, i) => {
+            html += `
+                <div class="sipseong-detail-item">
+                    <span class="sipseong-detail-label">${pillarNames[i]} · ${w.name}</span>
+                    <span class="sipseong-detail-text">${w.meaning}</span>
+                </div>
+            `;
+        });
+        html += '</div></div>';
+    }
+
+    // 12신살 의미 해설
+    if (result.sinsalDetails) {
+        html += '<div class="sipseong-detail-box" style="margin-top:14px;">';
+        html += '<div class="sipseong-detail-title">⚡ 12신살 해설</div>';
+        html += '<div class="sipseong-detail-grid">';
+        result.sinsalDetails.forEach((s, i) => {
+            html += `
+                <div class="sipseong-detail-item">
+                    <span class="sipseong-detail-label">${pillarNames[i]} · ${s.name}</span>
+                    <span class="sipseong-detail-text">${s.meaning}</span>
+                </div>
+            `;
+        });
+        html += '</div></div>';
+    }
+
+    // ★ v5.2: 12신살 전체표 (년지 기준 12지지)
+    if (result.allSinsal) {
+        html += '<div class="sipseong-detail-box" style="margin-top:14px;">';
+        html += '<div class="sipseong-detail-title">🗺️ 12신살 전체표 (년지 기준)</div>';
+        html += '<div class="sinsal-full-grid">';
+        result.allSinsal.forEach(s => {
+            html += `
+                <div class="sinsal-full-item">
+                    <div class="sinsal-full-ji">${s.jiHangul}(${s.ji})</div>
+                    <div class="sinsal-full-name">${s.sal}</div>
+                    <div class="sinsal-full-mean">${s.meaning}</div>
+                </div>
+            `;
+        });
+        html += '</div></div>';
+    }
+
+    // ★ v5.2: 형·충·파·해·합 상세
+    if (result.hyeongchungDetails && result.hyeongchungDetails.length > 0) {
+        html += '<div class="sipseong-detail-box" style="margin-top:14px;">';
+        html += '<div class="sipseong-detail-title">⚔️ 형·충·파·해·합</div>';
+        result.hyeongchungDetails.forEach(d => {
+            html += `<div class="sipseong-detail-item" style="margin-top:8px;"><span class="sipseong-detail-label">${d.a} ↔ ${d.b}</span><span class="sipseong-detail-text">${d.text}</span></div>`;
+        });
+        html += '</div>';
+    } else {
+        html += '<div class="sipseong-detail-box" style="margin-top:14px;">';
+        html += '<div class="sipseong-detail-title">⚔️ 형·충·파·해·합</div>';
+        html += '<div class="sipseong-detail-text">명식 내부에 특별한 합·충·형·파·해 관계가 없습니다. 비교적 안정적인 구조입니다.</div></div>';
+    }
+
+    // ★ v5.2: 육친관계
+    if (result.yukchinDetails) {
+        html += '<div class="sipseong-detail-box" style="margin-top:14px;">';
+        html += '<div class="sipseong-detail-title">👨‍👩‍👧‍👦 육친관계</div>';
+        html += '<div class="sipseong-detail-grid">';
+        result.yukchinDetails.forEach((y, i) => {
+            html += `
+                <div class="sipseong-detail-item">
+                    <span class="sipseong-detail-label">${pillarNames[i]} · ${y.sipseong}</span>
+                    <span class="sipseong-detail-text"><strong>${y.yukchin}</strong> — ${y.desc}</span>
+                </div>
+            `;
+        });
+        html += '</div></div>';
+    }
+    $('#extraAnalysisSection').innerHTML = html;
+}
+
+/* ─── 궁합 표시 ─── */
+function renderCompatibility(name1, result1, name2, result2, compat) {
+    const container = $('#compatResultContainer');
+    const section = $('#compatResultSection');
+    container.style.display = 'block';
+
+    let jiDetailsHtml = '';
+    if (compat.jiDetails.length > 0) {
+        jiDetailsHtml = compat.jiDetails.map(d => `<div class="compatibility-item"><div class="compatibility-item-text">🔗 ${d}</div></div>`).join('');
+    } else {
+        jiDetailsHtml = '<div class="compatibility-item"><div class="compatibility-item-text">특별한 지지 관계가 없습니다. 무난한 조합입니다.</div></div>';
+    }
+
+    section.innerHTML = `
+        <div class="compatibility-header">
+            <div class="compatibility-score">${compat.totalScore}</div>
+            <div class="compatibility-score-label">${compat.grade} · 100점 만점</div>
+            <div class="compatibility-score-desc">${compat.desc}</div>
+        </div>
+
+        <div class="compatibility-compare">
+            <div class="compared-person">
+                <div class="compared-name" style="color: #5dade2;">${escHtml(name1)}</div>
+                <div class="compared-title">일간: ${result1.dayGan.hangul}(${result1.dayGan.name}) · ${window.OHAENG_KOR[result1.dayGan.ohaeng]}</div>
+            </div>
+            <div class="compared-vs">♥</div>
+            <div class="compared-person">
+                <div class="compared-name" style="color: #ec4899;">${escHtml(name2)}</div>
+                <div class="compared-title">일간: ${result2.dayGan.hangul}(${result2.dayGan.name}) · ${window.OHAENG_KOR[result2.dayGan.ohaeng]}</div>
+            </div>
+        </div>
+
+        <div class="compatibility-bars">
+            <div class="compatibility-bar-row">
+                <span class="compatibility-bar-label">오행 조화</span>
+                <div class="compatibility-bar-track">
+                    <div class="compatibility-bar-fill" style="width: ${compat.ohaengScore}%"></div>
+                </div>
+                <span class="compatibility-bar-score">${compat.ohaengScore}</span>
+            </div>
+            <div class="compatibility-bar-row">
+                <span class="compatibility-bar-label">지지 관계</span>
+                <div class="compatibility-bar-track">
+                    <div class="compatibility-bar-fill" style="width: ${compat.jiRelationScore}%"></div>
+                </div>
+                <span class="compatibility-bar-score">${compat.jiRelationScore}</span>
+            </div>
+            <div class="compatibility-bar-row">
+                <span class="compatibility-bar-label">오행 상생</span>
+                <div class="compatibility-bar-track">
+                    <div class="compatibility-bar-fill" style="width: ${compat.elementCompat}%"></div>
+                </div>
+                <span class="compatibility-bar-score">${compat.elementCompat}</span>
+            </div>
+        </div>
+
+        <div class="compatibility-items" style="margin-top: 16px;">
+            <div class="compatibility-item" style="border-left-color: #ec4899;">
+                <div class="compatibility-item-label">💕 일간 관계 (${compat.sipseongCompat})</div>
+                <div class="compatibility-item-text">${compat.sipseongDesc}</div>
+            </div>
+            ${jiDetailsHtml}
+        </div>
+    `;
+
+    setTimeout(() => {
+        $$('.compatibility-bar-fill').forEach(bar => {
+            const w = bar.style.width;
+            bar.style.width = '0%';
+            setTimeout(() => { bar.style.width = w; }, 100);
+        });
+    }, 300);
+}
+
+/* ─── 15년 세운 버튼 탭 및 최상단 배치 ─── */
+function renderYearNav(fortunes) {
+    const nav = $('#yearNav');
+    let html = '';
+    fortunes.forEach((f, i) => {
+        const active = i === 0 ? ' active' : '';
+        html += `<button type="button" class="year-nav-btn${active}" data-index="${i}">${f.year}년</button>`;
+    });
+    nav.innerHTML = html;
+
+    // v5.1: onclick 재할당으로 중복 리스너 누적 방지 (재제출 시에도 1개만 동작)
+    // ★ v5.3 수정: 위치 인덱스(cards[index]) 대신 카드의 data-year 속성으로 대상 카드 탐색
+    //   - insertBefore로 카드 순서가 바뀐 뒤에도 클릭한 연도의 카드를 정확히 맨 위로 이동
+    // ★ v5.3-3 수정: 스크롤 대상을 '연도별 운세' 라벨(nav 바로 위)로 지정
+    //   - 고정 툴바(리셋/100% 바)에 라벨이 가려지지 않도록 툴바 높이를 실측해 아래 10px 간격으로 정렬
+    //   - 화면에 '연도별 운세' 라벨 → 15개 연도 버튼 → 클릭한 연도 운세 순서로 모두 표시됨
+    nav.onclick = (e) => {
+        const btn = e.target.closest('.year-nav-btn');
+        if (!btn) return;
+        $$('.year-nav-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        const index = parseInt(btn.dataset.index);
+        const container = $('#yearlyFortune');
+        // 버튼은 항상 fortunes 배열에서 생성되므로 fortunes[index]는 항상 존재
+        const targetYear = String(fortunes[index].year);
+        const target = Array.from(container.querySelectorAll('.fortune-year-card'))
+            .find(c => c.dataset.year === targetYear);
+
+        if (target) {
+            // ★ v5.4: 클릭한 연도부터 다음 해 순서로 전체 카드 순환 정렬
+            //   예) 2027 클릭 → [2027, 2028, 2029, …, 2040, 2026]
+            const start = parseInt(targetYear);
+            const count = fortunes.length || 15;
+            const cards = Array.from(container.querySelectorAll('.fortune-year-card'));
+            cards.sort((a, b) => {
+                const aOff = (((parseInt(a.dataset.year) - start) % count) + count) % count;
+                const bOff = (((parseInt(b.dataset.year) - start) % count) + count) % count;
+                return aOff - bOff;
+            });
+            cards.forEach(c => container.appendChild(c)); // appendChild로 기존 노드 이동 (재렌더링 없음)
+            $$('.fortune-year-card').forEach(c => c.classList.remove('highlight-card'));
+            target.classList.add('highlight-card');
+            // '연도별 운세' 라벨(연도 버튼 바로 위)을 툴바 아래 간격을 두고 보이도록 스크롤
+            const toolbar = $('#zoomToolbar');
+            const label = nav.previousElementSibling;
+            if (label && label.classList.contains('section-label')) {
+                const gap = 10;
+                const offset = (toolbar ? toolbar.getBoundingClientRect().bottom : 50) + gap;
+                label.style.scrollMarginTop = offset + 'px';
+                label.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else {
+                nav.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+    };
+}
+
+function renderYearlyFortune(fortunes) {
+    const container = $('#yearlyFortune');
+    let html = '';
+    fortunes.forEach((f, i) => {
+        html += `
+            <div class="fortune-year-card show" data-year="${f.year}">
+                <div class="fortune-year-header">
+                    <div class="fortune-year-title">
+                        <span class="fortune-year-num">${f.year}년</span>
+                        <span class="fortune-year-ganji">${f.ganjiKor}(${f.ganji}) · ${f.sipseong}</span>
+                    </div>
+                    <span class="fortune-age">세는나이 ${f.age}세</span>
+                </div>
+                <div class="fortune-year-body">
+                    <div class="fortune-categories">
+                        <div class="fortune-cat" style="border-left-color: var(--gold-bright);">
+                            <div class="fortune-cat-label">🔮 총운</div>
+                            <div class="fortune-cat-text">${f.total}</div>
+                        </div>
+                        <div class="fortune-cat" style="border-left-color: #e74c3c;">
+                            <div class="fortune-cat-label">💰 재물운</div>
+                            <div class="fortune-cat-text">${f.wealth}</div>
+                        </div>
+                        <div class="fortune-cat" style="border-left-color: #ec4899;">
+                            <div class="fortune-cat-label">💕 애정운</div>
+                            <div class="fortune-cat-text">${f.love}</div>
+                        </div>
+                        <div class="fortune-cat" style="border-left-color: #27ae60;">
+                            <div class="fortune-cat-label">💪 건강운</div>
+                            <div class="fortune-cat-text">${f.health}</div>
+                        </div>
+                        <div class="fortune-cat" style="border-left-color: #5dade2;">
+                            <div class="fortune-cat-label">🏢 직장운</div>
+                            <div class="fortune-cat-text">${f.career}</div>
+                        </div>
+                        <div class="fortune-cat" style="border-left-color: #9b59b6;">
+                            <div class="fortune-cat-label">📚 학업운</div>
+                            <div class="fortune-cat-text">${f.academic}</div>
+                        </div>
+                        <div class="fortune-cat" style="border-left-color: #f39c12;">
+                            <div class="fortune-cat-label">💵 금전운</div>
+                            <div class="fortune-cat-text">${f.money}</div>
+                        </div>
+                        <div class="fortune-cat" style="border-left-color: #16a085;">
+                            <div class="fortune-cat-label">🤝 인덕운</div>
+                            <div class="fortune-cat-text">${f.luck}</div>
+                        </div>
+                        <div class="fortune-cat" style="border-left-color: var(--gold-light); background: rgba(241, 196, 15, 0.08);">
+                            <div class="fortune-cat-label">📌 조언</div>
+                            <div class="fortune-cat-text">${f.advice}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+    container.innerHTML = html;
+}
+
+function escHtml(str) {
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+}
+
+function showToast(msg, icon = '✓') {
+    const container = $('#toastContainer');
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.innerHTML = `<span>${icon}</span> ${escHtml(msg)}`;
+    container.appendChild(el);
+    setTimeout(() => el.remove(), 2500);
+}
+
+function checkSavedData() {
+    const raw = localStorage.getItem('lee_saju_data');
+    if (raw) {
+        $('#savedDataLink').style.display = 'block';
+    }
+}
+
+function setActiveToggle(selector, value, dataKey) {
+    $$(selector).forEach(b => {
+        b.classList.toggle('active', String(b.dataset[dataKey]) === String(value));
+    });
+}
+
+// ★ v5.6: 저장된 시간 데이터(구 버튼 형식 '14', 신규 'HH:MM' 또는 분수 시각 '23.5')를 time입력 필드로 복원
+function restoreTimeInput(sel, hour, fullTime) {
+    const el = $(sel);
+    if (!el) return;
+    let val = (fullTime && /^\d{1,2}:\d{2}$/.test(fullTime))
+        ? fullTime
+        : (/^\d+$/.test(hour) ? `${String(hour).padStart(2, '0')}:00` : '');
+    // ★ v5.7: 분수 시각("11.5"=11:30, "23.75"=23:45) 복원 보정
+    if (!val && /^\d+(\.\d+)?$/.test(hour)) {
+        const f = parseFloat(hour);
+        const hh = Math.floor(f);
+        const mm = Math.min(59, Math.max(0, Math.round((f - hh) * 60)));
+        val = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    }
+    if (val) { el.value = val; el.disabled = false; }
+}
+
+function loadSavedData() {
+    const raw = localStorage.getItem('lee_saju_data');
+    if (!raw) return;
+    let data;
+    try { data = JSON.parse(raw); } catch (e) { return; }
+
+    $('#saju_val_1').value = data.name || '';
+    if (data.year && data.month && data.day) {
+        const formatted = `${data.year}-${String(data.month).padStart(2, '0')}-${String(data.day).padStart(2, '0')}`;
+        $('#saju_val_3').value = formatted;
+        $('#saju_val_4').value = formatted;
+    }
+
+    // v5.1: 성별/달력/시간/윤달까지 저장된 값 그대로 복원 (재조회 결과 불일치 방지)
+    if (data.gender) { selectedGender = data.gender; setActiveToggle('#genderToggle .gender-btn', data.gender, 'gender'); }
+    if (data.cal) {
+        selectedCal = data.cal;
+        setActiveToggle('#calendarToggle .cal-btn', data.cal, 'cal');
+        const leapGroup = $('#intercalationGroup');
+        if (leapGroup) leapGroup.style.display = selectedCal === 'lunar' ? 'block' : 'none';
+        const calHint = $('#calHint');
+        if (calHint) calHint.textContent = selectedCal === 'solar' ? '※ 직접 타이핑(예: 19950515) 또는 달력 이미지 클릭 선택' : '※ 음력 생년월일 입력 (동일 사주로 양력 자동 변환)';
+    }
+    if (data.hour !== undefined && data.hour !== null && data.hour !== '') {
+        selectedHour = String(data.hour);
+        restoreTimeInput('#saju_val_hour', String(data.hour), data.fullTime);
+    }
+    if (data.birthPlace) {
+        selectedBirthPlace = data.birthPlace;
+        const ps = $('#saju_birth_place');
+        if (ps) ps.value = data.birthPlace;
+    }
+    if (data.isIntercalation && $('#saju_val_2')) {
+        $('#saju_val_2').checked = !!data.isIntercalation;
+    }
+    // ★ v5.2: 자시 기준 복원
+    if (data.jasi) {
+        selectedJasi = data.jasi;
+        if ($('#jasiToggle')) setActiveToggle('#jasiToggle .cal-btn', data.jasi, 'jasi');
+    }
+
+    // 궁합 모드 복원
+    if (data.compat && data.compat.name2) {
+        isCompatibilityMode = true;
+        setActiveToggle('#compatModeToggle .toggle-btn', 'couple', 'mode');
+        const compatFields = $('#compatFields');
+        if (compatFields) compatFields.style.display = 'block';
+        const submitText = $('#btnSubmit .btn-submit-text');
+        if (submitText) submitText.textContent = '💑 궁합 보기';
+        $('#saju_val_5').value = data.compat.name2 || '';
+        if (data.compat.year && data.compat.month && data.compat.day) {
+            const f = `${data.compat.year}-${String(data.compat.month).padStart(2, '0')}-${String(data.compat.day).padStart(2, '0')}`;
+            $('#saju_val_6').value = f;
+            $('#saju_val_7').value = f;
+        }
+        if (data.compat.gender) { selectedGender2 = data.compat.gender; setActiveToggle('#genderToggle2 .gender-btn', data.compat.gender, 'gender'); }
+        if (data.compat.hour !== undefined && data.compat.hour !== null && data.compat.hour !== '') {
+            selectedHour2 = String(data.compat.hour);
+            restoreTimeInput('#saju_val_hour2', String(data.compat.hour), data.compat.fullTime);
+        }
+        if (data.compat.isIntercalation && $('#saju_val_8')) {
+            $('#saju_val_8').checked = !!data.compat.isIntercalation;
+        }
+        const leapGroup2 = $('#intercalationGroup2');
+        if (leapGroup2) leapGroup2.style.display = selectedCal === 'lunar' ? 'block' : 'none';
+    }
+
+    const savedName = data.name || '손님';
+    showToast(savedName !== '손님' ? `${savedName}님의 저장된 정보를 불러왔습니다.` : '저장된 정보를 불러왔습니다.', '📂');
+}

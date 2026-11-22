@@ -35,9 +35,9 @@ chk(html3.includes('자정분일'), '규칙 문구: 자정분일 표기');
 const f0 = window.generateAllFortunes(r1.pillars, r1.dayGanIdx, r1.dayPillar.jiIdx, 1995, 2026, 1)[0];
 const ex = window.buildExpertReading(r1, f0);
 chk(ex.startsWith('<ul class="expert-reading">'), '핵심 풀이 ul 시작');
-chk(['원국</strong>', '재물운</strong>', '직업·사업운</strong>', '대인·애정운</strong>', '현재 대운'].every(k => ex.includes(k)), '핵심 풀이 5항목 라벨(v6.0)');
+chk(['원국</strong>', '성격·기질</strong>', '재물운</strong>', '직업·사업운</strong>', '대인·애정운</strong>', '향후 3년</strong>', '대운 총운</strong>', '길흉·말년</strong>'].every(k => ex.includes(k)), '핵심 풀이 8항목 라벨(v6.8)');
 chk(!/\(順行\)|\(逆行\)/.test(ex), '대운 방향 괄호 제거');
-chk(ex.replace(/<[^>]+>/g, '').trim().length > 400 && ex.replace(/<[^>]+>/g, '').length < 2500, '분량(5항목 단정 풀이)');
+chk(ex.replace(/<[^>]+>/g, '').trim().length > 900 && ex.replace(/<[^>]+>/g, '').length < 9000, '분량(8항목 단정 풀이)');
 
 // [5] 형충파해 걸린 명식이면 '원국 주의' 들어감
 const rD = window.calculateSaju(2024, 1, 1, '23', 'male', 'solar'); // 子子雙 → 자첵(沖) 가능성

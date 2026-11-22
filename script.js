@@ -610,8 +610,12 @@ function renderBaseDateTime(now, myeongriYear, myeongriGanjiKor) {
 /* ─── 대운 렌더링 (★ v6.0: 대운수 산출 근거 + 대운별 10년 세운 1:1 배열) ─── */
 function renderDaewoon(daewoon) {
     const section = $('#daewoonSection');
-    const first = daewoon.daewoons[0];
-    const last = daewoon.daewoons[daewoon.daewoons.length - 1];
+    // ★ v6.7: 이미 끝난 대운은 표시하지 않는다 (현재 + 미래 구간만)
+    const nowYear = (typeof window.getMyeongriYear === 'function') ? window.getMyeongriYear() : new Date().getFullYear();
+    const shown = daewoon.daewoons.filter(d => d.endYear >= nowYear);
+    const list = shown.length ? shown : [daewoon.daewoons[daewoon.daewoons.length - 1]];
+    const first = list[0];
+    const last = list[list.length - 1];
     const dirKor = daewoon.direction.replace(/\(|\)/g, '');
     const calcDetail = daewoon.diffMinutes
         ? `${Math.floor(daewoon.diffMinutes / 1440)}일 ${Math.floor((daewoon.diffMinutes % 1440) / 60)}시간 ${daewoon.diffMinutes % 60}분 · ${Math.round(daewoon.diffDays * 100) / 100}일 ÷ 3 = ${daewoon.quotient}년 + ${Math.round(daewoon.remainderDays * 100) / 100}일 → ${daewoon.startAge}세`
@@ -621,14 +625,14 @@ function renderDaewoon(daewoon) {
             <div class="daewoon-info">
                 <span class="daewoon-badge">대운수 ${daewoon.startAge}세</span>
                 <span class="daewoon-direction">${daewoon.direction}</span>
-                <span class="daewoon-start">${first.startYear}년 ~ ${last.endYear}년</span>
+                <span class="daewoon-start">${Math.min(Math.max(first.startYear, nowYear), last.endYear)}년 ~ ${last.endYear}년</span>
             </div>
             <div class="daewoon-calc">${dirKor} · ${calcDetail}</div>
         </div>
         <div class="daewoon-timeline">
     `;
 
-    daewoon.daewoons.forEach(dw => {
+    list.forEach(dw => {
         const active = dw.isCurrent ? ' active' : '';
         html += `
             <div class="daewoon-item${active}">
@@ -644,7 +648,7 @@ function renderDaewoon(daewoon) {
                     <div class="daewoon-title">${dw.index}대운 · ${dw.title} · ${dw.sipseong}</div>
                     <div class="daewoon-desc">${dw.desc}</div>
                     <div class="daewoon-years">
-                        ${(dw.years || []).map(y => `<span class="daewoon-year${y.isCurrent ? ' now' : ''}"><em>${y.year}</em><b>${y.ganjiKor}</b><i>${y.sipseong}</i></span>`).join('')}
+                        ${(dw.years || []).filter(y => y.year >= nowYear).map(y => `<span class="daewoon-year${y.isCurrent ? ' now' : ''}"><em>${y.year}</em><b>${y.ganjiKor}</b><i>${y.sipseong}</i></span>`).join('')}
                     </div>
                 </div>
             </div>

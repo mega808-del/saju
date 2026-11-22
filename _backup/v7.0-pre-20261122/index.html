@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes" />
+    <title>이성효의 명리학 - 안드로이드 모바일 사주팔자 v3.0</title>
+<meta property="og:title" content="이성효의 명리학 - 안드로이드 모바일 사주팔자 v3.0" />
+
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#0a0a1a" />
+    <link rel="stylesheet" href="styles.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600;700;900&family=Noto+Sans+KR:wght@300;400;500;600;700;800&family=Nanum+Myeongjo:wght@400;700;800&display=swap" rel="stylesheet" />
+
+    <!-- ★ 신규: PWA 앱 설치 메타/아이콘 (기존 코드 무수정, 신규 추가만) -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="명리학사주" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon.svg" />
+    <link rel="stylesheet" href="saju-pwa-share.css" />
+</head>
+<body>
+
+    <!-- ★ 자동완성 차단용 가짜 더미 폼 (브라우저 자동완성 탐지 엔진 낚시용, 화면 표시 안 됨) -->
+    <div style="display:none !important; position:absolute !important; left:-9999px !important;">
+        <input type="text" name="fake_user" tabindex="-1" autocomplete="username" aria-hidden="true">
+        <input type="password" name="fake_pass" tabindex="-1" autocomplete="current-password" aria-hidden="true">
+    </div>
+
+    <!-- ═══════════════ Floating Mobile Touch & Pinch-Zoom Toolbar ═══════════════ -->
+    <div class="zoom-toolbar" id="zoomToolbar">
+        <div class="zoom-toolbar-inner">
+            <button type="button" class="zoom-btn" id="btnZoomIn" title="확대">🔍+</button>
+            <button type="button" class="zoom-btn" id="btnZoomOut" title="축소">🔍-</button>
+            <button type="button" class="zoom-btn" id="btnZoomReset" title="화면 초기화">↺ 리셋</button>
+            <span class="zoom-badge" id="zoomScaleBadge">100%</span>
+            <span class="toolbar-divider"></span>
+            <button type="button" class="font-btn" id="btnFontInc" title="글자 확대">🔤+</button>
+            <button type="button" class="font-btn" id="btnFontDec" title="글자 축소">🔤-</button>
+            <span class="zoom-badge" id="fontSizeBadge">100%</span>
+        </div>
+    </div>
+
+    <!-- ═══════════════ Pinch-Zoom Interactive Viewport Container ═══════════════ -->
+    <div class="pinch-container" id="pinchContainer">
+
+        <!-- Background Particles -->
+        <div class="bg-particles" id="bgParticles"></div>
+
+        <!-- Scroll Progress Bar -->
+        <div class="scroll-progress" id="scrollProgress"></div>
+
+        <!-- ═══════════════ Form Section ═══════════════ -->
+        <section class="section form-section" id="formSection">
+            <div class="form-container">
+                <div class="form-deco-top">
+                    <span class="deco-bar"></span>
+                    <span class="deco-diamond">◆</span>
+                    <span class="deco-bar"></span>
+                </div>
+
+                <div class="form-header">
+                    <div class="logo-badge">
+                        <span class="logo-badge-icon">☯</span>
+                    </div>
+                    <h1 class="form-title">이성효의 명리학</h1>
+                    <p class="form-subtitle">사주팔자로 알아보는 나의 운명</p>
+                    <div class="title-underline"></div>
+                </div>
+
+                <!-- Form -->
+                <form class="fortune-form" id="fortuneForm" autocomplete="off">
+                    <!-- ★ v5.5.2: 이름 선택사항 (미입력 시 '손님' 표시) -->
+                    <div class="form-group">
+                        <label class="form-label" for="saju_val_1">
+                            <span class="label-icon">👤</span> 이름 <span class="label-optional">(선택)</span>
+                        </label>
+                        <input type="text" id="saju_val_1" class="form-input" placeholder="이름을 입력하세요 (미입력 시 '손님')" maxlength="20" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly');" onblur="this.setAttribute('readonly','readonly');" />
+                        <div class="input-glow"></div>
+                    </div>
+
+                    <!-- Gender -->
+                    <div class="form-group">
+                        <label class="form-label"><span class="label-icon">⚤</span> 성별</label>
+                        <div class="gender-toggle" id="genderToggle">
+                            <button type="button" class="gender-btn active" data-gender="male">
+                                <span class="gender-icon">♂</span><span>남자</span>
+                            </button>
+                            <button type="button" class="gender-btn" data-gender="female">
+                                <span class="gender-icon">♀</span><span>여자</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Calendar Type -->
+                    <div class="form-group">
+                        <label class="form-label"><span class="label-icon">📅</span> 달력 기준</label>
+                        <div class="calendar-toggle" id="calendarToggle">
+                            <button type="button" class="cal-btn active" data-cal="solar">☀️ 양력</button>
+                            <button type="button" class="cal-btn" data-cal="lunar">🌙 음력</button>
+                        </div>
+                    </div>
+
+                    <!-- Lunar Intercalation (윤달) - 음력 모드에서만 표시 -->
+                    <div class="form-group" id="intercalationGroup" style="display:none;">
+                        <label class="form-label"><span class="label-icon">🌓</span> 음력 윤달 (윤월)</label>
+                        <label class="lunar-leap-check">
+                            <input type="checkbox" id="saju_val_2" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly');" onblur="this.setAttribute('readonly','readonly');" />
+                            <span>입력한 음력 달이 윤달(윤월)입니다</span>
+                        </label>
+                    </div>
+
+                    <!-- Birth Date (직접 텍스트 타이핑 + 실제 탁상달력 이미지 버튼 듀얼 지원) -->
+                    <div class="form-group">
+                        <label class="form-label" for="saju_val_3">
+                            <span class="label-icon">🎂</span> 생년월일 (직접 입력 또는 달력 선택)
+                        </label>
+                        <div class="date-dual-wrapper">
+                            <input type="text" id="saju_val_3" class="form-input text-date-input" placeholder="YYYY-MM-DD (예: 19950515)" maxlength="10" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly');" onblur="this.setAttribute('readonly','readonly');" required />
+                            <button type="button" class="btn-yellow-cal" id="btnOpenCalPicker" title="달력으로 생년월일 선택">
+                                <svg class="yellow-cal-img" viewBox="0 0 36 36" width="60" height="60" role="img" aria-label="달력으로 생년월일 선택">
+                                    <path fill="#292F33" d="M35 32c0 2.209-1.791 4-4 4H5c-2.209 0-4-1.791-4-4V8c0-2.209 1.791-4 4-4h26c2.209 0 4 1.791 4 4v24z"/>
+                                    <path fill="#E1E8ED" d="M33 32c0 1.104-.896 2-2 2H5c-1.104 0-2-.896-2-2V12c0-1.104.896-2 2-2h26c1.104 0 2 .896 2 2v20z"/>
+                                    <path d="M23.115 20.484H17.91c-1.098 0-1.504-.712-1.504-1.403 0-.712.386-1.403 1.504-1.403h7.362c1.038 0 1.464.935 1.464 1.464 0 .407-.224.834-.468 1.342l-5.043 10.25c-.569 1.139-.793 1.545-1.708 1.545-1.119 0-1.688-.854-1.688-1.444 0-.244.061-.427.204-.712l5.082-9.639zm-11.485-.108h-.45c-.976 0-1.383-.658-1.383-1.349 0-.712.509-1.349 1.383-1.349h1.813c.874 0 1.362.631 1.362 1.444v11.572c0 1.016-.502 1.586-1.376 1.586s-1.349-.569-1.349-1.586V20.376z" fill="#66757F"/>
+                                    <path fill="#DD2E44" d="M33 16H3V8c0-1.104.896-2 2-2h26c1.104 0 2 .896 2 2v8z"/>
+                                    <path d="M15.26 9.604c0-.5.3-.78.702-.78.402 0 .701.28.701.78v4.017h1.665c.477 0 .682.38.672.72-.018.33-.261.659-.672.659H15.99c-.458 0-.73-.319-.73-.819V9.604zm-6.465 0c0-.5.299-.78.702-.78.402 0 .701.28.701.78v2.488c0 .92.552 1.649 1.44 1.649.85 0 1.43-.769 1.43-1.649V9.604c0-.5.299-.78.702-.78.402 0 .701.28.701.78v2.568c0 1.679-1.291 2.949-2.833 2.949-1.561 0-2.843-1.25-2.843-2.949V9.604zm-.731 3.397c0 1.679-1 2.119-1.851 2.119-.645 0-1.721-.27-1.721-1.14 0-.269.216-.609.524-.609.374 0 .702.37 1.122.37.524 0 .524-.52.524-.84V9.604c0-.5.298-.78.7-.78.403 0 .702.28.702.78v3.397z" fill="#F5F8FA"/>
+                                    <path d="M30 14c0 .552.447 1 1 1s1-.448 1-1-.447-1-1-1-1 .448-1 1zm-3 0c0 .552.447 1 1 1s1-.448 1-1-.447-1-1-1-1 .448-1 1zm-3 0c0 .552.447 1 1 1s1-.448 1-1-.447-1-1-1-1 .448-1 1zm0-3c0 .552.447 1 1 1s1-.448 1-1-.447-1-1-1-1 .448-1 1zm3 0c0 .552.447 1 1 1s1-.448 1-1-.447-1-1-1-1 .448-1 1zm3 0c0 .552.447 1 1 1s1-.448 1-1-.447-1-1-1-1 .448-1 1" fill="#F4ABBA"/>
+                                    <path d="M11 7c0 .552-.448 1-1 1s-1-.448-1-1V1c0-.552.448-1 1-1s1 .448 1 1v6zm16 0c0 .552-.447 1-1 1s-1-.448-1-1V1c0-.552.447-1 1-1s1 .448 1 1v6z" fill="#99AAB5"/>
+                                </svg>
+                            </button>
+                            <input type="date" id="saju_val_4" class="hidden-native-date-picker" min="1900-01-01" max="2035-12-31" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" />
+                        </div>
+                        <p class="form-hint" id="calHint">※ 직접 타이핑(예: 19950515) 또는 달력 이미지 클릭 선택</p>
+                    </div>
+
+                    <!-- ★ v5.6.1: 태어난 시간 — 24시간 직접 입력(오전/오후 없이 HH:MM) + 시간 모름 체크박스 -->
+                    <div class="form-group">
+                        <label class="form-label" for="saju_val_hour">
+                            <span class="label-icon">🕐</span> 태어난 시간 <span class="label-optional">(선택)</span>
+                        </label>
+                        <input type="text" id="saju_val_hour" class="form-input time-input" inputmode="numeric" enterkeyhint="done" placeholder="예: 13:00 또는 06:25 (24시간)" maxlength="5" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" />
+                        <label class="lunar-leap-check hour-unknown-row">
+                            <input type="checkbox" id="saju_val_unknown" autocomplete="one-time-code" data-lpignore="true" data-form-type="other" />
+                            <span>태어난 시간을 모릅니다 (시주 계산 생략)</span>
+                        </label>
+                        <!-- ★ v5.2: 자시 기준 선택 (야자시분일 기본 - 표준 만세력과 동일) -->
+                        <div class="jasi-toggle-row" style="margin-top:10px;">
+                            <span class="jasi-toggle-label">🌙 자시 기준</span>
+                            <div class="calendar-toggle" id="jasiToggle">
+                                <button type="button" class="cal-btn active" data-jasi="yajasi">야자시분일</button>
+                                <button type="button" class="cal-btn" data-jasi="midnight">자정분일</button>
+                            </div>
+                        </div>
+                        <p class="form-hint">※ 24시간제로 입력 (낮/밤 구분: 13:00=오후 1시, 06:25=새벽 6시 25분)</p>                                                    <p class="form-hint">※ 야자시분일: 23시 30분(서울 진태양시 23시) 이후 출생은 다음날 일주로 계산 (원광만세력과 동일)</p>
+                    </div>
+
+                    <!-- ★ v5.6: 출생지 (지역) — 표준시 정책(KST 동경 135°) 유지, 기록/확장용 -->                    <div class="form-group">
+                        <label class="form-label" for="saju_birth_place">
+                            <span class="label-icon">📍</span> 출생지 (지역)
+                        </label>
+                        <select id="saju_birth_place" class="form-input birthplace-select" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other">
+                            <option value="" selected>선택 안 함 (표준시 적용)</option>
+                            <option value="seoul_gg">서울 / 경기</option>
+                            <option value="incheon">인천</option>
+                            <option value="busan_gn">부산 / 경남</option>
+                            <option value="daegu_gb">대구 / 경북</option>
+                            <option value="gwangju_jn">광주 / 전남</option>
+                            <option value="daejeon_cc">대전 / 충청</option>
+                            <option value="ulsan">울산</option>
+                            <option value="gangwon">강원</option>
+                            <option value="jeonbuk">전북</option>
+                            <option value="jeju">제주</option>
+                        </select>
+                        <p class="form-hint">※ 사주 계산은 서울 진태양시(표준시 −30분 보정) 기준 — 지역 선택과 무관하게 동일 결과 (기록/확장용)</p>
+                    </div>
+
+
+                    <!-- ★ v5.5: 자동 만세력 (생년월일시 입력 시 즉시 표시, 별도 클릭 없음) -->
+                    <div class="manse-preview" id="mansePreview" style="display:none;">
+                        <div class="section-label manse-preview-label">
+                            <span class="label-line"></span>
+                            <span class="label-text">📜 만세력 (실시간)</span>
+                            <span class="label-line"></span>
+                        </div>
+                        <div class="manse-preview-board card-glass" id="mansePreviewTable"></div>
+                        <p class="form-hint">※ 서울 진태양시(표준시 −30분 보정)·정밀 절기 입절·야자시분일 — 천을귀인·원광만세력과 동일 시간 규칙</p>
+                    </div>
+
+                    <!-- 궁합 모드 토글 -->
+                    <div class="compatibility-toggle-wrap">
+                        <div class="toggle-switch" id="compatModeToggle">
+                            <button type="button" class="toggle-btn active" data-mode="single">👤 개인 운세</button>
+                            <button type="button" class="toggle-btn" data-mode="couple">💑 궁합 보기</button>
+                        </div>
+                    </div>
+
+                    <!-- Second Person Fields (궁합 모드) -->
+                    <div class="compat-fields" id="compatFields" style="display:none;">
+                        <div class="compat-divider">
+                            <span class="divider-line"></span>
+                            <span class="divider-text">상대방 정보</span>
+                            <span class="divider-line"></span>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="saju_val_5"><span class="label-icon">👤</span> 이름 <span class="label-optional">(선택)</span></label>
+                            <input type="text" id="saju_val_5" class="form-input" placeholder="상대방 이름 (미입력 시 '상대')" maxlength="20" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly');" onblur="this.setAttribute('readonly','readonly');" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label"><span class="label-icon">⚤</span> 성별</label>
+                            <div class="gender-toggle" id="genderToggle2">
+                                <button type="button" class="gender-btn active" data-gender="male"><span class="gender-icon">♂</span><span>남자</span></button>
+                                <button type="button" class="gender-btn" data-gender="female"><span class="gender-icon">♀</span><span>여자</span></button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="saju_val_6">🎂 생년월일 (직접 입력 또는 달력 선택)</label>
+                            <div class="date-dual-wrapper">
+                                <input type="text" id="saju_val_6" class="form-input text-date-input" placeholder="YYYY-MM-DD (예: 19950515)" maxlength="10" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly');" onblur="this.setAttribute('readonly','readonly');" />
+                                <button type="button" class="btn-yellow-cal" id="btnOpenCalPicker2" title="달력으로 생년월일 선택">
+                                    <svg class="yellow-cal-img" viewBox="0 0 36 36" width="60" height="60" role="img" aria-label="달력으로 생년월일 선택">
+                                        <path fill="#292F33" d="M35 32c0 2.209-1.791 4-4 4H5c-2.209 0-4-1.791-4-4V8c0-2.209 1.791-4 4-4h26c2.209 0 4 1.791 4 4v24z"/>
+                                        <path fill="#E1E8ED" d="M33 32c0 1.104-.896 2-2 2H5c-1.104 0-2-.896-2-2V12c0-1.104.896-2 2-2h26c1.104 0 2 .896 2 2v20z"/>
+                                        <path d="M23.115 20.484H17.91c-1.098 0-1.504-.712-1.504-1.403 0-.712.386-1.403 1.504-1.403h7.362c1.038 0 1.464.935 1.464 1.464 0 .407-.224.834-.468 1.342l-5.043 10.25c-.569 1.139-.793 1.545-1.708 1.545-1.119 0-1.688-.854-1.688-1.444 0-.244.061-.427.204-.712l5.082-9.639zm-11.485-.108h-.45c-.976 0-1.383-.658-1.383-1.349 0-.712.509-1.349 1.383-1.349h1.813c.874 0 1.362.631 1.362 1.444v11.572c0 1.016-.502 1.586-1.376 1.586s-1.349-.569-1.349-1.586V20.376z" fill="#66757F"/>
+                                        <path fill="#DD2E44" d="M33 16H3V8c0-1.104.896-2 2-2h26c1.104 0 2 .896 2 2v8z"/>
+                                        <path d="M15.26 9.604c0-.5.3-.78.702-.78.402 0 .701.28.701.78v4.017h1.665c.477 0 .682.38.672.72-.018.33-.261.659-.672.659H15.99c-.458 0-.73-.319-.73-.819V9.604zm-6.465 0c0-.5.299-.78.702-.78.402 0 .701.28.701.78v2.488c0 .92.552 1.649 1.44 1.649.85 0 1.43-.769 1.43-1.649V9.604c0-.5.299-.78.702-.78.402 0 .701.28.701.78v2.568c0 1.679-1.291 2.949-2.833 2.949-1.561 0-2.843-1.25-2.843-2.949V9.604zm-.731 3.397c0 1.679-1 2.119-1.851 2.119-.645 0-1.721-.27-1.721-1.14 0-.269.216-.609.524-.609.374 0 .702.37 1.122.37.524 0 .524-.52.524-.84V9.604c0-.5.298-.78.7-.78.403 0 .702.28.702.78v3.397z" fill="#F5F8FA"/>
+                                        <path d="M30 14c0 .552.447 1 1 1s1-.448 1-1-.447-1-1-1-1 .448-1 1zm-3 0c0 .552.447 1 1 1s1-.448 1-1-.447-1-1-1-1 .448-1 1zm-3 0c0 .552.447 1 1 1s1-.448 1-1-.447-1-1-1-1 .448-1 1zm0-3c0 .552.447 1 1 1s1-.448 1-1-.447-1-1-1-1 .448-1 1zm3 0c0 .552.447 1 1 1s1-.448 1-1-.447-1-1-1-1 .448-1 1zm3 0c0 .552.447 1 1 1s1-.448 1-1-.447-1-1-1-1 .448-1 1" fill="#F4ABBA"/>
+                                        <path d="M11 7c0 .552-.448 1-1 1s-1-.448-1-1V1c0-.552.448-1 1-1s1 .448 1 1v6zm16 0c0 .552-.447 1-1 1s-1-.448-1-1V1c0-.552.447-1 1-1s1 .448 1 1v6z" fill="#99AAB5"/>
+                                    </svg>
+                                </button>
+                                <input type="date" id="saju_val_7" class="hidden-native-date-picker" min="1900-01-01" max="2035-12-31" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" />
+                            </div>
+                        </div>
+                        <div class="form-group" id="intercalationGroup2" style="display:none;">
+                            <label class="form-label"><span class="label-icon">🌓</span> 상대방 음력 윤달 (윤월)</label>
+                            <label class="lunar-leap-check">
+                                <input type="checkbox" id="saju_val_8" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly');" onblur="this.setAttribute('readonly','readonly');" />
+                                <span>상대방 음력 달이 윤달(윤월)입니다</span>
+                            </label>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="saju_val_hour2"><span class="label-icon">🕐</span> 태어난 시간 <span class="label-optional">(선택)</span></label>
+                            <input type="text" id="saju_val_hour2" class="form-input time-input" inputmode="numeric" enterkeyhint="done" placeholder="예: 13:00 또는 06:25 (24시간)" maxlength="5" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" />
+                            <label class="lunar-leap-check hour-unknown-row">
+                                <input type="checkbox" id="saju_val_unknown2" autocomplete="one-time-code" data-lpignore="true" data-form-type="other" />
+                                <span>태어난 시간을 모릅니다 (시주 계산 생략)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Submit -->
+                    <div class="form-submit-group">
+                        <button type="submit" class="btn-submit" id="btnSubmit">
+                            <span class="btn-submit-text">🔮 운세 보기</span>
+                        </button>
+                    </div>
+
+                    <!-- Saved Data Link -->
+                    <div class="saved-data-link" id="savedDataLink" style="display:none;">
+                        <button type="button" class="btn-saved" id="btnLoadSaved">📂 저장된 운세 불러오기</button>
+                    </div>
+
+                    <p class="form-footer-note">※ 사주명리학은 통계에 기반한 참고 문화입니다. 맹신하지 말아주세요.</p>
+                </form>
+
+                <!-- ★ 신규: 앱 설치 버튼 (메인 카드 우상단 구석, 카드와 함께 스크롤) -->
+                <div class="saju-pwa-fab" id="saju-pwa-fab">
+                    <button type="button" class="saju-pwa-fab-btn" id="saju-pwa-install-btn" title="앱 설치">📲 <span class="saju-pwa-fab-label">앱 설치</span></button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════ Result Section (순서 엄격 정렬) ═══════════════ -->
+        <section class="section result-section" id="resultSection" style="display:none;">
+            <div class="result-container">
+                <!-- Actions -->
+                <div class="result-actions">
+                    <button class="btn-back" id="btnBack">← 다시 입력하기</button>
+                    <div class="result-actions-right">
+                        <button class="btn-save-result" id="btnSaveResult">💾 저장</button>
+                        <button class="btn-print-result" id="btnPrintResult">🖨️ 인쇄</button>
+                    </div>
+                </div>
+
+                <!-- ★ v5.3: 운세 조회 기준일시 (기기 날짜·시간 자동 인식) -->
+                <div class="base-datetime" id="baseDateTime"></div>
+
+                <!-- Profile Card -->
+                <div class="profile-card" id="profileCard">
+                    <div class="profile-badge">
+                        <span class="profile-initials" id="profileInitials">이</span>
+                    </div>
+                    <div class="profile-info">
+                        <h2 class="profile-name" id="profileName">홍길동</h2>
+                        <p class="profile-birth" id="profileBirth">2000년 1월 1일</p>
+                        <p class="profile-gender" id="profileGender">남자</p>
+                    </div>
+                    <div class="profile-stamp">
+                        <span class="stamp-text">사주</span>
+                        <span class="stamp-sub">명리</span>
+                    </div>
+                </div>
+
+                <!-- ★ v5.5: 명리학자 핵심 풀이 (단정 문체, 핵심만) -->
+                <div class="section-label reveal">
+                    <span class="label-line"></span>
+                    <span class="label-text">명리학자 핵심 풀이</span>
+                    <span class="label-line"></span>
+                </div>
+                <div class="expert-reading-card reveal" id="expertReadingSection"></div>
+
+                <!-- ★ v5.6: 만세력 표 (천간·지지·지장간·12신살·대운수) — 사주팔자 카드와 중복되므로 이 표 하나만 표시 -->
+                <div class="section-label reveal">
+                    <span class="label-line"></span>
+                    <span class="label-text">사주팔자 · 만세력</span>
+                    <span class="label-line"></span>
+                </div>
+                <div class="manse-result reveal" id="manseResultSection"></div>
+
+                <!-- 2. 신강/신약, 용신, 희신, 격국 분석 -->
+                <div class="section-label reveal">
+                    <span class="label-line"></span>
+                    <span class="label-text">용신 및 격국 분석</span>
+                    <span class="label-line"></span>
+                </div>
+                <div class="yongshin-section" id="yongshinSection"></div>
+
+                <!-- 3. 대운 (Daewoon) -->
+                <div class="section-label reveal">
+                    <span class="label-line"></span>
+                    <span class="label-text">대운</span>
+                    <span class="label-line"></span>
+                </div>
+                <div class="daewoon-section" id="daewoonSection"></div>
+
+                <!-- 4. 오행 분석 (Ohaeng) -->
+                <div class="section-label reveal">
+                    <span class="label-line"></span>
+                    <span class="label-text">오행 분석</span>
+                    <span class="label-line"></span>
+                </div>
+                <div class="ohaeng-section" id="ohaengSection"></div>
+
+                <!-- 5. 십성 분석 (Sipseong) -->
+                <div class="section-label reveal">
+                    <span class="label-line"></span>
+                    <span class="label-text">십성 분석</span>
+                    <span class="label-line"></span>
+                </div>
+                <div class="sipseong-section" id="sipseongSection"></div>
+
+                <!-- 6. 성격 및 특성 (Character) -->
+                <div class="section-label reveal">
+                    <span class="label-line"></span>
+                    <span class="label-text">성격 및 특성</span>
+                    <span class="label-line"></span>
+                </div>
+                <div class="character-card reveal" id="characterCard"></div>
+
+                <!-- 7. 12운성 & 12신살 & 형충파해 심화 -->
+                <div class="section-label reveal">
+                    <span class="label-line"></span>
+                    <span class="label-text">12운성 · 12신살 · 형충파해</span>
+                    <span class="label-line"></span>
+                </div>
+                <div class="extra-analysis-section" id="extraAnalysisSection"></div>
+
+                <!-- 8. 궁합 분석 (Compatibility Result Section) -->
+                <div id="compatResultContainer" style="display:none;">
+                    <div class="section-label reveal">
+                        <span class="label-line"></span>
+                        <span class="label-text">궁합 분석</span>
+                        <span class="label-line"></span>
+                    </div>
+                    <div class="compatibility-section" id="compatResultSection"></div>
+                </div>
+
+                <!-- 9. 연도별 운세 (15년 운세 + 상단 15년 클릭 버튼 탭) -->
+                <div class="section-label reveal">
+                    <span class="label-line"></span>
+                    <span class="label-text">연도별 운세</span>
+                    <span class="label-line"></span>
+                </div>
+
+                <!-- Year Nav Buttons -->
+                <div class="year-nav" id="yearNav"></div>
+                <div class="yearly-fortune" id="yearlyFortune"></div>
+
+                <!-- Footer -->
+                <div class="result-footer">
+                    <div class="footer-divider"><span class="footer-diamond">◇</span></div>
+                    <p class="footer-text">이성효의 명리학 · 사주팔자는 참고용입니다</p>
+                    <p class="footer-copy">© 2026 이성효의 명리학</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- ★ 신규: 앱 설치 안내 모달 (iOS Safari / 카카오톡 등 인앱 브라우저 / 설치 미지원 환경) -->
+    <div class="saju-pwa-modal-overlay" id="saju-pwa-install-modal">
+        <div class="saju-pwa-modal" role="dialog" aria-modal="true" aria-label="앱 설치 방법">
+            <div class="saju-pwa-modal-icon">📲</div>
+            <h2 class="saju-pwa-modal-title">앱 설치 방법</h2>
+            <p class="saju-pwa-modal-desc" id="saju-pwa-install-desc"></p>
+            <div class="saju-pwa-modal-ext" id="saju-pwa-install-ext" style="display:none;">
+                <button type="button" class="saju-pwa-modal-btn" id="saju-pwa-open-browser">🌐 삼성 인터넷 / Chrome에서 열어 설치하기</button>
+            </div>
+            <p class="saju-pwa-modal-guide" id="saju-pwa-install-guide" style="display:none;"></p>
+            <button type="button" class="saju-pwa-modal-close" id="saju-pwa-install-close">확인</button>
+        </div>
+    </div>
+
+    <!-- ★ 신규: PWA 앱 설치 모듈 (기존 스크립트와 완전 독립) -->
+    <script src="https://cdn.jsdelivr.net/npm/korean-lunar-calendar@0.4.0/dist/korean-lunar-calendar.min.js"></script>
+    <script src="pinch-zoom.js"></script>
+    <script src="saju-engine.js"></script>
+    <script src="script.js"></script>
+    <script src="saju-pwa-share.js"></script>
+</body>
+</html>

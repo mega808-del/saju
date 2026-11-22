@@ -67,6 +67,15 @@ charts.forEach(c => {
 });
 ok(4, absentOut === 0, `원국 미보유 십성 오출력: ${absentOut}건 (부재 조합 ${absentCharts}개 검사)`);
 
+/* ⑤ 핵심 풀이 전문 중복 — 명식마다 문장이 달라지는지 */
+const expert = new Map();
+charts.forEach(c => {
+    const t = norm(window.buildExpertReading(c.r, null));
+    expert.set(t, (expert.get(t) || 0) + 1);
+});
+const dupExpert = [...expert.values()].filter(v => v > 1).reduce((a, v) => a + v, 0);
+ok(5, dupExpert === 0, `핵심 풀이 완전 중복: ${dupExpert}건 (고유 ${expert.size}종 / 표본 ${N})`);
+
 /* 참고: 일간/계절/격국 분포 */
 const seasonSet = new Set(charts.map(c => c.profile.axis.season));
 const surfaceSet = new Set(charts.map(c => c.profile.axis.surface));
