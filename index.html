@@ -152,7 +152,11 @@
                                 <button type="button" class="cal-btn" data-jasi="midnight">자정분일</button>
                             </div>
                         </div>
-                        <p class="form-hint">※ 24시간제로 입력 (낮/밤 구분: 13:00=오후 1시, 06:25=새벽 6시 25분)</p>                                                    <p class="form-hint">※ 야자시분일: 23시 30분(서울 진태양시 23시) 이후 출생은 다음날 일주로 계산 (원광만세력과 동일)</p>
+                        <label class="lunar-leap-check" style="margin-top:8px;">
+                            <input type="checkbox" id="saju_val_dst" checked autocomplete="off" />
+                            <span>서머타임 자동 보정 (1948~51·1955~60·1987~88)</span>
+                        </label>
+                        <p class="form-hint">※ 24시간제로 입력 (낮/밤 구분: 13:00=오후 1시, 06:25=새벽 6시 25분)</p>                                                    <p class="form-hint">※ 야자시분일: 진태양시 23시 이후 출생은 다음날 일주로 계산 · 자정분일은 자정에 일주가 바뀝니다.</p>
                     </div>
 
                     <!-- ★ v5.6: 출생지 (지역) — 표준시 정책(KST 동경 135°) 유지, 기록/확장용 -->                    <div class="form-group">
@@ -172,7 +176,7 @@
                             <option value="jeonbuk">전북</option>
                             <option value="jeju">제주</option>
                         </select>
-                        <p class="form-hint">※ 사주 계산은 서울 진태양시(표준시 −30분 보정) 기준 — 지역 선택과 무관하게 동일 결과 (기록/확장용)</p>
+                        <p class="form-hint">※ 선택한 지역의 경도로 진태양시를 보정합니다. 미선택 시 서울 기준이며, 균시차·서머타임이 함께 적용됩니다.</p>
                     </div>
 
 
@@ -184,7 +188,7 @@
                             <span class="label-line"></span>
                         </div>
                         <div class="manse-preview-board card-glass" id="mansePreviewTable"></div>
-                        <p class="form-hint">※ 서울 진태양시(표준시 −30분 보정)·정밀 절기 입절·야자시분일 — 천을귀인·원광만세력과 동일 시간 규칙</p>
+                        <p class="form-hint">※ 정밀 진태양시(경도·균시차·서머타임)·정밀 절기 입절·자시 규칙 — 보정 내역은 결과 상단에 표시됩니다.</p>
                     </div>
 
                     <!-- 궁합 모드 토글 -->
@@ -301,21 +305,34 @@
                     </div>
                 </div>
 
-                <!-- ★ v5.5: 명리학자 핵심 풀이 (단정 문체, 핵심만) -->
-                <div class="section-label reveal">
-                    <span class="label-line"></span>
-                    <span class="label-text">명리학자 핵심 풀이</span>
-                    <span class="label-line"></span>
-                </div>
-                <div class="expert-reading-card reveal" id="expertReadingSection"></div>
-
-                <!-- ★ v5.6: 만세력 표 (천간·지지·지장간·12신살·대운수) — 사주팔자 카드와 중복되므로 이 표 하나만 표시 -->
+                <!-- ★ v7.0: 사주명식 (원광만세력·천을귀인과 동일한 4주·십성·지장간·12운성·신살·대운수) -->
                 <div class="section-label reveal">
                     <span class="label-line"></span>
                     <span class="label-text">사주팔자 · 만세력</span>
                     <span class="label-line"></span>
                 </div>
                 <div class="manse-result reveal" id="manseResultSection"></div>
+
+                <!-- ★ v7.0: 명리 통변 — '운세 보기' 클릭 시 6개 항목 통변과 아래 전체 풀이가 열린다 -->
+                <div class="section-label reveal">
+                    <span class="label-line"></span>
+                    <span class="label-text">명리 통변</span>
+                    <span class="label-line"></span>
+                </div>
+                <div class="expert-reading-card reveal" id="expertReadingSection"></div>
+
+                <!-- 8. 궁합 분석 (Compatibility Result Section) -->
+                <div id="compatResultContainer" style="display:none;">
+                    <div class="section-label reveal">
+                        <span class="label-line"></span>
+                        <span class="label-text">궁합 분석</span>
+                        <span class="label-line"></span>
+                    </div>
+                    <div class="compatibility-section" id="compatResultSection"></div>
+                </div>
+
+                <!-- ★ v7.0: 풀이 본문 — '운세 보기' 클릭 전에는 감춘다 -->
+                <div class="reading-body" id="readingBody" style="display:none;">
 
                 <!-- 2. 신강/신약, 용신, 희신, 격국 분석 -->
                 <div class="section-label reveal">
@@ -349,14 +366,6 @@
                 </div>
                 <div class="sipseong-section" id="sipseongSection"></div>
 
-                <!-- 6. 성격 및 특성 (Character) -->
-                <div class="section-label reveal">
-                    <span class="label-line"></span>
-                    <span class="label-text">성격 및 특성</span>
-                    <span class="label-line"></span>
-                </div>
-                <div class="character-card reveal" id="characterCard"></div>
-
                 <!-- 7. 12운성 & 12신살 & 형충파해 심화 -->
                 <div class="section-label reveal">
                     <span class="label-line"></span>
@@ -365,15 +374,13 @@
                 </div>
                 <div class="extra-analysis-section" id="extraAnalysisSection"></div>
 
-                <!-- 8. 궁합 분석 (Compatibility Result Section) -->
-                <div id="compatResultContainer" style="display:none;">
-                    <div class="section-label reveal">
-                        <span class="label-line"></span>
-                        <span class="label-text">궁합 분석</span>
-                        <span class="label-line"></span>
-                    </div>
-                    <div class="compatibility-section" id="compatResultSection"></div>
+                <!-- ★ v7.5: 정통 명리 데이터 심화 (음양오행·십성·지장간·합충형해파·신살·대운·세운) -->
+                <div class="section-label reveal">
+                    <span class="label-line"></span>
+                    <span class="label-text">정통 명리 심화</span>
+                    <span class="label-line"></span>
                 </div>
+                <div class="extra-analysis-section" id="myeongriDeepSection"></div>
 
                 <!-- 9. 연도별 운세 (15년 운세 + 상단 15년 클릭 버튼 탭) -->
                 <div class="section-label reveal">
@@ -385,6 +392,18 @@
                 <!-- Year Nav Buttons -->
                 <div class="year-nav" id="yearNav"></div>
                 <div class="yearly-fortune" id="yearlyFortune"></div>
+
+                <!-- ★ v7.0: 월운 (양력 1월~12월, 절기 월주) -->
+                <div class="section-label reveal">
+                    <span class="label-line"></span>
+                    <span class="label-text">월운 (양력)</span>
+                    <span class="label-line"></span>
+                </div>
+                <div class="monthly-nav reveal" id="monthlyNav"></div>
+                <div class="monthly-grid" id="monthlyGrid"></div>
+                <p class="form-hint" id="monthlyNote"></p>
+
+                </div><!-- /#readingBody -->
 
                 <!-- Footer -->
                 <div class="result-footer">
@@ -417,6 +436,15 @@
     <script src="https://cdn.jsdelivr.net/npm/korean-lunar-calendar@0.4.0/dist/korean-lunar-calendar.min.js"></script>
     <script src="pinch-zoom.js"></script>
     <script src="saju-engine.js"></script>
+    <!-- ★ v7.5: 정통 명리 데이터 모듈 (계산 로직 무변경, 해석 데이터만 추가) -->
+    <script src="myeongri/cheonganJiji.js"></script>
+    <script src="myeongri/ohaeng.js"></script>
+    <script src="myeongri/sipsung.js"></script>
+    <script src="myeongri/janggan.js"></script>
+    <script src="myeongri/hapChung.js"></script>
+    <script src="myeongri/sinsal.js"></script>
+    <script src="myeongri/daewunSeun.js"></script>
+    <script src="myeongri/myeongri-insight.js"></script>
     <script src="script.js"></script>
     <script src="saju-pwa-share.js"></script>
 </body>

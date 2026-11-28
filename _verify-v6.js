@@ -189,7 +189,7 @@ for (const [sy, sm, sd, sh] of [[1966, 11, 15, '10.5'], [1995, 5, 10, '14'], [19
 }
 if (!window.analyzeSinsal(window.calculateSaju(1966, 11, 15, '10.5', 'male', 'solar')).gil.some(g => g.name === '학당귀인')) d68.push('학당귀인 기준값 오류');
 const char68 = window.buildCharacterProfile(window.calculateSaju(1995, 5, 10, '14', 'female', 'solar')).html;
-if (!/⑤ 일주|⑥ 길신과 흉살|⑦ 무기와/.test(char68)) d68.push('성격 카드 5~7축 누락');
+if (!/① 일간|② 월지|③ 일지|④ 최다 십성/.test(char68)) d68.push('성격 카드 4축 누락');
 chk(d68.length === 0, `v6.8 일주·신살·공망 데이터 (문제 ${d68.length}${d68.length ? ': ' + d68.slice(0, 3).join(' / ') : ''})`);
 
 console.log(`\nFINAL: PASS ${pass} / FAIL ${fail}`);

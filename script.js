@@ -21,6 +21,7 @@ let selectedFullTime2 = '';
 
 // ★ v5.2: 자시 기준 (야자시분일 기본 - 표준 만세력과 동일)
 let selectedJasi = 'yajasi';
+let selectedDst = true;         // ★ v7.6: 서머타임 자동 보정
 
 let _lastResult = null;
 
@@ -43,7 +44,11 @@ function computeSaju(y, m, d, hour, gender, cal, leap, jasiRule) {
     try {
         // ★ v5.7: 서울 진태양시 보정(−30분) 도입 — 시(HH) + 분(MM)을 분수 시각(예: "11", "23.5")으로 엔진 전달.
         // 야자시(진태양시 23:00 = 표준시 23:30 이후) 처리는 엔진이 jasiRule과 함께 판정.
-        return { ok: true, result: window.calculateSaju(y, m, d, String(hour), gender, cal, !!leap, jasiRule || 'yajasi') };
+        return { ok: true, result: window.calculateSaju(y, m, d, String(hour), gender, cal, !!leap, jasiRule || 'yajasi', {
+            birthPlace: selectedBirthPlace || 'seoul_gg',
+            applyDst: selectedDst,
+            precise: true
+        }) };
     } catch (err) {
         console.error('사주 계산 오류:', err);
         return { ok: false, reason: 'calc-error' };
@@ -283,6 +288,12 @@ function setupFormEvents() {
         placeSel.addEventListener('change', () => { selectedBirthPlace = placeSel.value; });
     }
 
+    // ★ v7.6: 서머타임 보정 체크박스
+    const dstCb = $('#saju_val_dst');
+    if (dstCb) {
+        dstCb.addEventListener('change', () => { selectedDst = dstCb.checked; updateMansePreview(); });
+    }
+
     // ★ v5.2: 자시 기준 토글 (야자시분일 / 자정분일)
     if ($('#jasiToggle')) {
         $('#jasiToggle').addEventListener('click', (e) => {
@@ -401,7 +412,7 @@ function setupFormEvents() {
             return;
         }
         const result = c1.result;
-        _lastResult = { name, year: y, month: m, day: d, gender: selectedGender, cal: selectedCal, hour: selectedHour, fullTime: selectedFullTime, birthPlace: selectedBirthPlace, isIntercalation, jasi: selectedJasi, result };
+        _lastResult = { name, year: y, month: m, day: d, gender: selectedGender, cal: selectedCal, hour: selectedHour, fullTime: selectedFullTime, birthPlace: selectedBirthPlace, isIntercalation, jasi: selectedJasi, dst: selectedDst, result };
 
         displayResults(name, y, m, d, result);
 
@@ -515,7 +526,14 @@ function displayResults(name, year, month, day, result) {
 
     // Profile Card
     $('#profileName').textContent = name;
-    $('#profileGender').textContent = selectedGender === 'male' ? '♂ 남자' : '♀ 여자';
+
+    // ★ v7.0: 전통나이(세는나이) — 입춘 기준 명리학 올해로 계산
+    const now = new Date();
+    const currentYear = (typeof window.getMyeongriYear === 'function')
+        ? window.getMyeongriYear(now)
+        : now.getFullYear();
+    const koreanAge = currentYear - solarDate.year + 1;
+    $('#profileGender').textContent = `${selectedGender === 'male' ? '♂ 남자' : '♀ 여자'} · 전통나이(세는나이) ${koreanAge}세`;
     
     let birthStr = `양력 ${solarDate.year}년 ${solarDate.month}월 ${solarDate.day}일`;
     if (lunarDate) {
@@ -566,30 +584,24 @@ function displayResults(name, year, month, day, result) {
     // 5. 십성 분석 (Sipseong)
     renderSipseong(result);
 
-    // 6. 성격 및 특성 (Character)
-    const characterText = window.buildCharacterProfile
-        ? window.buildCharacterProfile(result).html
-        : window.generateCharacterAnalysis(dayGan, ohaengCount, pillarsData);
-    $('#characterCard').innerHTML = `<div class="character-text">${characterText}</div>`;
+    // 6. 성격 및 특성 — v7.1: 일간·일주·십성·오행·신살 축이 통변 ①③④⑥과 같은 사전을 쓰므로 중복 제거(통변으로 통합).
 
     // 7. 12운성 & 12신살 & 형충파해 심화
     renderExtraAnalysis(result);
 
+    // ★ v7.5: 정통 명리 데이터 심화 (음양오행·십성·지장간·합충형해파·신살·대운·세운)
+    renderMyeongriDeep(result);
+
     // 8. 연도별 세운 (입춘 기준 명리학 올해부터 15년) - v5.3
-    const now = new Date();
-    const currentYear = (typeof window.getMyeongriYear === 'function')
-        ? window.getMyeongriYear(now)          // 입춘 전이면 전년으로 판정 (예: 2027-01-15 → 2026)
-        : now.getFullYear();
-    const fortunes = window.generateAllFortunes(pillarsData, dayPillar.ganIdx, dayPillar.jiIdx, solarDate.year, currentYear, YEAR_COUNT);
+    const fortunes = window.generateAllFortunes(pillarsData, dayPillar.ganIdx, dayPillar.jiIdx, solarDate.year, currentYear, YEAR_COUNT, result.hourKnown !== false, result.daewoon.daewoons);
     renderBaseDateTime(now, currentYear, fortunes.length ? fortunes[0].ganjiKor : '');
     renderYearNav(fortunes);
     renderYearlyFortune(fortunes);
 
-    // ★ v5.5: 명리학자 핵심 풀이 + 만세력 표 (표준 시각 규칙 기반)
-    const expertEl = $('#expertReadingSection');
-    if (expertEl && window.buildExpertReading) {
-        expertEl.innerHTML = window.buildExpertReading(result, fortunes[0]);
-    }
+    // ★ v7.3: 폼의 '운세 보기' 한 번으로 통변까지 즉시 표시 (게이트 없음)
+    renderMasterReading(result, fortunes[0], currentYear);
+    // ★ v7.0: 월운 (양력) — 절기 월주 12개월
+    renderMonthly(result, currentYear);
     const manseEl = $('#manseResultSection');
     if (manseEl && window.buildManseHTML) {
         manseEl.innerHTML = window.buildManseHTML(result, { hourKnown: String(selectedHour) !== '' });
@@ -623,7 +635,6 @@ function renderDaewoon(daewoon) {
     let html = `
         <div class="daewoon-header">
             <div class="daewoon-info">
-                <span class="daewoon-badge">대운수 ${daewoon.startAge}세</span>
                 <span class="daewoon-direction">${daewoon.direction}</span>
                 <span class="daewoon-start">${Math.min(Math.max(first.startYear, nowYear), last.endYear)}년 ~ ${last.endYear}년</span>
             </div>
@@ -645,10 +656,10 @@ function renderDaewoon(daewoon) {
                         <span class="daewoon-ganji">${dw.ganjiKor} (${dw.ganji})</span>
                         <span class="daewoon-range">${dw.startYear}년 ~ ${dw.endYear}년</span>
                     </div>
-                    <div class="daewoon-title">${dw.index}대운 · ${dw.title} · ${dw.sipseong}</div>
+                    <div class="daewoon-title">${dw.index}대운 · ${dw.title} · ${dw.sipseong} · ${dw.wunseong} · ${dw.sinsal}</div>
                     <div class="daewoon-desc">${dw.desc}</div>
                     <div class="daewoon-years">
-                        ${(dw.years || []).filter(y => y.year >= nowYear).map(y => `<span class="daewoon-year${y.isCurrent ? ' now' : ''}"><em>${y.year}</em><b>${y.ganjiKor}</b><i>${y.sipseong}</i></span>`).join('')}
+                        ${(dw.years || []).filter(y => y.year >= nowYear).map(y => `<span class="daewoon-year${y.isCurrent ? ' now' : ''}"><em>${y.year}</em><b>${y.ganjiKor}</b><i>${y.sipseong} · ${y.wunseong}</i></span>`).join('')}
                     </div>
                 </div>
             </div>
@@ -677,11 +688,7 @@ function renderOhaeng(ohaengCount, dayGan) {
     });
     html += '</div>';
 
-    // v5.1: 오행 보충 조언 (입력값 기반 동적 문장)
-    if (window.getOhaengAdvice) {
-        const advice = window.getOhaengAdvice(ohaengCount, dayGan);
-        html += `<div class="ohaeng-advice">💡 ${advice}</div>`;
-    }
+    // ★ v7.1: 오행 보충 조언은 통변 ④항목과 중복되므로 막대 그래프만 표시한다.
 
     $('#ohaengSection').innerHTML = html;
 
@@ -696,24 +703,8 @@ function renderOhaeng(ohaengCount, dayGan) {
 
 /* ─── 십성 렌더링 ─── */
 function renderSipseong(result) {
-    const pillarsData = result.pillars;
-    const sipseongs = result.sipseongs;
-    const sipseongNames = ['년간', '월간', '일간(본인)', '시간'];
-    let html = '<div class="sipseong-grid">';
-    pillarsData.forEach((p, i) => {
-        const sipseong = sipseongs[i];
-        const ohaengClass = p.gan.ohaeng;
-        html += `
-            <div class="sipseong-item">
-                <div class="sipseong-icon ${ohaengClass}">${p.gan.hangul}</div>
-                <div class="sipseong-info">
-                    <div class="sipseong-name">${sipseongNames[i]}: ${sipseong}</div>
-                    <div class="sipseong-detail">${p.gan.hangul}(${p.gan.name}) · ${window.OHAENG_KOR[p.gan.ohaeng]}</div>
-                </div>
-            </div>
-        `;
-    });
-    html += '</div>';
+    // ★ v7.1: 위치별 십성 나열은 만세력 표와 중복되므로 제거 — 해설만 남긴다.
+    let html = '';
 
     // ★ v6.2: 원국(천간4+지지 본기4)에 실제로 있는 주(主) 십성만 해설한다.
     //    기존 sipseongs[2]는 '일간 vs 일간'이라 어떤 명식이든 항상 '비견'이었다(버그).
@@ -734,17 +725,18 @@ function renderSipseong(result) {
 /* ─── 12운성 / 12신살 렌더링 (v5.0: 개인별 의미 해설 동적 조합) ─── */
 function renderExtraAnalysis(result) {
     const pillarNames = ['년주', '월주', '일주', '시주'];
-    let html = '<div class="sipseong-detail-grid">';
-
-    result.wunseongs.forEach((w, i) => {
-        html += `
-            <div class="sipseong-detail-item">
-                <span class="sipseong-detail-label">${pillarNames[i]}</span>
-                <span class="sipseong-detail-text">12운성: <strong>${w}</strong> / 12신살: <strong>${result.sinsals[i]}</strong></span>
-            </div>
-        `;
-    });
-    html += '</div>';
+    // ★ v7.2: 같은 운성·신살이 두 자리에 겹쳐도 문장이 같아지지 않도록 자리별 꼬리를 붙인다.
+    const palaceTail = [
+        ' 집안과 초년의 인상으로 남습니다.',
+        ' 부모와 직장 환경에서 드러납니다.',
+        ' 배우자와 내 몸에서 반복됩니다.',
+        ' 자식과 노후에 그대로 이어집니다.'
+    ];
+    const withTail = (txt, i) => palaceTail[i]
+        ? String(txt).replace(/[.!?]\s*$/, '') + ' —' + palaceTail[i]
+        : txt;
+    // ★ v7.1: 위치별 12운성·12신살 나열은 만세력 표와 중복되므로 제거 — 해설만 남긴다.
+    let html = '';
 
     // 12운성 의미 해설
     if (result.wunseongDetails) {
@@ -755,7 +747,7 @@ function renderExtraAnalysis(result) {
             html += `
                 <div class="sipseong-detail-item">
                     <span class="sipseong-detail-label">${pillarNames[i]} · ${w.name}</span>
-                    <span class="sipseong-detail-text">${w.meaning}</span>
+                    <span class="sipseong-detail-text">${withTail(w.meaning, i)}</span>
                 </div>
             `;
         });
@@ -771,7 +763,7 @@ function renderExtraAnalysis(result) {
             html += `
                 <div class="sipseong-detail-item">
                     <span class="sipseong-detail-label">${pillarNames[i]} · ${s.name}</span>
-                    <span class="sipseong-detail-text">${s.meaning}</span>
+                    <span class="sipseong-detail-text">${withTail(s.meaning, i)}</span>
                 </div>
             `;
         });
@@ -825,6 +817,15 @@ function renderExtraAnalysis(result) {
         html += '</div></div>';
     }
     $('#extraAnalysisSection').innerHTML = html;
+}
+
+/* ─── ★ v7.5: 정통 명리 데이터 심화 렌더링 (myeongri/*) ─── */
+function renderMyeongriDeep(result) {
+    const el = $('#myeongriDeepSection');
+    if (!el) return;
+    el.innerHTML = (typeof window.buildMyeongriDeepReading === 'function')
+        ? window.buildMyeongriDeepReading(result)
+        : '';
 }
 
 /* ─── 궁합 표시 ─── */
@@ -968,7 +969,7 @@ function renderYearlyFortune(fortunes) {
                 <div class="fortune-year-header">
                     <div class="fortune-year-title">
                         <span class="fortune-year-num">${f.year}년</span>
-                        <span class="fortune-year-ganji">${f.ganjiKor}(${f.ganji}) · ${f.sipseong}</span>
+                        <span class="fortune-year-ganji">${f.ganjiKor}(${f.ganji}) · ${f.sipseong} · ${f.wunseong} · ${f.sinsal}</span>
                     </div>
                     <span class="fortune-age">세는나이 ${f.age}세</span>
                 </div>
@@ -1016,6 +1017,79 @@ function renderYearlyFortune(fortunes) {
         `;
     });
     container.innerHTML = html;
+}
+
+/* ═══════════════════════════════════════════
+   ★ v7.3: 50년 명리학자 통변 — '운세 보기' 한 번에 바로 생성
+   - 폼 제출(운세 보기) 시 게이트 없이 통변과 전체 풀이를 바로 펼친다.
+   ═══════════════════════════════════════════ */
+function renderMasterReading(result, fortune, currentYear) {
+    const el = $('#expertReadingSection');
+    if (!el || typeof window.buildMasterReading !== 'function') return;
+    el.innerHTML = window.buildMasterReading(result, { currentFortune: fortune, year: currentYear });
+    const rb = $('#readingBody');
+    if (rb) rb.style.display = 'block';
+}
+
+/* ═══════════════════════════════════════════
+   ★ v7.0: 월운 (양력) — 절기 월주 12개월
+   ═══════════════════════════════════════════ */
+let _monthlyState = null;
+
+function renderMonthly(result, year) {
+    _monthlyState = { result, year };
+    renderMonthlyNav();
+    renderMonthlyGrid();
+}
+
+function renderMonthlyNav() {
+    const nav = $('#monthlyNav');
+    if (!nav || !_monthlyState) return;
+    const { year } = _monthlyState;
+    const curYear = (typeof window.getMyeongriYear === 'function')
+        ? window.getMyeongriYear() : new Date().getFullYear();
+    nav.innerHTML = `
+        <button type="button" class="month-nav-btn" data-dir="-1">‹ ${year - 1}년</button>
+        <span class="month-nav-label">${year}년 월운 · 양력 1월~12월${year === curYear ? ' · 올해' : ''}</span>
+        <button type="button" class="month-nav-btn" data-dir="1">${year + 1}년 ›</button>`;
+
+    nav.onclick = (e) => {
+        const btn = e.target.closest('.month-nav-btn');
+        if (!btn || !_monthlyState) return;
+        const next = _monthlyState.year + parseInt(btn.dataset.dir, 10);
+        if (next < 1900 || next > 2100) return;
+        _monthlyState.year = next;
+        renderMonthlyNav();
+        renderMonthlyGrid();
+    };
+}
+
+function renderMonthlyGrid() {
+    const grid = $('#monthlyGrid');
+    if (!grid || !_monthlyState) return;
+    if (typeof window.getMonthlyFortunes !== 'function') return;
+    const { result, year } = _monthlyState;
+    const list = window.getMonthlyFortunes(result, year);
+
+    grid.innerHTML = list.map(m => `
+        <div class="month-card${m.isCurrent ? ' current' : ''}">
+            <div class="month-card-head">
+                <span class="month-num">${m.month}월${m.isCurrent ? ' · 이번 달' : ''}</span>
+                <span class="month-ganji">${m.ganjiKor}<em>${m.ganji}</em></span>
+            </div>
+            <div class="month-card-meta">
+                <span>${m.sipseong}</span>
+                <span>${m.wunseong}</span>
+                <span class="month-fit ${m.fit === '용신' ? 'yong' : (m.fit === '기신' ? 'gi' : '')}">${m.fit}</span>
+            </div>
+            <div class="month-card-ipjeol">절입 ${m.ipjeol || '—'} · 지지 ${m.jiSipseong}</div>
+            <p class="month-card-text">${m.text}</p>
+        </div>`).join('');
+
+    const note = $('#monthlyNote');
+    if (note) {
+        note.textContent = `※ ${year}년 양력 1월~12월 · 절기(節氣) 월주 기준입니다. 합·충·형·파·해는 원국(년지·월지·일지·시지)과의 관계입니다.`;
+    }
 }
 
 function escHtml(str) {
@@ -1102,6 +1176,10 @@ function loadSavedData() {
     if (data.jasi) {
         selectedJasi = data.jasi;
         if ($('#jasiToggle')) setActiveToggle('#jasiToggle .cal-btn', data.jasi, 'jasi');
+    }
+    if (data.dst !== undefined && $('#saju_val_dst')) {
+        selectedDst = !!data.dst;
+        $('#saju_val_dst').checked = selectedDst;
     }
 
     // 궁합 모드 복원

@@ -1004,3 +1004,192 @@ select.form-input option {
 @media (max-width: 380px) {
     .daewoon-years { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* ═══════════════════════════════════════════
+   ★ v7.0: 50년 명리 통변 게이트 + 월운(양력)
+   ═══════════════════════════════════════════ */
+.master-gate {
+    padding: 18px 16px;
+    border-radius: 14px;
+    background: rgba(241, 196, 15, 0.05);
+    border: 1px solid rgba(241, 196, 15, 0.28);
+}
+
+.master-gate-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+}
+
+.master-gate-badge {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    padding: 3px 8px;
+    border-radius: 999px;
+    color: #1a1206;
+    background: linear-gradient(135deg, var(--gold-bright), var(--gold-light, #f7dc6f));
+}
+
+.master-gate-title {
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--gold-bright);
+}
+
+.master-gate-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+}
+
+.master-gate-grid b { color: var(--text-primary, #f5f2e8); font-weight: 700; }
+
+.master-gate-ohaeng {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    letter-spacing: 0.02em;
+    margin-bottom: 14px;
+}
+
+.btn-master-reading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    width: 100%;
+    padding: 14px 12px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    color: #1a1206;
+    background: linear-gradient(135deg, #f1c40f, #e6a817);
+    box-shadow: 0 6px 18px rgba(241, 196, 15, 0.22);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.btn-master-reading:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(241, 196, 15, 0.32); }
+.btn-master-reading span { font-size: 1.02rem; font-weight: 900; letter-spacing: 0.03em; }
+.btn-master-reading em { font-style: normal; font-size: 0.72rem; font-weight: 600; opacity: 0.82; }
+
+.master-gate-hint {
+    margin-top: 10px;
+    font-size: 0.72rem;
+    line-height: 1.6;
+    color: var(--text-secondary);
+}
+
+.master-reading { font-size: 0.9rem; line-height: 1.8; color: var(--text-primary, #f5f2e8); }
+
+.master-reading-lead {
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    border-radius: 10px;
+    border-left: 3px solid var(--gold-bright);
+    background: rgba(241, 196, 15, 0.07);
+    font-size: 0.85rem;
+    line-height: 1.75;
+}
+
+.master-block { padding: 14px 0; border-top: 1px dashed rgba(255, 255, 255, 0.08); }
+.master-block:first-of-type { border-top: none; padding-top: 0; }
+
+.master-block h4 {
+    margin-bottom: 8px;
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--gold-bright);
+    letter-spacing: 0.01em;
+}
+
+.master-block p { margin-bottom: 8px; color: var(--text-primary, #f5f2e8); }
+.master-block p:last-child { margin-bottom: 0; }
+.master-block strong { color: var(--gold-bright); }
+
+.master-reading-foot {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.08);
+    font-size: 0.74rem;
+    line-height: 1.6;
+    color: var(--text-secondary);
+}
+
+.monthly-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.month-nav-btn {
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(241, 196, 15, 0.3);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--gold-bright);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.month-nav-label { font-size: 0.82rem; font-weight: 700; color: var(--text-primary, #f5f2e8); }
+
+.monthly-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+}
+
+.month-card {
+    padding: 10px;
+    border-radius: 10px;
+    background: var(--bg-card);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.month-card.current {
+    border-color: var(--gold-bright);
+    background: rgba(241, 196, 15, 0.1);
+    box-shadow: 0 0 10px rgba(241, 196, 15, 0.25);
+}
+
+.month-card-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+
+.month-num { font-size: 0.76rem; font-weight: 800; color: var(--text-secondary); }
+.month-card.current .month-num { color: var(--gold-bright); }
+.month-ganji { font-size: 0.92rem; font-weight: 800; color: var(--gold-bright); }
+.month-ganji em { font-style: normal; margin-left: 4px; font-size: 0.72rem; color: var(--text-secondary); font-weight: 600; }
+
+.month-card-meta { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 5px; }
+
+.month-card-meta span {
+    font-size: 0.66rem;
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-secondary);
+}
+
+.month-card-meta .month-fit { color: var(--text-secondary); }
+.month-card-meta .month-fit.yong { background: rgba(39, 174, 96, 0.18); color: #6ee7a8; }
+.month-card-meta .month-fit.gi { background: rgba(231, 76, 60, 0.18); color: #f08a80; }
+
+.month-card-ipjeol { font-size: 0.64rem; color: var(--text-secondary); margin-bottom: 5px; }
+.month-card-text { font-size: 0.74rem; line-height: 1.6; color: var(--text-primary, #f5f2e8); }
+
+@media (max-width: 420px) {
+    .monthly-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
