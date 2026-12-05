@@ -1,5 +1,8 @@
 'use strict';
-const CACHE = 'saju-pwa-20261205-v3';
+/* ★ v11.0: 계산 파일 교체가 즉시 반영되도록 캐시 이름을 올리고,
+   모든 요청을 HTTP 캐시(max-age 600초)까지 건너뛰어 네트워크에서 새로 받는다.
+   네트워크가 실패하면 마지막으로 저장된 사본으로 동작한다(오프라인 지원 유지). */
+const CACHE = 'saju-pwa-20261205-v4';
 const ASSETS = ['./', './index.html', './styles.css', './saju-pwa-share.css',
     './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './calendar.svg',
     './vendor-kor-lunar.min.js', './vendor-lunar-adapter.js', './pinch-zoom.js',
@@ -8,16 +11,33 @@ const ASSETS = ['./', './index.html', './styles.css', './saju-pwa-share.css',
     './myeongri-janggan.js', './myeongri-hapChung.js', './myeongri-sinsal.js',
     './myeongri-daewunSeun.js', './myeongri-myeongri-insight.js', './saju-voice.js'];
 self.addEventListener('install', event => {
-    event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()));
+    event.waitUntil((async () => {
+        const cache = await caches.open(CACHE);
+        await Promise.all(ASSETS.map(async url => {
+            try {
+                const res = await fetch(new Request(url, { cache: 'reload' }));
+                if (res && res.ok) await cache.put(url, res.clone());
+            } catch (err) { /* 오프라인 설치: 건너뛰고 다음 접속에서 채운다 */ }
+        }));
+        await self.skipWaiting();
+    })());
 });
 self.addEventListener('activate', event => {
-    event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('saju-pwa-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
+    event.waitUntil(caches.keys()
+        .then(keys => Promise.all(keys.filter(k => k.startsWith('saju-pwa-') && k !== CACHE).map(k => caches.delete(k))))
+        .then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', event => {
-    const req=event.request;
-    if(req.method!=='GET'||!req.url.startsWith(self.registration.scope)) return;
-    event.respondWith(fetch(req).catch(async()=>{
-        const cached=await caches.match(req,{ignoreSearch:true});
-        return cached || (req.mode==='navigate' ? await caches.match('./index.html') : Response.error());
-    }));
+    const req = event.request;
+    if (req.method !== 'GET' || !req.url.startsWith(self.registration.scope)) return;
+    event.respondWith((async () => {
+        try {
+            const fresh = await fetch(req.url, { cache: 'reload', credentials: 'same-origin' });
+            if (fresh && fresh.ok) return fresh;
+            throw new Error('network response not ok');
+        } catch (err) {
+            const cached = await caches.match(req, { ignoreSearch: true });
+            return cached || (req.mode === 'navigate' ? await caches.match('./index.html') : Response.error());
+        }
+    })());
 });

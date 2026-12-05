@@ -2,14 +2,14 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const ctx=vm.createContext({console});ctx.window=ctx;
 const html=fs.readFileSync('index.html','utf8');
-const scripts=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(x=>!x.startsWith('http'));
+const scripts=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1].split('?')[0]).filter(x=>!x.startsWith('http'));
 for(const file of scripts) assert.ok(fs.existsSync(file),file);
 for(const file of scripts.filter(x=>!['script.js','pinch-zoom.js','saju-pwa-share.js'].includes(x))) vm.runInContext(fs.readFileSync(file,'utf8'),ctx,{filename:file});
 const check=code=>vm.runInContext(code,ctx);
 let count=0;
 function test(name,fn){fn();count++;console.log('PASS '+name);}
 test('all local html assets and manifest icons exist',()=>{
- for(const m of html.matchAll(/(?:src|href)="([^"#]+)"/g))if(!/^(https?:|data:|mailto:)/.test(m[1]))assert.ok(fs.existsSync(m[1]),m[1]);
+ for(const m of html.matchAll(/(?:src|href)="([^"#]+)"/g)){const u=m[1].split('?')[0];if(!/^(https?:|data:|mailto:)/.test(u))assert.ok(fs.existsSync(u),u);}
  for(const icon of JSON.parse(fs.readFileSync('manifest.json','utf8')).icons)assert.ok(fs.existsSync(icon.src));
 });
 test('96 KASI solar term boundaries',()=>{
