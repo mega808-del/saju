@@ -78,8 +78,8 @@ chk(/table-layout:\s*fixed/.test(tbl) && /width:\s*100%/.test(tbl), 'v11.3 CSS: 
 chk(/vertical-align:\s*top/.test(cssRule('.manse-table th, .manse-table td {')), 'v11.3 CSS: 칸 세로 정렬 top(한자 칸이 아래로 처지지 않음)');
 chk(/width:\s*50px/.test(cssRule('.manse-hl {')) && /calc\(\(100% - 50px\) \/ 4\)/.test(cssRule('.manse-hc {')), 'v11.3 CSS: 라벨 50px + 4주 열 정확히 4등분');
 chk(/flex-shrink:\s*0/.test(cssRule('.manse-char {')), 'v11.3 CSS: 한자 칩 flex-shrink 0(폭 고정)');
-chk(/min-height:\s*2\.5em/.test(cssRule('.manse-wunseong {')), 'v11.3 CSS: 봉·거 두 줄 자리 확보');
-chk(/align-items:\s*flex-start/.test(cssRule('.jijanggan-col {')), 'v11.3 CSS: 지장간 칸 위쪽 정렬');
+chk(/min-height:\s*2\.6em/.test(cssRule('.manse-wunseong {')), 'v11.3 CSS: 봉·거 두 줄 자리 확보(v11.4 2.6em)');
+chk(/flex-direction:\s*column/.test(cssRule('.jijanggan-col {')), 'v11.4 CSS: 지장간 칸 위쪽 정렬(세로 column)');
 chk(/justify-content:\s*flex-start/.test(cssRule('.manse-pack {')), 'v11.3 CSS: 주 칸 위쪽 정렬(justify-content flex-start)');
 // 1984-03-03 10시: 子(2개) + 寅·申·巳(3개) — 2개/3개 지장간이 함께 나오는 비개인정보 검증일
 const rJj = window.calculateSaju(1984, 3, 3, '10', 'male', 'solar');
@@ -88,6 +88,27 @@ chk((htmlJj.match(/jijanggan-col/g) || []).length === 4, 'v11.3 표: 지장간 4
 chk((window.buildManseHTML(rJj, { hourKnown: false }).match(/jijanggan-col/g) || []).length === 3, 'v11.3 표: 시간 모름이면 지장간 래퍼 3개');
 chk(/jijanggan-col\"><span class="manse-hidden">/.test(htmlJj), 'v11.3 표: 지장간 첫 칸이 래퍼 안에서 바로 시작(위쪽 정렬)');
 chk((htmlJj.match(/manse-hc/g) || []).length === 4, 'v11.3 표: 4주 머리글 모두 manse-hc(동일 폭 클래스)');
+
+// [9] ★ v11.4: 지장간 세로 쌓기(가로 겹침 0) · 지지 아래 봉·거 흰색 또렷
+const jjc = cssRule('.jijanggan-col {');
+chk(/flex-direction:\s*column/.test(jjc) && !/flex-direction:\s*row/.test(jjc), 'v11.4 CSS: 지장간이 칸 안에서 세로로 쌓인다(가로 나열 아님)');
+chk(/align-items:\s*center/.test(jjc) && /justify-content:\s*flex-start/.test(jjc), 'v11.4 CSS: 지장간 가운데 정렬 + 위쪽 시작(2·3개 열 첫 글자 높이 동일)');
+chk(/gap:\s*4px/.test(jjc) && /width:\s*100%/.test(jjc), 'v11.4 CSS: 지장간 칸 간격 4px·폭 100%(칸 넘침 없음)');
+const mh = cssRule('.manse-hidden {');
+chk(/flex-direction:\s*column/.test(mh) && /padding:\s*1px 0/.test(mh), 'v11.4 CSS: 지장간 한 항목(칩+십성) 세로 배치·안쪽 여백');
+chk(/color:\s*#eef2ff/.test(cssRule('.manse-hidden em {')), 'v11.4 CSS: 지장간 십성 라벨 밝은 흰색(#eef2ff)');
+const wun = cssRule('.manse-wunseong {');
+chk(/#f8fafc|#ffffff/.test(wun) && /opacity:\s*1/.test(wun), 'v11.4 CSS: 봉·거 밝은 흰색·opacity 1(회색 아님)');
+chk(/font-size:\s*0\.68rem/.test(wun) && /font-weight:\s*500/.test(wun), 'v11.4 CSS: 봉·거 0.68rem·weight 500');
+chk(/line-height:\s*1\.3/.test(wun) && /min-height:\s*2\.6em/.test(wun), 'v11.4 CSS: 봉·거 줄간 1.3·두 줄 자리 2.6em');
+chk(css.includes('.manse-wunseong { font-size: 0.64rem; }'), 'v11.4 CSS: 480px 이하 봉·거 0.64rem');
+// 구조: 지장간 각 열 = 칸 래퍼 1개 + 칩마다 십성 라벨 1개(라벨 없는 칩·겹침 없음)
+const hiddenItems = [...htmlJj.matchAll(/<span class="manse-hidden"><span[^>]*class="manse-char[^"]*"[^>]*>([^<]+)<\/span><em>([^<]+)<\/em><\/span>/g)];
+const hiddenTotal = rJj.pillars.reduce((n, p) => n + p.ji.hiddenGans.length, 0);
+chk(hiddenItems.length === hiddenTotal && hiddenItems.length >= 9, `v11.4 표: 지장간 항목 ${hiddenItems.length}개 모두 '칩+십성' 한 묶음(기대 ${hiddenTotal})`);
+chk(hiddenItems.every(m => /^[\u4e00-\u9fff]$/.test(m[1]) && m[2].length >= 1 && m[2].length <= 2), 'v11.4 표: 지장간 항목마다 한자 1자 + 십성 라벨(뭉침 없음)');
+const colCounts = [...htmlJj.matchAll(/jijanggan-col">([\s\S]*?)<\/td>/g)].map(m => (m[1].match(/manse-hidden/g) || []).length);
+chk(colCounts.join(',') === '3,3,2,3' || colCounts.join(',') === '2,3,3,3' || colCounts.every(c => c >= 1 && c <= 3), `v11.4 표: 열마다 지장간 2~3개가 자기 칸 안에만(${colCounts.join(',')})`);
 
 console.log(`\nFINAL: PASS ${pass} / FAIL ${fail}`);
 process.exit(fail > 0 ? 1 : 0);

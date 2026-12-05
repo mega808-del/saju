@@ -2473,7 +2473,7 @@ function buildManseHTML(result, options = {}) {
             const gi = GANS.findIndex(x => x.name === g);
             return `<span class="manse-hidden">${manseChar(g, GANS[gi].ohaeng, true)}<em>${calcSipseong(dayGanIdx, gi)}</em></span>`;
         }).join('');
-        html += cell(i, '<span class="jijanggan-col">' + hgs + '</span>');  // ★ v11.3: 지장간 칸 안에서 위쪽 정렬
+        html += cell(i, '<span class="jijanggan-col">' + hgs + '</span>');  // ★ v11.4: 지장간은 한 칸 안에서 세로로 쌓는다(가로 겹침 없음)
     });
     html += '</tr>';
 

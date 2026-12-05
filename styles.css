@@ -887,27 +887,35 @@ body {
 .mo-earth { background: #f1c40f; color: #3a2e00; }
 .mo-metal { background: #f5f6fa; color: #333333; }
 .mo-water { background: #0d0d0d; color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.4); }
-/* ★ v11.3: 지장간 — 칸 안에서 위쪽 정렬(align-items: flex-start)로 통일.
-   2개짜리 지장간(예: 酉의 庚·辛)의 첫 글자가 3개짜리(예: 寅의 戊·丙·甲)의 첫 글자와 같은 높이에 선다. */
+/* ★ v11.4: 지장간 — 한 칸 안에서 세로로 쌓는다(flex-direction: column).
+   v11.3에서 row로 둔 탓에 2~3개 지장간이 옆으로 나란히 서며 이웃 칸(비견견·편관관·편재인)까지 넘쳐 겹쳤다.
+   이제 지장간 글자(작은 한자 칩)와 그 아래 십성(정관·편인·겁재…)이 한 줄 세로로 서고, 칸 위쪽(justify-content: flex-start)에서 시작해
+   2개짜리(酉·子·卯)와 3개짜리 열의 첫 글자 높이가 같다. 가로 넘침은 0. */
 .jijanggan-col {
-    display: flex; flex-direction: row; justify-content: center; align-items: flex-start;
-    gap: 3px; width: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    gap: 4px; width: 100%; max-width: 100%; overflow: visible;
 }
-.manse-hidden { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0; flex: 0 0 auto; }
+.manse-hidden {
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    gap: 2px; margin: 0; padding: 1px 0; flex: 0 0 auto; max-width: 100%;
+}
 .manse-hidden .manse-char { display: inline-flex; }
 .manse-sub { display: block; font-size: 0.7rem; font-weight: 800; color: #ffffff; margin-top: 2px; line-height: 1.2; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); }
-/* ★ v11.2: 지지 십성 — 천간 십성과 같은 기준으로 읽힌다. 12운성 봉·거는 한 단계 작고 차분한 색으로 둔다. */
+/* ★ v11.2: 지지 십성 — 천간 십성과 같은 기준으로 읽힌다(금색).
+   ★ v11.4: 12운성 봉·거는 흐린 회청색을 버리고 밝은 흰색으로 또렷하게 — 지지 아래에서 바로 읽히게 한다. */
 .manse-jisip { font-size: 0.72rem; font-weight: 800; color: #ffd76a; letter-spacing: 0.01em; line-height: 1.25; min-height: 1.25em; }
-/* ★ v11.3: 봉·거는 두 줄 자리를 늘 비워 둔다 — 1줄 열과 2줄 열의 행 높이가 달라지지 않는다. */
+/* ★ v11.3: 봉·거는 두 줄 자리를 늘 비워 둔다 — 1줄 열과 2줄 열의 행 높이가 달라지지 않는다.
+   ★ v11.4: 밝은 흰색(#f8fafc)·opacity 1·한 단계 큰 글씨(0.68rem/500)로 지지 아래에서도 또렷하게 읽힌다. */
 .manse-wunseong {
-    font-size: 0.58rem; font-weight: 700; color: #c3cddc; letter-spacing: -0.01em;
-    line-height: 1.25; min-height: 2.5em; width: 100%;
+    font-size: 0.68rem; font-weight: 500; color: #f8fafc; opacity: 1; letter-spacing: -0.01em;
+    line-height: 1.3; min-height: 2.6em; width: 100%;
     display: flex; align-items: center; justify-content: center; text-align: center;
     word-break: keep-all;
 }
 .manse-sinsal { color: #ffffff; font-weight: 800; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); }
 .manse-hidden-cell { font-size: 0.7rem; line-height: 1.3; }
-.manse-hidden em { display: block; font-style: normal; font-size: 0.62rem; font-weight: 700; color: #ffffff; }
+/* ★ v11.4: 지장간 십성 라벨 — 칩 아래 한 줄, 밝은 흰색으로 겹침·뭉침 없이 읽히게. */
+.manse-hidden em { display: block; font-style: normal; font-size: 0.62rem; font-weight: 700; color: #eef2ff; line-height: 1.15; text-align: center; white-space: nowrap; }
 /* ★ v11.3: 시간 모름 ‘—’는 한자 칩(34px)과 같은 높이에 서게 둔다(칸 위쪽 정렬 기준). */
 .manse-none { display: block; color: var(--text-muted); font-size: 0.9rem; line-height: 34px; }
 
@@ -963,13 +971,16 @@ body {
     /* ★ v11.2: 360~400px 폰에서 지지 십성·봉·거가 줄바꿈 없이 서게 보이도록 한 단계씩 좁힌다. */
     .manse-pack { gap: 3px; }
     .manse-jisip { font-size: 0.7rem; }
-    .manse-wunseong { font-size: 0.55rem; }
+    /* ★ v11.4: 360~400px 폰에서도 봉·거가 밝고 또렷하게(0.64rem). */
+    .manse-wunseong { font-size: 0.64rem; }
     .manse-sub { margin-top: 1px; }
     /* ★ v11.3: 360px 폰에서도 4주 열 폭이 같도록 라벨 열을 조금 줄이고, 지장간 3개가 칸 안에 들어가게 칩을 줄인다. */
     .manse-hl { width: 44px; }
     .manse-hc { width: calc((100% - 44px) / 4); }
     .manse-char-sm { width: 20px; height: 20px; font-size: 0.64rem; }
-    .jijanggan-col { gap: 2px; }
+    .jijanggan-col { gap: 3px; }
+    .manse-hidden { gap: 1.5px; }
+    .manse-hidden em { font-size: 0.6rem; }
     .manse-rl { font-size: 0.68rem; }
 }
 
@@ -978,9 +989,10 @@ body {
     .manse-hl { width: 40px; }
     .manse-hc { width: calc((100% - 40px) / 4); }
     .manse-char-sm { width: 18px; height: 18px; font-size: 0.58rem; }
-    .jijanggan-col { gap: 1.5px; }
+    .jijanggan-col { gap: 2px; }
     .manse-jisip { font-size: 0.66rem; }
-    .manse-wunseong { font-size: 0.52rem; }
+    .manse-wunseong { font-size: 0.58rem; }
+    .manse-hidden em { font-size: 0.56rem; }
 }
 
 @media print {
