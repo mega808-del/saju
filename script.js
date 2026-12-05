@@ -643,7 +643,7 @@ function renderDaewoon(daewoon) {
     // ★ v11.1: 원광만세력 — 절입일과 출생일의 날짜 수(시각 제외) ÷ 3, 첫 대운은 소수점 표기
     const firstAgeLabel = (daewoon.startAgeLabel !== undefined) ? daewoon.startAgeLabel : daewoon.startAge;
     const calcDetail = daewoon.diffDays
-        ? `기산 ${firstAgeLabel}세 · ${Math.round(daewoon.diffDays * 100) / 100}일 ÷ 3 = ${daewoon.startAgeExact.toFixed(2)}년 → 첫 대운 ${firstAgeLabel}세 · 2대운부터 ${daewoon.startAge}세(반올림)`
+        ? `기산 ${firstAgeLabel}세 · ${Math.round(daewoon.diffDays * 100) / 100}일 ÷ 3 = ${daewoon.startAgeExact.toFixed(2)}년 → 첫 대운 ${firstAgeLabel}세${daewoon.daewoons[1] ? ` · 2대운 ${daewoon.daewoons[1].startAge}세부터 10년 단위` : ''}`
         : '절입 시각 산출 불가 → 최소 대운수 1세 적용';
     let html = `
         <div class="daewoon-header">

@@ -2485,7 +2485,7 @@ function buildManseHTML(result, options = {}) {
         : (result.jasiRule === 'jojasi' ? '조자시분일(23시부터 다음날 일주·시주)' : '야자시분일(당일 일주·다음날 자시)');
     html += `
         <div class="manse-meta">
-            <span class="manse-meta-item">📐 대운수 ${typeof dw.startAgeLabel === 'string' ? dw.startAgeLabel : dw.startAge}세${dw.diffDays ? ` (기산 ${Math.round(dw.diffDays * 100) / 100}일 ÷ 3 = ${dw.startAgeExact.toFixed(2)}년 · 2대운부터 ${dw.startAge}세)` : ''} ${dirKor}${cdw ? ` · 현재 ${cdw.ganjiKor}운(${typeof cdw.startAgeLabel === 'string' ? cdw.startAgeLabel : cdw.startAge}~${cdw.endAge}세)` : ''}</span>
+            <span class="manse-meta-item">📐 대운수 ${typeof dw.startAgeLabel === 'string' ? dw.startAgeLabel : dw.startAge}세${dw.diffDays ? ` (기산 ${Math.round(dw.diffDays * 100) / 100}일 ÷ 3 = ${dw.startAgeExact.toFixed(2)}년 · 첫 대운 ${dw.startAgeLabel}세${dw.daewoons[1] ? ` · 2대운 ${dw.daewoons[1].startAge}세부터 10년 단위` : ''})` : ''} ${dirKor}${cdw ? ` · 현재 ${cdw.ganjiKor}운(${typeof cdw.startAgeLabel === 'string' ? cdw.startAgeLabel : cdw.startAge}~${cdw.endAge}세)` : ''}</span>
             <span class="manse-meta-item">🕐 ${jasiKor} · 정밀 절기 입절</span>
             <span class="manse-meta-item">🌱 12운성 봉법(일간 기준)·거법(각 주 천간 기준) · 납음오행</span>
             ${result.timeMeta ? `<span class="manse-meta-item">🌞 ${result.timeMeta.method} · 경도 ${result.timeMeta.longitudeCorrection}분 · ${result.timeMeta.equationOfTimeApplied ? `균시차 ${result.timeMeta.equationOfTime}분` : '균시차 미적용'} · ${result.timeMeta.dstApplied ? '서머타임 적용' : '표준시'}</span>` : ''}
