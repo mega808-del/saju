@@ -47,7 +47,7 @@ test('unknown birth hour, correct family palaces and distributions',()=>{
 test('render normal and unknown-time cases, no undefined or NaN',()=>{
  assert.equal(check("(()=>{for(const h of [0,12,23.5,''])for(const g of ['male','female']){const r=calculateSaju(1990,6,7,h,g);for(const x of [buildManseHTML(r),buildMasterReading(r),buildExpertReading(r),buildMyeongriDeepReading(r)])if(/undefined|NaN/.test(x))return false;}return true;})()"),true);
 });
-test('no fictitious current decade for a newborn',()=>{
- assert.equal(check("(()=>{const n=new Date(),r=calculateSaju(n.getFullYear(),n.getMonth()+1,n.getDate(),12,'male');return !r.daewoon.daewoons.some(d=>d.isCurrent)&&/아직 첫 대운이 시작되/.test(buildMasterReading(r));})()"),true);
+test('newborn current decade matches the table years (v11.6 A2)',()=>{
+ assert.equal(check("(()=>{const n=new Date(),r=calculateSaju(n.getFullYear(),n.getMonth()+1,n.getDate(),12,'male');const my=getMyeongriYear();const cur=r.daewoon.daewoons.filter(d=>d.isCurrent);const okCur=cur.every(d=>my>=d.startYear&&my<=d.endYear);const t=buildMasterReading(r);const wrong=cur.length>0&&/아직 첫 대운이 시작되/.test(t);const noneWrong=cur.length===0&&!/현재 대운은/.test(t);return okCur&&!wrong&&!noneWrong;})()"),true);
 });
 console.log('PASS '+count+' / FAIL 0');

@@ -120,7 +120,7 @@ function solarToLunar(solarYear, solarMonth, solarDay) {
    ★ v5.2 정밀 절기(節氣) 엔진 - 천문 근사 공식 (NOAA/AA 태양황경 기준)
    - 태양 황경이 15° 간격(입춘=315°)을 지나는 시각을 뉴턴 반복으로 계산
    - 정확도 약 ±1~2분 (사주 월주/연주/대운 기산 경계 판정에 충분)
-   - 검증 앵커: 2024 입춘=2/4 16:27 KST / 2000 입춘=2/4 21:40 / 1984 입춘=2/5 00:19
+   - 검증 앵커: 2024 입춘=2/4 17:27 KST / 2000 입춘=2/4 21:40 / 1984 입춘=2/5 00:19
                / 1992 청명=4/4 21:45 / 2024 동지=12/21 18:21
    ═══════════════════════════════════════════ */
 const RAD = Math.PI / 180;
@@ -451,7 +451,7 @@ function calcDaewoonStartAge(birthDate, isForward, dateBasis) {
     const quotient = Math.floor(startAgeExact);
     const remainderDays = diffDays - quotient * 3;
     const startAgeMonths = Math.round(remainderDays * 4);          // 1일 = 4개월
-    const startAgeDecimal = Math.floor(startAgeExact * 10) / 10;   // 원광만세력 첫 대운 표기(소수점 버림)
+    const startAgeDecimal = Math.max(1, Math.floor(startAgeExact * 10) / 10);   // 원광만세력 첫 대운 표기(소수점 버림 · 최소 1세, v11.6 A7)
     let startAge = Math.round(startAgeExact);                       // 원광만세력: 두 번째 대운부터 반올림값
     if (!isFinite(startAge) || startAge < 1) startAge = 1;
     return { startAge, startAgeExact, startAgeDecimal, startAgeMonths, diffMinutes, diffDays, quotient, remainderDays, jeolgiDate: jeolgi, dateBasis: basis };
@@ -508,7 +508,7 @@ function calcDaewoon(birthYear, birthMonth, birthDay, hour, gender, yearGanIdx, 
     let currentGanIdx = monthPillar.ganIdx;
     let currentJiIdx = monthPillar.jiIdx;
 
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 10; i++) {   // ★ v11.6(A1): 100년(10대운)까지 생성 — 85~100세도 현재 대운이 끊기지 않는다
         const startAge = daewoonStartAge + i * 10;
         const endAge = startAge + 9;                        // 한국 나이 10년
         // ★ v11.1: 원광만세력 표기 — 1대운만 소수점 대운수(7.3), 2대운부터 반올림 정수(17, 27…)
@@ -528,13 +528,10 @@ function calcDaewoon(birthYear, birthMonth, birthDay, hour, gender, yearGanIdx, 
         const ganjiKor = `${GANS[currentGanIdx].hangul}${JIJIS[currentJiIdx].hangul}`;
         const titleIdx = Math.min(i, DAEWOON_DESCRIPTIONS.length - 1);
 
-        // ★ v11.1: 대운 시작일도 세는나이 표(startYear)와 맞춘다 — 출생일 + (대운수-1)년 + 나머지 개월 + 10×순번.
-        //   (예전에는 소수 대운수를 365.24일로 환산해 붙여 표의 연도보다 1~2년 늦게 잡히는 불일치가 있었다.)
-        const startDate = new Date(birthDate.getTime());
-        startDate.setFullYear(startDate.getFullYear() + (startAge - 1));
-        startDate.setMonth(startDate.getMonth() + (start.startAgeMonths || 0));
-        const endDate = new Date(startDate.getTime());
-        endDate.setFullYear(endDate.getFullYear() + 10);
+        // ★ v11.6(A2): 시작일·끝일을 표에 보이는 startYear~endYear와 정확히 일치시킨다.
+        //   (예전에는 생일+개월로 만든 날짜가 표의 연도와 1~2년 어긋나 isCurrent가 표의 강조 카드와 달라졌다.)
+        const startDate = new Date(startYear, 0, 1);
+        const endDate = new Date(endYear + 1, 0, 1);
         daewoons.push({
             startDate, endDate,
             index: i + 1,
@@ -554,7 +551,7 @@ function calcDaewoon(birthYear, birthMonth, birthDay, hour, gender, yearGanIdx, 
             endYear,
             title: DAEWOON_DESCRIPTIONS[titleIdx].title,
             desc: generateDaewoonDesc(currentGanIdx, currentJiIdx, dayGanIdx, i),
-            isCurrent: new Date() >= startDate && new Date() < endDate,
+            isCurrent: nowYear >= startYear && nowYear <= endYear,
             years: buildDaewoonYears(startYear, birthYear, dayGanIdx, nowYear, baseJiIdx)
         });
     }
@@ -893,15 +890,17 @@ const DEOK_TEXT = {
 function getJohu(result) {
     const cl = MONTH_CLIMATE[result.pillars[1].jiIdx] || { temp: 'mild', hum: 'neutral' };
     const dayOh = result.dayGan.ohaeng;
+    // ★ v11.6(A4): 시간 모름이면 시주(가짜 子시)를 조후 판정에서 제외한다.
+    const activePillars = result.pillars.slice(0, result.hourKnown === false ? 3 : 4);
     const need = cl.temp === 'cold' ? 'fire' : cl.temp === 'hot' ? 'water' : null;
     if (!need) {
         const key = cl.hum === 'wet' ? 'mild_wet' : cl.hum === 'dry' ? 'mild_dry' : 'mild_neutral';
         return { need: null, level: 'balance', key, hum: cl.hum, text: JOHU_TEXT[key] };
     }
-    const ganCnt = result.pillars.filter(p => p.gan.ohaeng === need).length;
-    const jiCnt = result.pillars.filter(p => p.ji.ohaeng === need).length;
+    const ganCnt = activePillars.filter(p => p.gan.ohaeng === need).length;
+    const jiCnt = activePillars.filter(p => p.ji.ohaeng === need).length;
     let hidden = 0;
-    result.pillars.forEach(p => {
+    activePillars.forEach(p => {
         (JIJIS[p.jiIdx].hiddenGans || []).forEach(n => {
             const g = GANS.find(x => x.name === n);
             if (g && g.ohaeng === need) hidden++;
@@ -924,7 +923,9 @@ function getRootInfo(result) {
     const dayOh = result.dayGan.ohaeng;
     const posKor = ['년지', '월지', '일지', '시지'];
     const hits = [];
-    result.pillars.forEach((p, i) => {
+    // ★ v11.6(A4): 시간 모름이면 시지의 가짜 子시를 통근 판정에서 제외한다.
+    const limit = result.hourKnown === false ? 3 : 4;
+    result.pillars.slice(0, limit).forEach((p, i) => {
         const hidden = JIJIS[p.jiIdx].hiddenGans || [];
         hidden.forEach((name, k) => {
             const g = GANS.find(x => x.name === name);
@@ -991,7 +992,7 @@ function pickPrimarySipseong(result) {
 /* ── 축2: 격국 성패 ── */
 function gyeokgukGroup(gyeokguk) {
     const g = gyeokguk || '';
-    if (/건록|양인/.test(g)) return 'bigyeop';
+    if (/건록|양인|월겁/.test(g)) return 'bigyeop';
     if (/식신|상관/.test(g)) return 'siksang';
     if (/편재|정재/.test(g)) return 'jaeseong';
     if (/칠살|편관|정관/.test(g)) return 'gwansung';
@@ -1365,6 +1366,7 @@ const GYEOKGUK_BY_SIPSEONG = {
 const GYEOKGUK_DESC = {
     '건록격(建禄格)': '월지가 일간과 같은 오행으로, 자립심과 주체성이 강한 격입니다. 스스로 길을 개척하는 독립형 인생을 살게 됩니다.',
     '양인격(羊刃格)': '강한 추진력과 카리스마를 가진 격입니다. 큰 힘을 지녔으나 이를 다스리는 지혜가 필요합니다.',
+    '월겁격(月劫格)': '월지 겁재가 힘을 보태는 격입니다. 몫을 나누는 자리가 많지만, 자기 힘으로 판을 키우는 추진력이 있습니다.',
     '식신격(食神格)': '재능과 감수성이 뛰어난 격입니다. 예술과 창작, 복록이 따르는 길을 걷게 됩니다.',
     '상관격(傷官格)': '탁월한 표현력과 두뇌를 가진 격입니다. 전문성과 창의성으로 승부하는 인생입니다.',
     '편재격(偏財格)': '사업수완과 기회 포착력이 탁월한 격입니다. 큰 재물을 움직이는 활동적인 인생입니다.',
@@ -1382,6 +1384,10 @@ function calcGyeokguk(dayGanIdx, monthPillar) {
     const benGi = _hidden[_hidden.length - 1] || monthPillar.gan.name;
     const benGiIdx = GANS.findIndex(g => g.name === benGi);
     const sipseong = calcSipseong(dayGanIdx, benGiIdx);
+    // ★ v11.6(B9): 양인격은 양간(甲·丙·戊·庚·壬) 일간에만 쓴다. 음간의 겁재 월령은 월겁격으로 본다.
+    if (sipseong === '겁재') {
+        return GANS[dayGanIdx].yinyang === 'yang' ? '양인격(羊刃格)' : '월겁격(月劫格)';
+    }
     return GYEOKGUK_BY_SIPSEONG[sipseong] || '정관격(正官格)';
 }
 
@@ -1942,8 +1948,11 @@ function generateCharacterAnalysis(dayGan, ohaengCount, sajuPillars) {
    ═══════════════════════════════════════════ */
 
 function calculateCompatibility(person1, person2) {
+    // ★ v11.6(A4): 시간 모름 명식은 시주(가짜 子시)를 궁합 지지 관계에서 제외한다.
+    const p1 = person1.pillars.slice(0, person1.hourKnown === false ? 3 : 4);
+    const p2 = person2.pillars.slice(0, person2.hourKnown === false ? 3 : 4);
     const ohaengScore = calculateOhaengCompat(person1.ohaengCount, person2.ohaengCount);
-    const jiRelationScore = calculateJiCompat(person1.pillars, person2.pillars);
+    const jiRelationScore = calculateJiCompat(p1, p2);
     const sipseongCompat = calcSipseong(person1.dayGanIdx, person2.dayGanIdx);
     const elementCompat = calculateElementCompat(person1.dayGan.ohaeng, person2.dayGan.ohaeng);
 
@@ -1958,7 +1967,7 @@ function calculateCompatibility(person1, person2) {
     else { desc = '충돌이 있을 수 있는 궁합입니다. 서로 다른 점을 인정하고 존중하는 태도가 중요합니다.'; grade = '하'; }
 
     const sipseongDesc = getCompatSipseongDesc(sipseongCompat);
-    const jiDetails = getJiCompatDetails(person1.pillars, person2.pillars);
+    const jiDetails = getJiCompatDetails(p1, p2);
 
     return {
         totalScore,
@@ -2496,7 +2505,7 @@ function buildManseHTML(result, options = {}) {
         : (result.jasiRule === 'jojasi' ? '조자시분일(23시부터 다음날 일주·시주)' : '야자시분일(당일 일주·다음날 자시)');
     html += `
         <div class="manse-meta">
-            <span class="manse-meta-item">📐 대운수 ${typeof dw.startAgeLabel === 'string' ? dw.startAgeLabel : dw.startAge}세${dw.diffDays ? ` (기산 ${Math.round(dw.diffDays * 100) / 100}일 ÷ 3 = ${dw.startAgeExact.toFixed(2)}년 · 첫 대운 ${dw.startAgeLabel}세${dw.daewoons[1] ? ` · 2대운 ${dw.daewoons[1].startAge}세부터 10년 단위` : ''})` : ''} ${dirKor}${cdw ? ` · 현재 ${cdw.ganjiKor}운(${typeof cdw.startAgeLabel === 'string' ? cdw.startAgeLabel : cdw.startAge}~${cdw.endAge}세)` : ''}</span>
+            <span class="manse-meta-item">📐 대운수 ${typeof dw.startAgeLabel === 'string' ? dw.startAgeLabel : dw.startAge}세${typeof dw.diffDays === 'number' ? ` (기산 ${Math.round(dw.diffDays * 100) / 100}일 ÷ 3 = ${dw.startAgeExact.toFixed(2)}년 · 첫 대운 ${dw.startAgeLabel}세${dw.daewoons[1] ? ` · 2대운 ${dw.daewoons[1].startAge}세부터 10년 단위` : ''})` : ''} ${dirKor}${cdw ? ` · 현재 ${cdw.ganjiKor}운(${typeof cdw.startAgeLabel === 'string' ? cdw.startAgeLabel : cdw.startAge}~${cdw.endAge}세)` : ''}</span>
             <span class="manse-meta-item">🕐 ${jasiKor} · 정밀 절기 입절</span>
             <span class="manse-meta-item">🌱 12운성 봉법(일간 기준)·거법(각 주 천간 기준) · 납음오행</span>
             ${result.timeMeta ? `<span class="manse-meta-item">🌞 ${result.timeMeta.method} · 경도 ${result.timeMeta.longitudeCorrection}분 · ${result.timeMeta.equationOfTimeApplied ? `균시차 ${result.timeMeta.equationOfTime}분` : '균시차 미적용'} · ${result.timeMeta.dstApplied ? '서머타임 적용' : '표준시'}</span>` : ''}
@@ -2666,7 +2675,7 @@ function buildSajuReadingPrompt(result, options = {}) {
             ? result.daewoon.daewoons.filter(d => d.endYear >= nowYear)
             : [result.daewoon.daewoons[result.daewoon.daewoons.length - 1]]).map(d => ({
             대운: `${d.index}대운 ${d.ganjiKor}(${d.ganji}) · ${d.sipseong} · ${d.wunseong} · ${d.sinsal}`,
-            기간: `${d.startYear}~${d.endYear}년 (한국나이 ${d.startAge}~${d.endAge}세)`,
+            기간: `${d.startYear}~${d.endYear}년 (한국나이 ${d.startAgeLabel !== undefined ? d.startAgeLabel : d.startAge}~${d.endAge}세)`,
             세운: d.years.map(y => `${y.year} ${y.ganjiKor}(${y.sipseong}·${y.wunseong}·${y.sinsal})`).join(', ')
         })),
         올해: nowYear,
@@ -2873,6 +2882,7 @@ const MONTH_DEEP = {
 const GYEOKGUK_DEEP = {
     '건록격(建禄格)': { fit: '내 힘으로 자리를 만든다. 조직 안에서도 독립된 사업부나 지점을 맡을 때 성과가 난다.', fail: '월급에 안주하면 실력이 늙는다. 40대 이후 조직이 흔들리면 내 자리가 먼저 사라진다.', field: '프랜차이즈·기술 자격·전문직·중간 관리' },
     '양인격(羊刃格)': { fit: '위험을 감수하는 자리에서 강하다. 남이 못 하는 일을 해내고 그 대가를 받는다.', fail: '칼을 잘못 쓰면 관재와 수술로 돌아온다. 감정적인 결투를 피해야 한다.', field: '외과·법조·군경·요리·정육·스포츠' },
+    '월겁격(月劫格)': { fit: '여럿과 같은 판에서 몫을 나누며 힘을 키운다. 공동 프로젝트에서 내 역할이 분명할 때 성과가 난다.', fail: '지분과 명의를 흐리면 이익이 갈라진다. 사람과 돈을 한 통에 넣으면 새는 쪽이 내 몫이다.', field: '중개·영업·동업·서비스·교육' },
     '식신격(食神格)': { fit: '기술과 생산으로 돈을 만든다. 손에 익은 것을 오래 반복할수록 재산이 된다.', fail: '안정에 눌려 판을 못 키운다. 같은 일만 반복하면 10년 뒤에도 값이 그대로다.', field: '요식·제조·콘텐츠·교육·미용' },
     '상관격(傷官格)': { fit: '말과 재주로 이름을 얻는다. 강의·영업·창작·방송에서 내 이름이 값이 된다.', fail: '조직의 규율과 충돌한다. 윗사람을 이기려 들면 그 자리에서 잘린다.', field: '강의·방송·마케팅·디자인·법조·영업' },
     '편재격(偏財格)': { fit: '큰 판을 굴린다. 유통·투자·플랫폼처럼 돈이 도는 구조를 만들 때 크게 번다.', fail: '한 번에 몰빵하고 한 번에 잃는다. 담보와 지인 투자가 재산을 통째로 가져간다.', field: '무역·유통·부동산·투자·플랫폼' },
@@ -3101,7 +3111,8 @@ function analyzeSinsal(result) {
     if (['甲寅', '乙巳', '丙午', '丁巳', '戊申', '辛亥', '壬子'].includes(dayPillar)) add('고란살', ['일지']);
 
     const gwimunPairs = [['子', '未'], ['丑', '午'], ['寅', '酉'], ['卯', '申'], ['辰', '亥'], ['巳', '戌']];
-    const jiNames = result.pillars.map(p => p.ji.name);
+    // ★ v11.6(A4): 시간 모름이면 시지(가짜 子시)를 귀문·천라지망 판정에서 제외한다.
+    const jiNames = result.pillars.slice(0, result.hourKnown === false ? 3 : 4).map(p => p.ji.name);
     gwimunPairs.forEach(pair => {
         const a = jiNames.indexOf(pair[0]), b = jiNames.indexOf(pair[1]);
         if (a >= 0 && b >= 0) {
@@ -4012,12 +4023,12 @@ function buildExpertReadingLegacy(result, currentFortune) {
     // ⑦ 대운 총운 — 현재 대운과 다음 대운을 하나로 합쳐 10년 판을 단정
     const remainYears = Math.max(1, cdw.endYear - nowYear + 1);
     const cdwPeriod = nowYear > cdw.endYear
-        ? `대운 8구간이 모두 끝났다. 이후는 대운 계산 범위 밖이라 세운만으로 판단한다.`
+        ? `대운 10구간이 모두 끝났다. 이후는 대운 계산 범위 밖이라 세운만으로 판단한다.`
         : `${cdw.index}대운 ${cdw.ganjiKor}(${cdw.ganji}) ${cdw.startAge}~${cdw.endAge}세 중 남은 ${remainYears}년(${nowYear}~${cdw.endYear}년, ${cdw.sipseong})이다.`;
     const nextDw = dwList[cdw.index] || null;
     const nextText = nextDw
         ? `이어지는 ${nextDw.index}대운 ${nextDw.ganjiKor}(${nextDw.ganji})${josaOf(nextDw.ganjiKor, '은')} ${nextDw.startAge}~${nextDw.endAge}세(${nextDw.startYear}~${nextDw.endYear}년, ${nextDw.sipseong})이다. ${daewoonDeepText(result, nextDw)}`
-        : '8대운이 끝나 다음 대운은 계산 범위에 없다. 남은 기운으로 노후를 마무리한다.';
+        : '대운 흐름이 끝나 다음 대운은 계산 범위에 없다. 남은 기운으로 노후를 마무리한다.';
     const totalScore = dwScore(result, cdw).score + (nextDw ? dwScore(result, nextDw).score : 0);
     const totalJudge = totalScore > 0
         ? '두 구간을 합치면 성과 쪽이 우세하다. 지금 대운에서 만든 자리를 다음 대운까지 문서와 현금으로 굳혀야 한다.'
@@ -4444,7 +4455,10 @@ function buildMasterReadingPrompt(result, options = {}) {
     const payload = {
         성별: result.gender === 'female' ? '여명' : '남명',
         생년월일시: `${birthYear}-${String(result.solarDate.month).padStart(2, '0')}-${String(result.solarDate.day).padStart(2, '0')}${result.hourKnown ? '' : ' (시간 모름)'}`,
-        전통나이: `${nowYear - birthYear + 1}세 (${nowYear}년 기준)`,
+        전통나이: `${now.getFullYear() - birthYear + 1}세 (${now.getFullYear()}년 기준)`,
+        자시규칙: result.jasiRule === 'midnight' ? '자정분일(보정 시각 자정에 일주 변경)'
+            : result.jasiRule === 'yajasi' ? '야자시분일(23시 이후 일주 유지·시주만 다음날 자시)'
+            : '조자시분일(23시부터 다음날 일주·시주)',
         사주팔자: P.slice(0, hourKnown ? 4 : 3).map((p, i) => `${names[i]}(${p.gan.name}${p.ji.name})`).join(' '),
         십성: {
             년간: result.sipseongs[0], 월간: result.sipseongs[1], 일간: '일간(본인)', 시간: hourKnown ? result.sipseongs[3] : '미상',
@@ -4465,7 +4479,7 @@ function buildMasterReadingPrompt(result, options = {}) {
         공망: gongmangOf(result).map(g => g.hangul).join('·'),
         대운: result.daewoon.daewoons.filter(d => d.endYear >= nowYear).map(d => ({
             대운: `${d.index}대운 ${d.ganjiKor}(${d.ganji}) · ${d.sipseong} · ${d.wunseong} · ${d.sinsal}`,
-            기간: `${d.startYear}~${d.endYear}년 (한국나이 ${d.startAge}~${d.endAge}세)`,
+            기간: `${d.startYear}~${d.endYear}년 (한국나이 ${d.startAgeLabel !== undefined ? d.startAgeLabel : d.startAge}~${d.endAge}세)`,
             세운: d.years.map(y => `${y.year} ${y.ganjiKor}(${y.sipseong}·${y.wunseong}·${y.sinsal})`).join(', ')
         })),
         올해: `${nowYear}년`,
@@ -4542,9 +4556,16 @@ function buildMasterReading(result, options = {}) {
     const dom = p.dom;
     const domCount = p.domCount;
     const least = p.least;
+    // ★ v11.6(B1/B2): 신약에서 최다 오행이 용신·희신이면 '넘치는 기운'이 아니라 받쳐 주는 기운이다.
+    const domIsSupport = !yd.isStrong && (dom === yd.yongshinOhaeng || dom === yd.heeshinOhaeng);
+    const domExcess = domCount >= 3 && !domIsSupport;
     const s4 = masterSection(4, '오행 분포를 기준으로 한 실생활 보완', [
         `오행 분포는 ${['wood', 'fire', 'earth', 'metal', 'water'].map(o => `${OHAENG_KOR[o]} ${result.ohaengCount[o] || 0}`).join(' · ')}입니다(총 ${totalChars}자 기준). 가장 두꺼운 기운은 ${OHAENG_KOR[dom]} ${domCount}자이고, 가장 얇은 기운은 ${OHAENG_KOR[least]} ${result.ohaengCount[least] || 0}자입니다.`,
-        `${OHAENG_KOR[dom]} ${domCount}자의 과다는 ${p.excess.excess} ${p.excess.action}`,
+        domExcess
+            ? `${OHAENG_KOR[dom]} ${domCount}자의 과다는 ${p.excess.excess} ${p.excess.action}`
+            : domIsSupport
+                ? `${OHAENG_KOR[dom]} ${domCount}자는 이 사주를 받쳐 주는 기운입니다. 넘친다고 덜어낼 쪽이 아니라, 일과 생활에 붙여 둘수록 힘이 됩니다.`
+                : `${OHAENG_KOR[dom]} ${domCount}자는 가장 두꺼운 축이지만 수로는 넉넉하지 않습니다. 이 기운을 쓰는 일을 하나 정해 꾸준히 이어 가면 좋습니다.`,
         `${OHAENG_KOR[least]}의 부족은 ${p.lack.lack} ${p.lack.action}`,
         `용신 ${ohaengLabel(yongOh)}을 실생활로 옮기면 방위는 ${gb.dir}, 색은 ${gb.color}, 숫자는 ${gb.num}, 계절은 ${gb.season}입니다. 업종은 ${gb.job} 계열이 맞습니다.`,
         `기신 ${gisinOh.map(ohaengLabel).join('·')}${josaOf(gisinOh.map(ohaengLabel).join('·'), '이')} 강한 시기에는 그 오행이 상징하는 확장·투기·과음을 먼저 줄여야 합니다.`
@@ -4561,13 +4582,17 @@ function buildMasterReading(result, options = {}) {
         wealthText,
         `연애·결혼운 — 관계에서는 생활 리듬과 비용 배분을 먼저 합의해야 합니다. ${cdwInfo.meta.domains.relationship}`,
         `직업 적성 — ${p.careerMode}입니다. ${p.top.work}${josaOf(p.top.work, '과')} ${p.field}가 중심입니다. ${cdwInfo.meta.domains.career}`,
-        `건강운 — ${OHAENG_BODY[dom]}이 먼저 상하기 쉬우며 ${p.excess.excess} ${cdwInfo.meta.domains.health} 수면과 식사 시간을 먼저 고정하십시오.`
+        `건강운 — ${OHAENG_BODY[dom]}이 먼저 반응하기 쉬우며 ${domExcess ? p.excess.excess + ' ' : ''}${cdwInfo.meta.domains.health} 수면과 식사 시간을 먼저 고정하십시오.`
     ]);
 
     const s6 = masterSection(6, '사주의 균형을 맞추는 삶의 태도', [
         `가장 큰 습관의 위험은 ${p.top.caution}입니다. 이 습관이 반복되는 순간 ${p.top.group} 기운이 사람과 돈을 먼저 소모합니다.`,
         `부족한 ${ohaengLabel(p.least)}는 매일의 작은 습관으로 보완해야 합니다.`,
-        `넘치는 ${ohaengLabel(dom)}는 기술·창작·운동처럼 밖으로 배출하는 일에 써야 합니다.`,
+        domExcess
+            ? `넘치는 ${ohaengLabel(dom)}는 기술·창작·운동처럼 밖으로 배출하는 일에 써야 합니다.`
+            : domIsSupport
+                ? `이 사주를 받쳐 주는 ${ohaengLabel(dom)}는 억지로 빼내기보다 일과 생활에 붙여 두는 쪽이 맞습니다.`
+                : `${ohaengLabel(dom)}는 많지 않지만 이 사주의 중심축입니다. 그 기운을 쓰는 일을 꾸준히 이어 가야 합니다.`,
         `관계에서는 ${p.day.relation} 결정을 내릴 때는 ${gb.season}에 중요한 일을 모으고, 기신이 강한 시기에는 새 계약과 투자를 받지 마십시오.`
     ]);
 

@@ -43,6 +43,10 @@ function isValidDate(y, m, d) {
 function computeSaju(y, m, d, hour, gender, cal, leap, jasiRule) {
     if (cal === 'lunar' ? (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d) || m < 1 || m > 12 || d < 1 || d > 30) : !isValidDate(y, m, d)) return { ok: false, reason: 'invalid-date' };
     if (cal === 'lunar' && typeof KoreanLunarCalendar === 'undefined') return { ok: false, reason: 'no-lunar-lib' };
+    // ★ v11.6(B12/B13): 음력 변환 한계(2050년)와 아직 오지 않은 생년월일을 먼저 친절히 안내한다.
+    if (cal === 'lunar' && y > 2050) return { ok: false, reason: 'lunar-range' };
+    const _today = new Date(); _today.setHours(23, 59, 59, 999);
+    if (new Date(y, m - 1, d) > _today) return { ok: false, reason: 'future-date' };
     try {
         // ★ v11.0: 기본은 원광만세력·천을귀인과 같은 동경 127.5° −30분 보정(균시차 미적용).
         // 진태양시 옵션을 켜면 출생지 경도와 계절 균시차까지 반영한다.
@@ -261,7 +265,9 @@ function setupFormEvents() {
             selectedFullTime = timeInput1.value || '';
             const d1 = (timeInput1.value || '').match(/^(\d{1,2}):(\d{2})$/);
             // ★ v5.7: 시+분을 분수 시각 문자열로 저장 (예: 11:00→"11", 11:30→"11.5", 23:45→"23.75")
-            selectedHour = String((parseInt(d1[1], 10) || 0) + (parseInt(d1[2], 10) || 0) / 60);
+            // ★ v11.6(A6): "13"·"13:0"처럼 입력 도중에는 match가 null이라 예외가 났다. 완성된 값만 반영한다.
+            if (d1) selectedHour = String((parseInt(d1[1], 10) || 0) + (parseInt(d1[2], 10) || 0) / 60);
+            else selectedHour = '';
             if (unknownCb1 && unknownCb1.checked) unknownCb1.checked = false;
         }
         updateMansePreview();
@@ -352,7 +358,9 @@ function setupFormEvents() {
         } else {
             selectedFullTime2 = timeInput2.value || '';
             const d2 = (timeInput2.value || '').match(/^(\d{1,2}):(\d{2})$/);
-            selectedHour2 = String((parseInt(d2[1], 10) || 0) + (parseInt(d2[2], 10) || 0) / 60);
+            // ★ v11.6(A6): 상대방 시간도 입력 도중 null match로 예외가 나지 않게 한다.
+            if (d2) selectedHour2 = String((parseInt(d2[1], 10) || 0) + (parseInt(d2[2], 10) || 0) / 60);
+            else selectedHour2 = '';
             if (unknownCb2 && unknownCb2.checked) unknownCb2.checked = false;
         }
     };
@@ -379,6 +387,8 @@ function setupFormEvents() {
         const prefix = who ? who + ' ' : '';
         if (reason === 'invalid-date') return prefix + '생년월일이 존재하지 않는 날짜예요. 확인해주세요.';
         if (reason === 'no-lunar-lib') return '음력 변환 라이브러리를 불러오지 못했어요. 인터넷 연결을 확인해주세요.';
+        if (reason === 'lunar-range') return prefix + '음력 변환은 2050년생까지 지원해요. 2051년 이후 출생은 양력 생년월일로 입력해주세요.';
+        if (reason === 'future-date') return prefix + '아직 오지 않은 날짜예요. 오늘까지의 생년월일만 계산할 수 있어요.';
         return prefix + '사주 계산 중 오류가 생겼어요. 입력값을 확인해주세요.';
     }
 
@@ -642,7 +652,7 @@ function renderDaewoon(daewoon) {
     const dirKor = daewoon.direction.replace(/\(|\)/g, '');
     // ★ v11.1: 원광만세력 — 절입일과 출생일의 날짜 수(시각 제외) ÷ 3, 첫 대운은 소수점 표기
     const firstAgeLabel = (daewoon.startAgeLabel !== undefined) ? daewoon.startAgeLabel : daewoon.startAge;
-    const calcDetail = daewoon.diffDays
+    const calcDetail = typeof daewoon.diffDays === 'number'
         ? `기산 ${firstAgeLabel}세 · ${Math.round(daewoon.diffDays * 100) / 100}일 ÷ 3 = ${daewoon.startAgeExact.toFixed(2)}년 → 첫 대운 ${firstAgeLabel}세${daewoon.daewoons[1] ? ` · 2대운 ${daewoon.daewoons[1].startAge}세부터 10년 단위` : ''}`
         : '절입 시각 산출 불가 → 최소 대운수 1세 적용';
     let html = `
@@ -738,6 +748,7 @@ function renderSipseong(result) {
 /* ─── 12운성 / 12신살 렌더링 (v5.0: 개인별 의미 해설 동적 조합) ─── */
 function renderExtraAnalysis(result) {
     const pillarNames = ['년주', '월주', '일주', '시주'];
+    const hourKnown = result.hourKnown !== false;   // ★ v11.6(A3/A4): 시간 모름이면 시주 카드를 만들지 않는다
     // ★ v7.2: 같은 운성·신살이 두 자리에 겹쳐도 문장이 같아지지 않도록 자리별 꼬리를 붙인다.
     const palaceTail = [
         ' 집안과 초년의 인상으로 남아요.',
@@ -745,9 +756,9 @@ function renderExtraAnalysis(result) {
         ' 배우자와 내 몸에서 반복돼요.',
         ' 자식과 노후로 그대로 이어져요.'
     ];
-    const withTail = (txt, i) => palaceTail[i]
+    const withTail = (txt, i) => (i === 3 && !hourKnown) ? txt : (palaceTail[i]
         ? String(txt).replace(/[.!?]\s*$/, '') + ' —' + palaceTail[i]
-        : txt;
+        : txt);
     // ★ v7.1: 위치별 12운성·12신살 나열은 만세력 표와 중복되므로 제거 — 해설만 남긴다.
     let html = '';
 
@@ -757,6 +768,7 @@ function renderExtraAnalysis(result) {
         html += '<div class="sipseong-detail-title">🌱 12운성 해설</div>';
         html += '<div class="sipseong-detail-grid">';
         result.wunseongDetails.forEach((w, i) => {
+            if (i === 3 && !hourKnown) return;
             html += `
                 <div class="sipseong-detail-item">
                     <span class="sipseong-detail-label">${pillarNames[i]} · ${w.name}</span>
@@ -773,6 +785,7 @@ function renderExtraAnalysis(result) {
         html += '<div class="sipseong-detail-title">⚡ 12신살 해설</div>';
         html += '<div class="sipseong-detail-grid">';
         result.sinsalDetails.forEach((s, i) => {
+            if (i === 3 && !hourKnown) return;
             html += `
                 <div class="sipseong-detail-item">
                     <span class="sipseong-detail-label">${pillarNames[i]} · ${s.name}</span>
@@ -1201,6 +1214,14 @@ function loadSavedData() {
     if (data.hour !== undefined && data.hour !== null && data.hour !== '') {
         selectedHour = String(data.hour);
         restoreTimeInput('#saju_val_hour', String(data.hour), data.fullTime);
+    } else {
+        // ★ v11.6(A9): 저장 당시 '시간 모름'이었으면 체크·비활성 상태까지 그대로 되살린다.
+        selectedHour = '';
+        selectedFullTime = '';
+        const ti = $('#saju_val_hour');
+        if (ti) { ti.value = ''; ti.disabled = true; }
+        const ucb = $('#saju_val_unknown');
+        if (ucb) ucb.checked = true;
     }
     if (data.birthPlace) {
         selectedBirthPlace = data.birthPlace;
@@ -1242,6 +1263,14 @@ function loadSavedData() {
         if (data.compat.hour !== undefined && data.compat.hour !== null && data.compat.hour !== '') {
             selectedHour2 = String(data.compat.hour);
             restoreTimeInput('#saju_val_hour2', String(data.compat.hour), data.compat.fullTime);
+        } else {
+            // ★ v11.6(A9): 상대방 시간 모름도 체크·비활성 상태로 복원한다.
+            selectedHour2 = '';
+            selectedFullTime2 = '';
+            const ti2 = $('#saju_val_hour2');
+            if (ti2) { ti2.value = ''; ti2.disabled = true; }
+            const ucb2 = $('#saju_val_unknown2');
+            if (ucb2) ucb2.checked = true;
         }
         if (data.compat.isIntercalation && $('#saju_val_8')) {
             $('#saju_val_8').checked = !!data.compat.isIntercalation;
