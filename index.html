@@ -8,7 +8,7 @@
 
     <link rel="manifest" href="manifest.json" />
     <meta name="theme-color" content="#0a0a1a" />
-    <link rel="stylesheet" href="styles.css?v=11.6" />
+    <link rel="stylesheet" href="styles.css?v=11.7" />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600;700;900&family=Noto+Sans+KR:wght@300;400;500;600;700;800&family=Nanum+Myeongjo:wght@400;700;800&display=swap" rel="stylesheet" />
 
     <!-- ★ 신규: PWA 앱 설치 메타/아이콘 (기존 코드 무수정, 신규 추가만) -->
@@ -58,6 +58,16 @@
                     <span class="deco-bar"></span>
                     <span class="deco-diamond">◆</span>
                     <span class="deco-bar"></span>
+                </div>
+
+                <!-- ★ v11.7: 카드 우상단 ⚙ 설정 + 앱 설치 버튼 -->
+                <div class="header-corner-actions">
+                    <button type="button" class="btn-settings" id="btnSettings" aria-label="설정 열기(비밀번호 필요)" aria-haspopup="dialog" aria-controls="settingsOverlay">
+                        <span class="settings-gear" aria-hidden="true">⚙</span><span class="settings-label">설정</span>
+                    </button>
+                    <div class="saju-pwa-fab" id="saju-pwa-fab">
+                        <button type="button" class="saju-pwa-fab-btn" id="saju-pwa-install-btn" title="앱 설치">📲 <span class="saju-pwa-fab-label">앱 설치</span></button>
+                    </div>
                 </div>
 
                 <div class="form-header">
@@ -264,18 +274,9 @@
                         </button>
                     </div>
 
-                    <!-- Saved Data Link -->
-                    <div class="saved-data-link" id="savedDataLink" style="display:none;">
-                        <button type="button" class="btn-saved" id="btnLoadSaved">📂 저장된 운세 불러오기</button>
-                    </div>
-
                     <p class="form-footer-note">※ 사주명리학은 통계에 기반한 참고 문화예요. 맹신하지는 말아주세요.</p>
                 </form>
 
-                <!-- ★ 신규: 앱 설치 버튼 (메인 카드 우상단 구석, 카드와 함께 스크롤) -->
-                <div class="saju-pwa-fab" id="saju-pwa-fab">
-                    <button type="button" class="saju-pwa-fab-btn" id="saju-pwa-install-btn" title="앱 설치">📲 <span class="saju-pwa-fab-label">앱 설치</span></button>
-                </div>
             </div>
         </section>
 
@@ -286,6 +287,7 @@
                 <div class="result-actions">
                     <button class="btn-back" id="btnBack">← 다시 입력하기</button>
                     <div class="result-actions-right">
+                        <button class="btn-result-settings" id="btnSettingsResult" aria-haspopup="dialog" aria-controls="settingsOverlay" title="설정(비밀번호 필요)">⚙ 설정</button>
                         <button class="btn-save-result" id="btnSaveResult">💾 저장</button>
                         <button class="btn-print-result" id="btnPrintResult">🖨️ 인쇄</button>
                     </div>
@@ -437,11 +439,63 @@
         </div>
     </div>
 
+    <!-- ★ v11.7: ⚙ 설정 모달 — 비밀번호(기본 0101)를 확인한 뒤에만 저장 목록을 보여 준다 -->
+    <div class="settings-overlay" id="settingsOverlay" aria-hidden="true">
+        <div class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+            <!-- 잠금 화면: 저장된 정보를 열기 전에 비밀번호를 묻는다 -->
+            <div class="settings-lock" id="settingsLockView">
+                <div class="settings-lock-icon" aria-hidden="true">🔒</div>
+                <h2 class="settings-title" id="settingsTitle">⚙ 설정</h2>
+                <p class="settings-desc">저장된 사주 정보를 보려면 비밀번호를 입력해 주세요.</p>
+                <input type="password" id="settingsPinInput" class="settings-pin-input" inputmode="numeric" maxlength="12" placeholder="비밀번호" aria-label="설정 비밀번호" autocomplete="off" />
+                <p class="settings-error" id="settingsPinError" role="alert"></p>
+                <div class="settings-lock-actions">
+                    <button type="button" class="btn-settings-primary" id="settingsUnlockBtn">열기</button>
+                    <button type="button" class="btn-settings-ghost" id="settingsLockClose">닫기</button>
+                </div>
+                <p class="settings-hint">처음 비밀번호는 <b>0101</b> 이에요. 설정 안에서 바꿀 수 있어요.</p>
+            </div>
+
+            <!-- 설정 본문: 비밀번호를 맞힌 뒤에만 표시 -->
+            <div class="settings-panel" id="settingsPanelView" hidden>
+                <div class="settings-head">
+                    <h2 class="settings-title">⚙ 설정</h2>
+                    <button type="button" class="settings-close" id="settingsClose" aria-label="설정 닫기">✕</button>
+                </div>
+
+                <section class="settings-block">
+                    <h3 class="settings-block-title">🔑 비밀번호 변경</h3>
+                    <input type="password" id="settingsNewPin" class="settings-input" inputmode="numeric" maxlength="12" placeholder="새 비밀번호 (숫자 4~12자리)" aria-label="새 비밀번호" autocomplete="new-password" />
+                    <input type="password" id="settingsNewPin2" class="settings-input" inputmode="numeric" maxlength="12" placeholder="새 비밀번호 확인" aria-label="새 비밀번호 확인" autocomplete="new-password" />
+                    <p class="settings-feedback" id="settingsPinFeedback" role="status"></p>
+                    <button type="button" class="btn-settings-primary wide" id="btnChangePin">비밀번호 바꾸기</button>
+                </section>
+
+                <section class="settings-block">
+                    <h3 class="settings-block-title">💾 현재 입력값 저장</h3>
+                    <p class="settings-summary" id="settingsSaveSummary">입력값을 확인하고 있어요…</p>
+                    <button type="button" class="btn-settings-primary wide" id="btnSettingsSave">현재 입력값 저장</button>
+                </section>
+
+                <section class="settings-block">
+                    <div class="settings-block-head">
+                        <h3 class="settings-block-title">📂 저장된 정보 <span id="settingsRecordCount">(0)</span></h3>
+                        <button type="button" class="btn-settings-danger" id="btnSettingsClearAll">전체 삭제</button>
+                    </div>
+                    <ul class="settings-record-list" id="settingsRecordList"></ul>
+                    <p class="settings-empty" id="settingsRecordEmpty">저장된 정보가 없어요. 위에서 현재 입력값을 저장해 보세요.</p>
+                </section>
+
+                <p class="settings-note">※ 저장된 정보는 이 기기 브라우저에만 남고 서버로 보내지 않아요.</p>
+            </div>
+        </div>
+    </div>
+
     <!-- ★ 신규: PWA 앱 설치 모듈 (기존 스크립트와 완전 독립) -->
     <script src="vendor-kor-lunar.min.js"></script>
     <script src="vendor-lunar-adapter.js"></script>
     <script src="pinch-zoom.js"></script>
-    <script src="saju-engine.js?v=11.6"></script>
+    <script src="saju-engine.js?v=11.7"></script>
     <!-- ★ v7.5: 정통 명리 데이터 모듈 (계산 로직 무변경, 해석 데이터만 추가) -->
     <script src="saju-insight-data.js"></script>
     <script src="myeongri-cheonganJiji.js"></script>
@@ -452,8 +506,9 @@
     <script src="myeongri-sinsal.js"></script>
     <script src="myeongri-daewunSeun.js"></script>
     <script src="myeongri-myeongri-insight.js"></script>
-    <script src="saju-voice.js?v=11.6"></script>
-    <script src="script.js?v=11.6"></script>
+    <script src="saju-voice.js?v=11.7"></script>
+    <script src="script.js?v=11.7"></script>
+    <script src="saju-settings.js?v=11.7"></script>
     <script src="saju-pwa-share.js"></script>
 </body>
 </html>

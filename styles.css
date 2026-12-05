@@ -592,7 +592,7 @@ body {
     margin-bottom: 20px;
 }
 
-.btn-back, .btn-save-result, .btn-print-result {
+.btn-back, .btn-save-result, .btn-print-result, .btn-result-settings {
     padding: 8px 14px;
     background: transparent;
     border: 1px solid rgba(241, 196, 15, 0.3);
@@ -601,6 +601,14 @@ body {
     font-size: 0.8rem;
     font-weight: 700;
     cursor: pointer;
+}
+
+.result-actions-right { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+
+@media (max-width: 380px) {
+    .btn-back { padding: 8px 10px; font-size: 0.74rem; }
+    .result-actions-right { gap: 4px; }
+    .btn-result-settings, .btn-save-result, .btn-print-result { padding: 8px 9px; font-size: 0.74rem; }
 }
 
 /* ★ v5.3: 운세 조회 기준일시 배너 (결과 화면 최상단) */
@@ -1277,4 +1285,411 @@ select.form-input option {
 
 @media (max-width: 420px) {
     .monthly-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   v11.7 ⚙ 설정 (비밀번호 잠금 + 저장 목록)
+   - 카드 우상단 ⚙ 설정 버튼 / 앱 설치 버튼과 한 줄에 정렬
+   - 모달은 기존 다크·금색 테마를 그대로 따른다
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ─── 카드 우상단 버튼 묶음 ─── */
+.header-corner-actions {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* 앱 설치 FAB은 이 묶음 안에서 한 줄로 서도록 위치 지정을 해제한다 */
+.form-container .header-corner-actions .saju-pwa-fab {
+    position: static;
+    top: auto;
+    right: auto;
+    transform: none;
+}
+
+.btn-settings {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 7px 11px;
+    background: rgba(15, 15, 36, 0.94);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(241, 196, 15, 0.4);
+    border-radius: 30px;
+    color: var(--gold-bright);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 6px 25px rgba(0, 0, 0, 0.6), 0 0 20px rgba(241, 196, 15, 0.2);
+    text-shadow: var(--gold-text-glow);
+    transition: 0.2s;
+}
+
+.btn-settings:active {
+    background: var(--gold-bright);
+    color: var(--bg-deep);
+    text-shadow: none;
+    transform: scale(0.96);
+}
+
+.settings-gear { font-size: 0.92rem; line-height: 1; }
+
+/* 좁은 화면에서 오른쪽 장식선과 겹치지 않게 장식선을 짧게 */
+@media (max-width: 400px) {
+    .form-deco-top .deco-bar { width: 22px; }
+    .form-deco-top { gap: 8px; }
+}
+
+@media (max-width: 330px) {
+    .btn-settings .settings-label { display: none; }
+    .btn-settings { padding: 7px 9px; }
+}
+
+/* ─── 모달 공통 ─── */
+body.settings-open { overflow: hidden; }
+
+.settings-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 12000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(4, 4, 12, 0.78);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+}
+
+.settings-overlay.show { display: flex; }
+
+.settings-modal {
+    width: 100%;
+    max-width: 400px;
+    max-height: 88vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    background: linear-gradient(180deg, var(--bg-card) 0%, var(--bg-dark) 100%);
+    border: 1px solid rgba(241, 196, 15, 0.35);
+    border-radius: var(--radius-lg);
+    padding: 22px 18px 20px;
+    box-shadow: var(--shadow-card), 0 0 40px rgba(241, 196, 15, 0.15);
+    animation: settings-in 0.22s ease-out both;
+}
+
+@keyframes settings-in {
+    from { opacity: 0; transform: translateY(14px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.settings-modal.shake { animation: settings-shake 0.32s ease-in-out 1; }
+
+@keyframes settings-shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+}
+
+[hidden] { display: none !important; }
+
+.settings-title {
+    font-family: var(--font-serif);
+    font-size: 1.18rem;
+    font-weight: 800;
+    color: var(--gold-bright);
+    text-shadow: var(--gold-text-glow);
+}
+
+.settings-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+
+.settings-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid rgba(241, 196, 15, 0.3);
+    background: transparent;
+    color: var(--gold-light);
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* ─── 잠금 화면 ─── */
+.settings-lock { text-align: center; padding: 4px 0 0; }
+
+.settings-lock-icon {
+    width: 52px;
+    height: 52px;
+    margin: 0 auto 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    border-radius: 50%;
+    background: rgba(241, 196, 15, 0.12);
+    border: 1px solid rgba(241, 196, 15, 0.35);
+}
+
+.settings-desc {
+    margin: 8px 0 14px;
+    font-size: 0.84rem;
+    line-height: 1.55;
+    color: var(--text-secondary);
+}
+
+.settings-pin-input {
+    width: 100%;
+    max-width: 220px;
+    padding: 12px 14px;
+    font-family: inherit;
+    font-size: 1.12rem;
+    font-weight: 700;
+    letter-spacing: 0.35em;
+    text-align: center;
+    color: var(--white);
+    background: var(--bg-inset);
+    border: 1.5px solid rgba(241, 196, 15, 0.35);
+    border-radius: var(--radius-sm);
+    outline: none;
+}
+
+.settings-pin-input:focus { border-color: var(--gold-bright); box-shadow: 0 0 0 3px rgba(241, 196, 15, 0.15); }
+
+.settings-pin-input::placeholder { letter-spacing: normal; font-weight: 500; color: var(--text-muted); }
+
+.settings-error {
+    min-height: 1.2em;
+    margin: 8px 0 0;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #f08a80;
+}
+
+.settings-error.is-ok { color: #6ee7a8; }
+
+.settings-lock-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 12px;
+}
+
+.settings-hint {
+    margin-top: 12px;
+    font-size: 0.72rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+
+.settings-hint b { color: var(--gold-light); }
+
+/* ─── 버튼 ─── */
+.btn-settings-primary,
+.btn-settings-ghost,
+.btn-settings-danger,
+.settings-record-btn {
+    font-family: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.18s;
+}
+
+.btn-settings-primary {
+    padding: 11px 18px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: linear-gradient(135deg, var(--gold-dark), var(--gold-bright), var(--gold-light));
+    color: var(--bg-deep);
+    font-size: 0.9rem;
+    box-shadow: 0 4px 16px rgba(241, 196, 15, 0.25);
+}
+
+.btn-settings-primary.wide { width: 100%; padding: 12px; }
+
+.btn-settings-primary:disabled {
+    opacity: 0.45;
+    box-shadow: none;
+    cursor: default;
+}
+
+.btn-settings-ghost {
+    padding: 11px 18px;
+    border: 1px solid rgba(241, 196, 15, 0.3);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--gold-light);
+    font-size: 0.9rem;
+}
+
+.btn-settings-danger {
+    padding: 5px 9px;
+    border: 1px solid rgba(231, 76, 60, 0.5);
+    border-radius: var(--radius-sm);
+    background: rgba(231, 76, 60, 0.12);
+    color: #f08a80;
+    font-size: 0.72rem;
+    white-space: nowrap;
+}
+
+/* ─── 설정 본문 ─── */
+.settings-block {
+    margin-bottom: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(241, 196, 15, 0.14);
+}
+
+.settings-block:last-of-type { border-bottom: none; margin-bottom: 6px; padding-bottom: 0; }
+
+.settings-block-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.settings-block-title {
+    margin-bottom: 8px;
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: var(--gold-light);
+}
+
+.settings-block-head .settings-block-title { margin-bottom: 0; }
+
+.settings-input {
+    width: 100%;
+    margin-bottom: 8px;
+    padding: 11px 12px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    color: var(--white);
+    background: var(--bg-inset);
+    border: 1.5px solid rgba(241, 196, 15, 0.25);
+    border-radius: var(--radius-sm);
+    outline: none;
+}
+
+.settings-input:focus { border-color: var(--gold-bright); }
+
+.settings-input::placeholder { color: var(--text-muted); }
+
+.settings-feedback {
+    min-height: 1.1em;
+    margin: 2px 0 8px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.settings-feedback.is-ok { color: #6ee7a8; }
+.settings-feedback.is-error { color: #f08a80; }
+
+.settings-summary {
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: var(--text-primary);
+    background: var(--bg-inset);
+    border: 1px dashed rgba(241, 196, 15, 0.28);
+    border-radius: var(--radius-sm);
+    word-break: keep-all;
+}
+
+.settings-summary.is-warn { color: var(--text-secondary); }
+
+.settings-record-list { list-style: none; }
+
+.settings-record {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 10px;
+    margin-bottom: 7px;
+    background: var(--bg-inset);
+    border: 1px solid rgba(241, 196, 15, 0.16);
+    border-radius: var(--radius-sm);
+}
+
+.settings-record-main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.settings-record-name {
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: var(--gold-bright);
+    text-shadow: var(--gold-text-glow);
+}
+
+.settings-record-meta {
+    font-size: 0.72rem;
+    line-height: 1.45;
+    color: var(--text-secondary);
+    word-break: keep-all;
+}
+
+.settings-record-meta.sub { color: var(--text-muted); }
+
+.settings-record-actions {
+    display: flex;
+    gap: 5px;
+    flex: 0 0 auto;
+}
+
+.settings-record-btn {
+    padding: 6px 9px;
+    border-radius: var(--radius-sm);
+    font-size: 0.72rem;
+    white-space: nowrap;
+}
+
+.settings-record-btn.load {
+    border: 1px solid rgba(241, 196, 15, 0.45);
+    background: rgba(241, 196, 15, 0.12);
+    color: var(--gold-light);
+}
+
+.settings-record-btn.del {
+    border: 1px solid rgba(231, 76, 60, 0.45);
+    background: rgba(231, 76, 60, 0.1);
+    color: #f08a80;
+}
+
+.settings-empty {
+    padding: 10px 4px;
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+    text-align: center;
+}
+
+.settings-note {
+    margin-top: 4px;
+    font-size: 0.7rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+    text-align: center;
 }

@@ -142,7 +142,6 @@ document.addEventListener('DOMContentLoaded', () => {
     createParticles();
     setupFormEvents();
     setupDualDatePickers();
-    checkSavedData();
 });
 
 function createParticles() {
@@ -463,14 +462,21 @@ function setupFormEvents() {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
+    // ★ v11.7: 결과 저장은 설정(⚙)의 저장 목록으로도 함께 남긴다. 불러오기는 비밀번호를 거친 설정 안에서만.
     $('#btnSaveResult').addEventListener('click', () => {
         if (!_lastResult) return;
-        localStorage.setItem('lee_saju_data', JSON.stringify(_lastResult));
-        showToast('결과가 저장됐어요!', '💾');
+        const settings = window.SajuSettings;
+        if (settings && settings.saveResult) {
+            const res = settings.saveResult(_lastResult);
+            if (res && res.ok) {
+                showToast(res.updated ? '같은 정보가 이미 있어 최신으로 저장했어요!' : '설정에 저장했어요! ⚙ 설정에서 불러올 수 있어요.', '💾');
+                return;
+            }
+        }
+        showToast('결과를 저장하지 못했어요.', '⚠️');
     });
 
     $('#btnPrintResult').addEventListener('click', () => window.print());
-    $('#btnLoadSaved').addEventListener('click', loadSavedData);
 }
 
 /* ═══════════════════════════════════════════
@@ -1158,13 +1164,6 @@ function showToast(msg, icon = '✓') {
     setTimeout(() => el.remove(), 2500);
 }
 
-function checkSavedData() {
-    const raw = localStorage.getItem('lee_saju_data');
-    if (raw) {
-        $('#savedDataLink').style.display = 'block';
-    }
-}
-
 function setActiveToggle(selector, value, dataKey) {
     $$(selector).forEach(b => {
         b.classList.toggle('active', String(b.dataset[dataKey]) === String(value));
@@ -1188,11 +1187,10 @@ function restoreTimeInput(sel, hour, fullTime) {
     if (val) { el.value = val; el.disabled = false; }
 }
 
-function loadSavedData() {
-    const raw = localStorage.getItem('lee_saju_data');
-    if (!raw) return;
-    let data;
-    try { data = JSON.parse(raw); } catch (e) { return; }
+/* ★ v11.7: 저장 기록(설정의 저장 목록)을 입력 폼에 되살린다.
+   localStorage 읽기는 saju-settings.js 가 맡고, 여기서는 화면 복원만 한다. */
+function applySavedRecord(data) {
+    if (!data) return;
 
     $('#saju_val_1').value = data.name || '';
     if (data.year && data.month && data.day) {
@@ -1279,6 +1277,9 @@ function loadSavedData() {
         if (leapGroup2) leapGroup2.style.display = selectedCal === 'lunar' ? 'block' : 'none';
     }
 
-    const savedName = data.name || '손님';
-    showToast(savedName !== '손님' ? `${savedName}님의 저장된 정보를 불러왔어요.` : '저장된 정보를 불러왔어요.', '📂');
+    // 사주 미리보기·만세력도 되살린 입력값으로 다시 그린다.
+    if (typeof updateMansePreview === 'function') updateMansePreview();
 }
+
+// saju-settings.js(⚙ 설정)에서 호출할 수 있게 전역에 연결
+window.applySavedRecord = applySavedRecord;
