@@ -2214,6 +2214,10 @@ function calculateSaju(inputYear, inputMonth, inputDay, hour, gender, calType = 
     const pillars = [yearPillar, monthPillar, dayPillar, hourPillar];
     const ohaengCount = countOhaeng(pillars, hourKnown);
     const sipseongs = pillars.map((p,i) => i===3&&!hourKnown?'미상':calcSipseong(dayPillar.ganIdx, p.ganIdx));
+    // ★ v11.2: 지지 십성 — 각 지지의 본기(정기) 천간을 일간과 대조한다(원광만세력 표기와 동일).
+    //   예) 癸 일간 · 戌(戊)→정관, 丑(己)→편관, 亥(壬)→겁재, 午(丁)→편재
+    const jiSipseongs = pillars.map((p,i) => i===3&&!hourKnown?'미상':calcSipseong(dayPillar.ganIdx, JI_BONGI[p.jiIdx]));
+    pillars.forEach((p,i) => { p.jiSipseong = jiSipseongs[i]; });
 
     // ★ v7.6: 대운 기산은 야자시로 옮긴 날짜가 아니라 실제 출생 순간(stdDate)을 쓴다.
     // ★ v11.1: 날짜 수 계산은 보정된 출생일(solarDate)의 Y-M-D를 쓴다(원광만세력 기준).
@@ -2260,7 +2264,7 @@ function calculateSaju(inputYear, inputMonth, inputDay, hour, gender, calType = 
     return {
         yearPillar, monthPillar, dayPillar, hourPillar,
         birthYear: solarYear, gender,
-        pillars, ohaengCount, sipseongs,
+        pillars, ohaengCount, sipseongs, jiSipseongs,
         dayGan: dayPillar.gan, dayGanIdx: dayPillar.ganIdx,
         dayJi: dayPillar.ji,
         daewoon,
@@ -2444,10 +2448,12 @@ function buildManseHTML(result, options = {}) {
     });
     html += '</tr>';
 
-    // 2. 지지 (한자 + 오행 색칩, 12운성 봉법·거법) — colPillars[i]는 원본 P[3-i] (시,일,월,년)
+    // 2. 지지 (한자 + 오행 색칩 → 지지 십성 → 12운성 봉법·거법) — colPillars[i]는 원본 P[3-i] (시,일,월,년)
+    //   ★ v11.2: 천간 아래 십성이 있듯 지지 바로 아래에도 지지 본기 십성을 둔다(원광만세력 배열).
     html += '<tr><td class="manse-rl" scope="row">지지</td>';
     colPillars.forEach((p, i) => {
-        html += cell(i, `<span class="manse-pack">${manseChar(p.ji.name, p.ji.ohaeng)}<span class="manse-sub">봉 ${result.wunseongs[3 - i]} · 거 ${result.wunseongsGeo[3 - i]}</span></span>`);
+        const jiSip = (result.jiSipseongs && result.jiSipseongs[3 - i]) || calcSipseong(dayGanIdx, JI_BONGI[p.jiIdx]);
+        html += cell(i, `<span class="manse-pack">${manseChar(p.ji.name, p.ji.ohaeng)}<span class="manse-sub manse-jisip">${jiSip}</span><span class="manse-sub manse-wunseong">봉 ${result.wunseongs[3 - i]} · 거 ${result.wunseongsGeo[3 - i]}</span></span>`);
     });
     html += '</tr>';
 

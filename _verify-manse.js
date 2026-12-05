@@ -60,5 +60,15 @@ chk(anchor.pillars[2].gan.name + anchor.pillars[2].ji.hangul === '戊오', '일�
 const m2024 = window.calculateSaju(2024, 2, 4, '17', 'male', 'solar');
 chk(m2024.yearPillar.gan.name === '癸', '입춘 경계: 2024-02-04 17시(입춘 전) → 癸卯년');
 
+// [7] ★ v11.2: 지지 십성 — 지지 바로 아래에 본기 십성, 그 아래 12운성 봉·거 (원광만세력 배열)
+const rJ = window.calculateSaju(2026, 12, 5, '20', 'male', 'solar');
+chk(rJ.jiSipseongs.join('|') === '편재|겁재|편관|정관', '지지 십성 계산(년·월·일·시) = 편재·겁재·편관·정관');
+chk(rJ.pillars.every(p => typeof p.jiSipseong === 'string' && p.jiSipseong.length > 0), '각 주에 jiSipseong 노출');
+const htmlJ = window.buildManseHTML(rJ, { hourKnown: true });
+const jisipOrder = [...htmlJ.matchAll(/manse-jisip">([^<]+)</g)].map(m => m[1]);
+chk(jisipOrder.join('|') === '정관|편관|겁재|편재', '만세력 표 지지 십성 순서(시·일·월·년) = 정관·편관·겁재·편재');
+chk(/manse-char[^>]*>戌<\/span><span class="manse-sub manse-jisip">정관<\/span><span class="manse-sub manse-wunseong">봉/.test(htmlJ), '지지 십성이 12운성 봉·거 위에 온다');
+chk([...window.buildManseHTML(rJ, { hourKnown: false }).matchAll(/manse-jisip">/g)].length === 3, '시간 모름은 지지 십성 3개만 표시');
+
 console.log(`\nFINAL: PASS ${pass} / FAIL ${fail}`);
 process.exit(fail > 0 ? 1 : 0);
