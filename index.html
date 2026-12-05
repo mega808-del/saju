@@ -8,7 +8,7 @@
 
     <link rel="manifest" href="manifest.json" />
     <meta name="theme-color" content="#0a0a1a" />
-    <link rel="stylesheet" href="styles.css?v=11.0" />
+    <link rel="stylesheet" href="styles.css?v=11.1" />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600;700;900&family=Noto+Sans+KR:wght@300;400;500;600;700;800&family=Nanum+Myeongjo:wght@400;700;800&display=swap" rel="stylesheet" />
 
     <!-- ★ 신규: PWA 앱 설치 메타/아이콘 (기존 코드 무수정, 신규 추가만) -->
@@ -144,12 +144,12 @@
                             <input type="checkbox" id="saju_val_unknown" autocomplete="one-time-code" data-lpignore="true" data-form-type="other" />
                             <span>태어난 시간을 모릅니다 (시주 계산 생략)</span>
                         </label>
-                        <!-- ★ v5.2: 자시 기준 선택 (야자시분일 기본 - 표준 만세력과 동일) -->
+                        <!-- ★ v11.1: 자시 기준 선택 (조자시 기본 - 원광만세력과 동일) -->
                         <div class="jasi-toggle-row" style="margin-top:10px;">
                             <span class="jasi-toggle-label">🌙 자시 기준</span>
                             <div class="calendar-toggle" id="jasiToggle">
-                                <button type="button" class="cal-btn active" data-jasi="yajasi">야자시</button>
-                                <button type="button" class="cal-btn" data-jasi="jojasi">조자시</button>
+                                <button type="button" class="cal-btn" data-jasi="yajasi">야자시</button>
+                                <button type="button" class="cal-btn active" data-jasi="jojasi">조자시</button>
                                 <button type="button" class="cal-btn" data-jasi="midnight">자정분일</button>
                             </div>
                         </div>
@@ -157,10 +157,10 @@
                             <input type="checkbox" id="saju_val_dst" checked autocomplete="off" />
                             <span>서머타임 자동 보정 (1948~51·1955~60·1987~88)</span>
                         </label>
-                        <p class="form-hint">※ 24시간제로 입력 (낮/밤 구분: 13:00=오후 1시, 06:25=새벽 6시 25분)</p>                                                    <p class="form-hint">※ 야자시(기본·원광·천을귀인): 밤 11시~12시는 그날 일주에 다음날 자시 시주 · 조자시: 밤 11시부터 다음날 일주 · 자정분일: 자정에 일주가 바뀝니다.</p>
+                        <p class="form-hint">※ 24시간제로 입력 (낮/밤 구분: 13:00=오후 1시, 06:25=새벽 6시 25분)</p>                                                    <p class="form-hint">※ 조자시(기본·원광만세력): 밤 11시부터 다음날 일주·시주 · 야자시: 밤 11시~12시는 그날 일주에 다음날 자시 시주 · 자정분일: 자정에 일주가 바뀝니다.</p>
                     </div>
 
-                    <!-- ★ v11.0: 출생지 (지역) — 기본은 동경 127.5° −30분(원광·천을귀인), 켜면 선택 지역 경도로 정밀 보정 -->                    <div class="form-group">
+                    <!-- ★ v11.0: 출생지 (지역) — 기본은 동경 127.5° −30분(원광만세력), 켜면 선택 지역 경도로 정밀 보정 -->                    <div class="form-group">
                         <label class="form-label" for="saju_birth_place">
                             <span class="label-icon">📍</span> 출생지 (지역)
                         </label>
@@ -181,7 +181,7 @@
                             <input type="checkbox" id="saju_val_precise" autocomplete="off" />
                             <span>정밀 진태양시 사용 (출생지 경도 + 계절 균시차)</span>
                         </label>
-                        <p class="form-hint">※ 기본값은 원광만세력·천을귀인 만세력과 같은 <b>동경 127.5° 기준 −30분 + 서머타임</b> 보정입니다(균시차 미적용). 위 옵션을 켜면 선택한 지역의 경도와 균시차까지 반영합니다.</p>
+                        <p class="form-hint">※ 기본값은 원광만세력과 같은 <b>동경 127.5° 기준 −30분 + 서머타임</b> 보정입니다(균시차 미적용). 위 옵션을 켜면 선택한 지역의 경도와 균시차까지 반영합니다.</p>
                     </div>
 
 
@@ -193,7 +193,7 @@
                             <span class="label-line"></span>
                         </div>
                         <div class="manse-preview-board card-glass" id="mansePreviewTable"></div>
-                        <p class="form-hint">※ 원광·천을귀인 기준 보정(동경 127.5° −30분 + 서머타임)·정밀 절기 입절·자시 규칙 — 보정 내역은 결과 상단에 표시됩니다.</p>
+                        <p class="form-hint">※ 원광만세력 기준 보정(동경 127.5° −30분 + 서머타임 · 균시차 미적용)·정밀 절기 입절·조자시 기본 — 보정 내역은 결과 상단에 표시됩니다.</p>
                     </div>
 
                     <!-- 궁합 모드 토글 -->
@@ -441,7 +441,7 @@
     <script src="vendor-kor-lunar.min.js"></script>
     <script src="vendor-lunar-adapter.js"></script>
     <script src="pinch-zoom.js"></script>
-    <script src="saju-engine.js?v=11.0"></script>
+    <script src="saju-engine.js?v=11.1"></script>
     <!-- ★ v7.5: 정통 명리 데이터 모듈 (계산 로직 무변경, 해석 데이터만 추가) -->
     <script src="saju-insight-data.js"></script>
     <script src="myeongri-cheonganJiji.js"></script>
@@ -452,8 +452,8 @@
     <script src="myeongri-sinsal.js"></script>
     <script src="myeongri-daewunSeun.js"></script>
     <script src="myeongri-myeongri-insight.js"></script>
-    <script src="saju-voice.js?v=11.0"></script>
-    <script src="script.js?v=11.0"></script>
+    <script src="saju-voice.js?v=11.1"></script>
+    <script src="script.js?v=11.1"></script>
     <script src="saju-pwa-share.js"></script>
 </body>
 </html>

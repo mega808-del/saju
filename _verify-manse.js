@@ -19,12 +19,17 @@ chk(!/class="manse-kor"/.test(html1), '천간·지지 한자만 표기(한글 �
 const html1n = window.buildManseHTML(r1, { hourKnown: false });
 chk(html1n.includes('manse-none'), '시간 모름 시 시주 — 표기');
 
-// [2] 야자시: 1988-06-01 23:30(서울 진태양시 23:00) → 다음날 일주 + 규칙 문구  /  23:00은 해시(당일)
-const r2 = window.calculateSaju(1988, 6, 1, '23.5', 'male', 'solar');
+// [2] 야자시(명시 선택): 1988-06-01 23:30(서울 진태양시 23:00) → 당일 일주 유지 + 규칙 문구  /  23:00은 해시(당일)
+const r2 = window.calculateSaju(1988, 6, 1, '23.5', 'male', 'solar', false, 'yajasi');
 chk(r2.isYajasi === true, '야자시 판정(1988-06-01 23:30)');
-chk((() => { const r = window.calculateSaju(1988, 6, 1, '23', 'male', 'solar'); return r.isYajasi === false && r.pillars[3].ji.hangul === '해'; })(), '야자시 경계 이전(23:00)은 해시·당일 판정');
+chk((() => { const r = window.calculateSaju(1988, 6, 1, '23', 'male', 'solar', false, 'yajasi'); return r.isYajasi === false && r.pillars[3].ji.hangul === '해'; })(), '야자시 경계 이전(23:00)은 해시·당일 판정');
 const html2 = window.buildManseHTML(r2, { hourKnown: true });
 chk(html2.includes('야자시분일'), '규칙 문구: 야자시분일 표기');
+
+// [2-1] ★ v11.1 기본값: 조자시(원광만세력) — 23:30이면 다음날 일주·시주
+const r2j = window.calculateSaju(1988, 6, 1, '23.5', 'male', 'solar');
+chk(r2j.jasiRule === 'jojasi' && r2j.isJoJasi === true, '기본 자시 규칙 = 조자시');
+chk(window.buildManseHTML(r2j, { hourKnown: true }).includes('조자시분일'), '규칙 문구: 조자시분일(기본) 표기');
 
 // [3] 자정분일 규칙 문구
 const r3 = window.calculateSaju(1995, 5, 20, '0', 'male', 'solar', false, 'midnight');

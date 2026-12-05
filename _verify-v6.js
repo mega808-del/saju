@@ -35,19 +35,26 @@ for (const c of CASES) {
     const expectForward = (isYangYear && c.gender === 'male') || (!isYangYear && c.gender === 'female');
     chk(dw.isForward === expectForward, `${c.label} 순행/역행 판정 (${dw.direction})`);
 
-    // 대운 기산: 실제 절입 시각 기준, 분 단위
-    const birth = new Date(c.y, c.m - 1, c.d, parseInt(c.h.slice(0, 2), 10), parseInt(c.h.slice(3), 10));
+    // ★ v11.1: 대운 기산 = 절입일과 출생일의 달력 날짜 수 차이(시각 제외)
+    const birth = dw.birthDate;
+    const basis = dw.dateBasis || dw.birthDate;
     const jeolgi = dw.jeolgiDate;
-    const expectMin = Math.abs(Math.round((jeolgi - birth) / 60000));
+    const expectMinutes = Math.abs(Math.round((jeolgi - birth) / 60000));
     chk(jeolgi instanceof Date && jeolgi.getTime() !== birth.getTime(), `${c.label} 절입일시 확보 (${jeolgi.getFullYear()}-${jeolgi.getMonth() + 1}-${jeolgi.getDate()} ${String(jeolgi.getHours()).padStart(2, '0')}:${String(jeolgi.getMinutes()).padStart(2, '0')})`);
-    chk(dw.diffMinutes === expectMin, `${c.label} 기산 차이 분 단위 일치 (${dw.diffMinutes}분)`);
+    chk(dw.diffMinutes === expectMinutes, `${c.label} 참고 분 차이 일치 (${dw.diffMinutes}분)`);
+    const expectDays = Math.abs(Date.UTC(jeolgi.getFullYear(), jeolgi.getMonth(), jeolgi.getDate())
+        - Date.UTC(basis.getFullYear(), basis.getMonth(), basis.getDate())) / 86400000;
+    chk(dw.diffDays === expectDays, `${c.label} 날짜 수 기산 일치 (${dw.diffDays}일 · 시각 제외)`);
 
-    // ★ v11.0: 3일=1년, 1일=4개월 → 소수 대운수를 반올림한 정수 (원광만세력과 동일)
+    // ★ v11.1: 날짜 수 ÷ 3 = 대운수. 첫 대운은 소수점 버림 표기, 두 번째 대운부터 반올림 정수
     const q = Math.floor(dw.diffDays / 3);
     const rem = dw.diffDays - q * 3;
     const expectAge = Math.max(1, Math.round(dw.diffDays / 3));
     const months = Math.round(rem * 4);
-    chk(dw.startAge === expectAge && dw.startAgeExact === dw.diffDays / 3 && dw.startAgeMonths === months, `${c.label} 대운수 공식 [${Math.round(dw.diffDays * 100) / 100}일 ÷3 = ${(dw.diffDays / 3).toFixed(2)}년(${q}년 ${months}개월)] → ${dw.startAge}세`);
+    const expectLabel = (Math.floor(dw.diffDays / 3 * 10) / 10).toFixed(1);
+    chk(dw.startAge === expectAge && dw.startAgeExact === dw.diffDays / 3 && dw.startAgeMonths === months
+        && dw.startAgeLabel === expectLabel && dw.daewoons[0].startAgeLabel === expectLabel,
+        `${c.label} 대운수 공식 [${dw.diffDays}일 ÷3 = ${(dw.diffDays / 3).toFixed(2)}년 ${months}개월] → 첫 대운 ${dw.startAgeLabel}세·2대운부터 ${dw.startAge}세`);
 
     // 연도: 한국 나이 기준 (출생연도 = 1세)
     chk(dw.daewoons[0].startYear === c.y + dw.startAge - 1, `${c.label} 대운 시작연도 = 출생연도+대운수-1 (${dw.daewoons[0].startYear}년)`);

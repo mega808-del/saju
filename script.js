@@ -19,8 +19,8 @@ let selectedGender2 = 'male';
 let selectedHour2 = '';
 let selectedFullTime2 = '';
 
-// ★ v5.2: 자시 기준 (야자시분일 기본 - 표준 만세력과 동일)
-let selectedJasi = 'yajasi';
+// ★ v11.1: 자시 기준 — 원광만세력 기본값은 조자시(23시부터 다음날 일주·시주)
+let selectedJasi = 'jojasi';
 let selectedDst = true;         // ★ v7.6: 서머타임 자동 보정
 // ★ v11.0: 기본은 원광만세력·천을귀인 방식(동경 127.5° −30분, 균시차 미적용). 켜면 출생지 경도+균시차.
 let selectedPrecise = false;
@@ -46,7 +46,7 @@ function computeSaju(y, m, d, hour, gender, cal, leap, jasiRule) {
     try {
         // ★ v11.0: 기본은 원광만세력·천을귀인과 같은 동경 127.5° −30분 보정(균시차 미적용).
         // 진태양시 옵션을 켜면 출생지 경도와 계절 균시차까지 반영한다.
-        return { ok: true, result: window.calculateSaju(y, m, d, String(hour), gender, cal, !!leap, jasiRule || 'yajasi', {
+        return { ok: true, result: window.calculateSaju(y, m, d, String(hour), gender, cal, !!leap, jasiRule || 'jojasi', {
             birthPlace: selectedBirthPlace || 'seoul_gg',
             applyDst: selectedDst,
             precise: !!selectedPrecise
@@ -59,7 +59,7 @@ function computeSaju(y, m, d, hour, gender, cal, leap, jasiRule) {
 
 /* ═══════════════════════════════════════════
 ★ v5.5: 자동 만세력 (생년월일시 입력 시 운세 보기 없이 즉시 표시)
-- 천을귀인·원광만세력과 동일 시각 규칙: KST(동경 135°) · 정밀 절기 입절 · 야자시분일
+- 원광만세력과 동일 시각 규칙: 동경 127.5° −30분(균시차 미적용) · 정밀 절기 입절 · 조자시 기본
 - 입력이 완전하지 않으면 조용히 숨김 (토스트/에러 없음)
 */
 
@@ -473,7 +473,7 @@ function resetFormInputs() {
     selectedGender = 'male';
     selectedCal = 'solar';
     selectedHour = '';
-    selectedJasi = 'yajasi';
+    selectedJasi = 'jojasi';
     selectedPrecise = false;
     if ($('#saju_val_precise')) $('#saju_val_precise').checked = false;
     isCompatibilityMode = false;
@@ -493,7 +493,7 @@ function resetFormInputs() {
     setActiveToggle('#genderToggle .gender-btn', 'male', 'gender');
     setActiveToggle('#genderToggle2 .gender-btn', 'male', 'gender');
     setActiveToggle('#calendarToggle .cal-btn', 'solar', 'cal');
-    if ($('#jasiToggle')) setActiveToggle('#jasiToggle .cal-btn', 'yajasi', 'jasi');
+    if ($('#jasiToggle')) setActiveToggle('#jasiToggle .cal-btn', 'jojasi', 'jasi');
     // ★ v5.6: 시간 직접 입력·출생지 초기화
     selectedFullTime = '';
     selectedFullTime2 = '';
@@ -582,7 +582,8 @@ function displayResults(name, year, month, day, result) {
         </div>
         ${(result.gyeokgukDesc || (window.warmGyeokgukDesc && window.warmGyeokgukDesc(result.gyeokguk))) ? `<div style="margin-top:8px; font-size:0.82rem; color:var(--text-secondary); line-height:1.6;">🎯 ${result.gyeokguk} — ${(window.warmGyeokgukDesc && window.warmGyeokgukDesc(result.gyeokguk)) || result.gyeokgukDesc}</div>` : ''}
         ${(yd.desc || (window.warmYongshinDesc && window.warmYongshinDesc(result))) ? `<div style="margin-top:12px; padding:12px 14px; border-left:3px solid var(--gold-bright); background:rgba(241,196,15,0.06); border-radius:8px; font-size:0.85rem; line-height:1.7; color:var(--text-primary);">${(window.warmYongshinDesc && window.warmYongshinDesc(result)) || yd.desc}</div>` : ''}
-        ${result.isYajasi ? `<div style="margin-top:8px; font-size:0.78rem; color:#ec4899;">🌙 야자시 판정 — 밤 11시~12시 출생은 일주를 그날로 두고 시주만 다음날 자시로 계산했어요(원광·천을귀인 기본).</div>` : ''}
+        ${result.isYajasi ? `<div style="margin-top:8px; font-size:0.78rem; color:#ec4899;">🌙 야자시 판정 — 밤 11시~12시 출생은 일주를 그날로 두고 시주만 다음날 자시로 계산했어요(야자시 선택 시).</div>` : ''}
+        ${result.isJoJasi ? `<div style="margin-top:8px; font-size:0.78rem; color:#ec4899;">🌙 조자시 판정 — 밤 11시부터 다음날 일주·시주로 계산했어요(원광만세력 기본).</div>` : ''}
     `;
 
     // 3. 대운 (Daewoon)
@@ -639,8 +640,10 @@ function renderDaewoon(daewoon) {
     const first = list[0];
     const last = list[list.length - 1];
     const dirKor = daewoon.direction.replace(/\(|\)/g, '');
-    const calcDetail = daewoon.diffMinutes
-        ? `${Math.floor(daewoon.diffMinutes / 1440)}일 ${Math.floor((daewoon.diffMinutes % 1440) / 60)}시간 ${daewoon.diffMinutes % 60}분 · ${Math.round(daewoon.diffDays * 100) / 100}일 ÷ 3 = ${(daewoon.diffDays / 3).toFixed(2)}년(나머지 ${daewoon.startAgeMonths || 0}개월) → 대운수 ${daewoon.startAge}세`
+    // ★ v11.1: 원광만세력 — 절입일과 출생일의 날짜 수(시각 제외) ÷ 3, 첫 대운은 소수점 표기
+    const firstAgeLabel = (daewoon.startAgeLabel !== undefined) ? daewoon.startAgeLabel : daewoon.startAge;
+    const calcDetail = daewoon.diffDays
+        ? `기산 ${firstAgeLabel}세 · ${Math.round(daewoon.diffDays * 100) / 100}일 ÷ 3 = ${daewoon.startAgeExact.toFixed(2)}년 → 첫 대운 ${firstAgeLabel}세 · 2대운부터 ${daewoon.startAge}세(반올림)`
         : '절입 시각 산출 불가 → 최소 대운수 1세 적용';
     let html = `
         <div class="daewoon-header">
@@ -659,7 +662,7 @@ function renderDaewoon(daewoon) {
             <div class="daewoon-item${active}">
                 <div class="daewoon-age">
                     <div class="daewoon-age-dot"></div>
-                    <span class="daewoon-age-num">${dw.startAge}~${dw.endAge}세</span>
+                    <span class="daewoon-age-num">${(dw.startAgeLabel !== undefined ? dw.startAgeLabel : dw.startAge)}~${dw.endAge}세</span>
                 </div>
                 <div class="daewoon-content">
                     <div class="daewoon-content-header">

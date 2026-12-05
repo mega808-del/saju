@@ -1,8 +1,8 @@
 'use strict';
-/* ★ v11.0: 계산 파일 교체가 즉시 반영되도록 캐시 이름을 올리고,
+/* ★ v11.1: 계산 파일 교체가 즉시 반영되도록 캐시 이름을 올리고,
    모든 요청을 HTTP 캐시(max-age 600초)까지 건너뛰어 네트워크에서 새로 받는다.
    네트워크가 실패하면 마지막으로 저장된 사본으로 동작한다(오프라인 지원 유지). */
-const CACHE = 'saju-pwa-20261205-v4';
+const CACHE = 'saju-pwa-20261205-v5';
 const ASSETS = ['./', './index.html', './styles.css', './saju-pwa-share.css',
     './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './calendar.svg',
     './vendor-kor-lunar.min.js', './vendor-lunar-adapter.js', './pinch-zoom.js',
