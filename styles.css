@@ -908,7 +908,8 @@ body {
 .manse-sinsal { color: #ffffff; font-weight: 800; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); }
 .manse-hidden-cell { font-size: 0.7rem; line-height: 1.3; }
 .manse-hidden em { display: block; font-style: normal; font-size: 0.62rem; font-weight: 700; color: #ffffff; }
-.manse-none { color: var(--text-muted); font-size: 0.9rem; }
+/* ★ v11.3: 시간 모름 ‘—’는 한자 칩(34px)과 같은 높이에 서게 둔다(칸 위쪽 정렬 기준). */
+.manse-none { display: block; color: var(--text-muted); font-size: 0.9rem; line-height: 34px; }
 
 /* 만세력 하단 메타 (대운수 · 시각 규칙) */
 .manse-meta {
@@ -970,6 +971,16 @@ body {
     .manse-char-sm { width: 20px; height: 20px; font-size: 0.64rem; }
     .jijanggan-col { gap: 2px; }
     .manse-rl { font-size: 0.68rem; }
+}
+
+/* ★ v11.3: 320px대 초소형 폰 — 지장간 3개가 칸 경계에 닿지 않게 한 단계 더 좁힌다. */
+@media (max-width: 340px) {
+    .manse-hl { width: 40px; }
+    .manse-hc { width: calc((100% - 40px) / 4); }
+    .manse-char-sm { width: 18px; height: 18px; font-size: 0.58rem; }
+    .jijanggan-col { gap: 1.5px; }
+    .manse-jisip { font-size: 0.66rem; }
+    .manse-wunseong { font-size: 0.52rem; }
 }
 
 @media print {
