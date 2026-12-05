@@ -67,7 +67,7 @@ chk(rJ.pillars.every(p => typeof p.jiSipseong === 'string' && p.jiSipseong.lengt
 const htmlJ = window.buildManseHTML(rJ, { hourKnown: true });
 const jisipOrder = [...htmlJ.matchAll(/manse-jisip">([^<]+)</g)].map(m => m[1]);
 chk(jisipOrder.join('|') === '정관|편관|겁재|편재', '만세력 표 지지 십성 순서(시·일·월·년) = 정관·편관·겁재·편재');
-chk(/manse-char[^>]*>戌<\/span><span class="manse-sub manse-jisip">정관<\/span><span class="manse-sub manse-wunseong">봉/.test(htmlJ), '지지 십성이 12운성 봉·거 위에 온다');
+chk(/manse-char[^>]*>戌<\/span><span class="manse-sub manse-jisip">정관<\/span><span class="manse-sub manse-wunseong"><span class="wun-line">봉/.test(htmlJ), '지지 십성이 12운성 봉·거 위에 온다');
 chk([...window.buildManseHTML(rJ, { hourKnown: false }).matchAll(/manse-jisip">/g)].length === 3, '시간 모름은 지지 십성 3개만 표시');
 
 // [8] ★ v11.3: 만세력 표 줄 정렬 — 4주 열 폭 고정 · 칸 위쪽 정렬 · 지장간 위쪽 정렬 · 봉·거 2줄 자리
@@ -100,7 +100,7 @@ chk(/color:\s*#eef2ff/.test(cssRule('.manse-hidden em {')), 'v11.4 CSS: 지장�
 const wun = cssRule('.manse-wunseong {');
 chk(/#f8fafc|#ffffff/.test(wun) && /opacity:\s*1/.test(wun), 'v11.4 CSS: 봉·거 밝은 흰색·opacity 1(회색 아님)');
 chk(/font-size:\s*0\.68rem/.test(wun) && /font-weight:\s*500/.test(wun), 'v11.4 CSS: 봉·거 0.68rem·weight 500');
-chk(/line-height:\s*1\.3/.test(wun) && /min-height:\s*2\.6em/.test(wun), 'v11.4 CSS: 봉·거 줄간 1.3·두 줄 자리 2.6em');
+chk(/line-height:\s*1\.35/.test(wun) && /min-height:\s*2\.6em/.test(wun), 'v11.5 CSS: 봉·거 줄간 1.35·두 줄 자리 2.6em');
 chk(css.includes('.manse-wunseong { font-size: 0.64rem; }'), 'v11.4 CSS: 480px 이하 봉·거 0.64rem');
 // 구조: 지장간 각 열 = 칸 래퍼 1개 + 칩마다 십성 라벨 1개(라벨 없는 칩·겹침 없음)
 const hiddenItems = [...htmlJj.matchAll(/<span class="manse-hidden"><span[^>]*class="manse-char[^"]*"[^>]*>([^<]+)<\/span><em>([^<]+)<\/em><\/span>/g)];
@@ -109,6 +109,22 @@ chk(hiddenItems.length === hiddenTotal && hiddenItems.length >= 9, `v11.4 표: �
 chk(hiddenItems.every(m => /^[\u4e00-\u9fff]$/.test(m[1]) && m[2].length >= 1 && m[2].length <= 2), 'v11.4 표: 지장간 항목마다 한자 1자 + 십성 라벨(뭉침 없음)');
 const colCounts = [...htmlJj.matchAll(/jijanggan-col">([\s\S]*?)<\/td>/g)].map(m => (m[1].match(/manse-hidden/g) || []).length);
 chk(colCounts.join(',') === '3,3,2,3' || colCounts.join(',') === '2,3,3,3' || colCounts.every(c => c >= 1 && c <= 3), `v11.4 표: 열마다 지장간 2~3개가 자기 칸 안에만(${colCounts.join(',')})`);
+
+// [10] ★ v11.5: 12운성 봉·거 — '거관대'·'거제왕'이 '거'/'관대'로 쪼개지지 않게 두 줄(.wun-line)로 나눈다
+const wunHtmlCount = (htmlJ.match(/class="manse-sub manse-wunseong"/g) || []).length;
+chk(wunHtmlCount === 4, `v11.5 표: 봉·거 12운성 칸 4개(${wunHtmlCount})`);
+chk((htmlJ.match(/class="wun-line"/g) || []).length === 8, 'v11.5 표: 봉·거가 칸마다 두 줄(총 8줄, 4주×2)');
+chk((window.buildManseHTML(rJ, { hourKnown: false }).match(/class="wun-line"/g) || []).length === 6, 'v11.5 표: 시간 모름이면 봉·거 3주×2줄(6줄)');
+const wunLines = [...htmlJ.matchAll(/<span class="wun-line">([^<]+)<\/span>/g)].map(m => m[1]);
+chk(wunLines.length === 8 && wunLines.every(t => /^봉 [\uAC00-\uD7A3]+$|^거 [\uAC00-\uD7A3]+$/.test(t)), `v11.5 표: 모든 줄이 '봉 ○○' 또는 '거 ○○' 한 단위(${wunLines.join(' / ')})`);
+chk(wunLines[0].startsWith('봉 ') && wunLines[1].startsWith('거 ') && wunLines[2].startsWith('봉 ') && wunLines[3].startsWith('거 '), 'v11.5 표: 칸마다 봉 줄 → 거 줄 순서');
+chk(!/manse-wunseong">봉 [^<]*·/.test(htmlJ), 'v11.5 표: 12운성에 한 줄 문자열(\u00b7 거)이 남아 있지 않다');
+chk(wunLines.includes('봉 쇠') && wunLines.includes('거 관대') && wunLines.includes('거 제왕'), `v11.5 표: '봉 쇠'·'거 관대'·'거 제왕'이 각각 한 줄(${wunLines.join(' / ')})`);
+const wunLineRule = cssRule('.manse-wunseong .wun-line {');
+chk(/display:\s*block/.test(wunLineRule) && /white-space:\s*nowrap/.test(wunLineRule), 'v11.5 CSS: .wun-line 세로 블록 + nowrap(단어 중간 줄바꿈 없음)');
+chk(/flex-direction:\s*column/.test(wun), 'v11.5 CSS: .manse-wunseong 세로 배치(봉 줄·거 줄이 위아래)');
+chk(/line-height:\s*1\.35/.test(wunLineRule), 'v11.5 CSS: .wun-line 줄간 1.35');
+chk(css.includes('.manse-wunseong { font-size: 0.64rem; }') && css.includes('.manse-wunseong { font-size: 0.58rem; }'), 'v11.5 CSS: 480px 0.64rem·340px 0.58rem 유지');
 
 console.log(`\nFINAL: PASS ${pass} / FAIL ${fail}`);
 process.exit(fail > 0 ? 1 : 0);

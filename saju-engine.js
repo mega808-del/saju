@@ -2453,7 +2453,10 @@ function buildManseHTML(result, options = {}) {
     html += '<tr><td class="manse-rl" scope="row">지지</td>';
     colPillars.forEach((p, i) => {
         const jiSip = (result.jiSipseongs && result.jiSipseongs[3 - i]) || calcSipseong(dayGanIdx, JI_BONGI[p.jiIdx]);
-        html += cell(i, `<span class="manse-pack">${manseChar(p.ji.name, p.ji.ohaeng)}<span class="manse-sub manse-jisip">${jiSip}</span><span class="manse-sub manse-wunseong">봉 ${result.wunseongs[3 - i]} · 거 ${result.wunseongsGeo[3 - i]}</span></span>`);
+        //   ★ v11.5: 12운성은 '봉 ○○' / '거 ○○' 두 줄(.wun-line)로 각각 한 줄 — '거관대'·'거제왕'이 '거'/'관대'로 갈라지지 않는다.
+        const bongWun = result.wunseongs[3 - i] || '—';
+        const geoWun = result.wunseongsGeo[3 - i] || '—';
+        html += cell(i, `<span class="manse-pack">${manseChar(p.ji.name, p.ji.ohaeng)}<span class="manse-sub manse-jisip">${jiSip}</span><span class="manse-sub manse-wunseong"><span class="wun-line">봉 ${bongWun}</span><span class="wun-line">거 ${geoWun}</span></span></span>`);
     });
     html += '</tr>';
 

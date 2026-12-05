@@ -95,8 +95,8 @@ ok(/data-jasi="jojasi"[^>]*class="cal-btn active"|class="cal-btn active" data-ja
 ok(['yajasi', 'jojasi', 'midnight'].every(k => idx.includes(`data-jasi="${k}"`)), '자시 3종 버튼 모두 유지');
 ok(/let selectedJasi = 'jojasi'/.test(scr), 'script.js selectedJasi 기본 조자시');
 ok(/jasiRule \|\| 'jojasi'/.test(scr), 'script.js 계산 호출 기본 조자시');
-ok(idx.includes('?v=11.4') && !idx.includes('?v=11.3'), 'index.html 쿼리 ?v=11.4(v11.4 배포 반영)');
-ok(sw.includes("saju-pwa-20261205-v8"), 'sw.js 캐시 v8(v11.4 배포 반영)');
+ok(idx.includes('?v=11.5') && !idx.includes('?v=11.4'), 'index.html 쿼리 ?v=11.5(v11.5 배포 반영)');
+ok(sw.includes("saju-pwa-20261205-v9"), 'sw.js 캐시 v9(v11.5 배포 반영)');
 
 console.log(out.join('\n'));
 console.log(`\nFINAL: PASS ${pass} / FAIL ${fail}`);

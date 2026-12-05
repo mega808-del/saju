@@ -905,13 +905,16 @@ body {
    ★ v11.4: 12운성 봉·거는 흐린 회청색을 버리고 밝은 흰색으로 또렷하게 — 지지 아래에서 바로 읽히게 한다. */
 .manse-jisip { font-size: 0.72rem; font-weight: 800; color: #ffd76a; letter-spacing: 0.01em; line-height: 1.25; min-height: 1.25em; }
 /* ★ v11.3: 봉·거는 두 줄 자리를 늘 비워 둔다 — 1줄 열과 2줄 열의 행 높이가 달라지지 않는다.
-   ★ v11.4: 밝은 흰색(#f8fafc)·opacity 1·한 단계 큰 글씨(0.68rem/500)로 지지 아래에서도 또렷하게 읽힌다. */
+   ★ v11.4: 밝은 흰색(#f8fafc)·opacity 1·한 단계 큰 글씨(0.68rem/500)로 지지 아래에서도 또렷하게 읽힌다.
+   ★ v11.5: 12운성을 '봉 ○○' / '거 ○○' 두 줄(.wun-line, nowrap)로 나눈다 — '거관대'·'거제왕'이
+            '거'/'관대'로 쪼개져 줄바꿈되는 일이 없다. 봉 줄·거 줄이 4주 열에서 나란히 정렬된다. */
 .manse-wunseong {
     font-size: 0.68rem; font-weight: 500; color: #f8fafc; opacity: 1; letter-spacing: -0.01em;
-    line-height: 1.3; min-height: 2.6em; width: 100%;
-    display: flex; align-items: center; justify-content: center; text-align: center;
+    line-height: 1.35; min-height: 2.6em; width: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
     word-break: keep-all;
 }
+.manse-wunseong .wun-line { display: block; white-space: nowrap; line-height: 1.35; }
 .manse-sinsal { color: #ffffff; font-weight: 800; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); }
 .manse-hidden-cell { font-size: 0.7rem; line-height: 1.3; }
 /* ★ v11.4: 지장간 십성 라벨 — 칩 아래 한 줄, 밝은 흰색으로 겹침·뭉침 없이 읽히게. */
