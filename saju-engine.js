@@ -528,9 +528,11 @@ function calcDaewoon(birthYear, birthMonth, birthDay, hour, gender, yearGanIdx, 
         const ganjiKor = `${GANS[currentGanIdx].hangul}${JIJIS[currentJiIdx].hangul}`;
         const titleIdx = Math.min(i, DAEWOON_DESCRIPTIONS.length - 1);
 
+        // ★ v11.1: 대운 시작일도 세는나이 표(startYear)와 맞춘다 — 출생일 + (대운수-1)년 + 나머지 개월 + 10×순번.
+        //   (예전에는 소수 대운수를 365.24일로 환산해 붙여 표의 연도보다 1~2년 늦게 잡히는 불일치가 있었다.)
         const startDate = new Date(birthDate.getTime());
-        startDate.setDate(startDate.getDate() + Math.round(start.diffDays / 3 * 365.2422));
-        startDate.setFullYear(startDate.getFullYear() + i * 10);
+        startDate.setFullYear(startDate.getFullYear() + (startAge - 1));
+        startDate.setMonth(startDate.getMonth() + (start.startAgeMonths || 0));
         const endDate = new Date(startDate.getTime());
         endDate.setFullYear(endDate.getFullYear() + 10);
         daewoons.push({

@@ -60,6 +60,13 @@ ok(seqBad.length === 0, `2대운부터 반올림 정수+10·1대운 소수점 �
 const zero = calc(2024, 2, 4, 20, 'female', 'solar').daewoon; // 甲辰년 여 → 역행, 입춘 당일
 ok(zero.diffDays === 0 && zero.startAge === 1, `절입 당일은 날짜 수 0일·최소 대운수 1세 (실제 ${zero.diffDays}일/${zero.startAge}세)`);
 
+/* 5-1) 현재 대운 표시 일관성 — 대운 시작일도 세는나이 표(startYear)와 같은 해에 잡힌다 */
+const cur = adw.daewoons.find(d => d.isCurrent);
+ok(cur && cur.index === 4 && cur.ganjiKor === '병술' && cur.startYear === 2026,
+    `2026년 현재 대운 = 4대운 병술(37~46세·2026년 시작) (실제 ${cur ? cur.index + '대운 ' + cur.ganjiKor + ' ' + cur.startYear : '없음'})`);
+ok(adw.daewoons.every(d => d.startDate.getFullYear() === d.startYear && d.endDate.getFullYear() === d.endYear + 1),
+    '대운 시작일·종료일이 표의 시작·종료 연도와 일치');
+
 /* 6) 기존 필드 하위 호환 (script.js·saju-voice.js가 쓰는 이름 유지) */
 const legacy = ['startAge', 'startAgeExact', 'startAgeMonths', 'diffMinutes', 'diffDays', 'quotient', 'remainderDays', 'jeolgiDate'];
 ok(legacy.every(k => k in adw) && ['startAge', 'endAge', 'startYear', 'endYear', 'startAgeLabel'].every(k => k in adw.daewoons[0]),
