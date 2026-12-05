@@ -70,5 +70,24 @@ chk(jisipOrder.join('|') === '정관|편관|겁재|편재', '만세력 표 지�
 chk(/manse-char[^>]*>戌<\/span><span class="manse-sub manse-jisip">정관<\/span><span class="manse-sub manse-wunseong">봉/.test(htmlJ), '지지 십성이 12운성 봉·거 위에 온다');
 chk([...window.buildManseHTML(rJ, { hourKnown: false }).matchAll(/manse-jisip">/g)].length === 3, '시간 모름은 지지 십성 3개만 표시');
 
+// [8] ★ v11.3: 만세력 표 줄 정렬 — 4주 열 폭 고정 · 칸 위쪽 정렬 · 지장간 위쪽 정렬 · 봉·거 2줄 자리
+const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
+const cssRule = (sel) => { const i = css.indexOf(sel); return i < 0 ? '' : css.slice(i, css.indexOf('}', i)); };
+const tbl = cssRule('.manse-table {');
+chk(/table-layout:\s*fixed/.test(tbl) && /width:\s*100%/.test(tbl), 'v11.3 CSS: 만세력 표 table-layout fixed + width 100%');
+chk(/vertical-align:\s*top/.test(cssRule('.manse-table th, .manse-table td {')), 'v11.3 CSS: 칸 세로 정렬 top(한자 칸이 아래로 처지지 않음)');
+chk(/width:\s*50px/.test(cssRule('.manse-hl {')) && /calc\(\(100% - 50px\) \/ 4\)/.test(cssRule('.manse-hc {')), 'v11.3 CSS: 라벨 50px + 4주 열 정확히 4등분');
+chk(/flex-shrink:\s*0/.test(cssRule('.manse-char {')), 'v11.3 CSS: 한자 칩 flex-shrink 0(폭 고정)');
+chk(/min-height:\s*2\.5em/.test(cssRule('.manse-wunseong {')), 'v11.3 CSS: 봉·거 두 줄 자리 확보');
+chk(/align-items:\s*flex-start/.test(cssRule('.jijanggan-col {')), 'v11.3 CSS: 지장간 칸 위쪽 정렬');
+chk(/justify-content:\s*flex-start/.test(cssRule('.manse-pack {')), 'v11.3 CSS: 주 칸 위쪽 정렬(justify-content flex-start)');
+// 1984-03-03 10시: 子(2개) + 寅·申·巳(3개) — 2개/3개 지장간이 함께 나오는 비개인정보 검증일
+const rJj = window.calculateSaju(1984, 3, 3, '10', 'male', 'solar');
+const htmlJj = window.buildManseHTML(rJj, { hourKnown: true });
+chk((htmlJj.match(/jijanggan-col/g) || []).length === 4, 'v11.3 표: 지장간 4개 열 모두 jijanggan-col 래퍼');
+chk((window.buildManseHTML(rJj, { hourKnown: false }).match(/jijanggan-col/g) || []).length === 3, 'v11.3 표: 시간 모름이면 지장간 래퍼 3개');
+chk(/jijanggan-col\"><span class="manse-hidden">/.test(htmlJj), 'v11.3 표: 지장간 첫 칸이 래퍼 안에서 바로 시작(위쪽 정렬)');
+chk((htmlJj.match(/manse-hc/g) || []).length === 4, 'v11.3 표: 4주 머리글 모두 manse-hc(동일 폭 클래스)');
+
 console.log(`\nFINAL: PASS ${pass} / FAIL ${fail}`);
 process.exit(fail > 0 ? 1 : 0);

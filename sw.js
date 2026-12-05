@@ -1,8 +1,8 @@
 'use strict';
-/* ★ v11.2: 지지 십성 표시 반영처럼 캐시 이름을 올린다(v11.1 방식 유지: 모든 요청을 HTTP 캐시까지 건너뛰어 네트워크에서 새로 받는다).
+/* ★ v11.3: 만세력 표 줄 정렬(CSS) 반영 — 캐시 이름을 올린다(v11.1 방식 유지: 모든 요청을 HTTP 캐시까지 건너뛰어 네트워크에서 새로 받는다).
    모든 요청을 HTTP 캐시(max-age 600초)까지 건너뛰어 네트워크에서 새로 받는다.
    네트워크가 실패하면 마지막으로 저장된 사본으로 동작한다(오프라인 지원 유지). */
-const CACHE = 'saju-pwa-20261205-v6';
+const CACHE = 'saju-pwa-20261205-v7';
 const ASSETS = ['./', './index.html', './styles.css', './saju-pwa-share.css',
     './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './calendar.svg',
     './vendor-kor-lunar.min.js', './vendor-lunar-adapter.js', './pinch-zoom.js',

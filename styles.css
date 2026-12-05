@@ -849,13 +849,17 @@ body {
 }
 
 /* 만세력 표 (표준 만세력 5열 구성: 라벨 + 년/월/일/시주) */
-.manse-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-.manse-table th, .manse-table td { padding: 6px 4px; text-align: center; vertical-align: middle; }
+/* ★ v11.3: 줄 맞춤 수정 — ① 열 폭 고정(table-layout: fixed)으로 4주 열을 글자 길이와 무관하게 똑같이 잡고,
+   ② 칸 안 세로 정렬을 위쪽(vertical-align: top)으로 통일해 봉·거가 1줄인 열의 한자 칸이 2줄인 열보다 아래로 처지지 않게 한다. */
+.manse-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 0.82rem; }
+.manse-table th, .manse-table td { padding: 6px 4px; text-align: center; vertical-align: top; }
 .manse-table thead th {
     font-size: 0.72rem; font-weight: 800; color: var(--gold-bright);
     border-bottom: 1px solid rgba(201, 169, 108, 0.35); padding-bottom: 5px;
 }
-.manse-hl { width: 46px; }
+/* 라벨 열은 고정 폭, 4주 열은 남은 폭을 정확히 4등분(줌·좁은 화면에서도 폭 동일) */
+.manse-hl { width: 50px; }
+.manse-hc { width: calc((100% - 50px) / 4); }
 .manse-c { border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
 .manse-rl {
     font-size: 0.72rem; font-weight: 800; color: #ffffff;
@@ -867,9 +871,12 @@ body {
     font-family: 'Noto Serif KR', serif;
 }
 /* ★ v5.5.1: 만세력 한자 오행 색칩 (목=초록, 화=빨강, 토=노랑, 금=흰색, 수=검정) */
-.manse-pack { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+.manse-pack {
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    gap: 4px; width: 100%;
+}
 .manse-char {
-    display: inline-flex; width: 34px; height: 34px; border-radius: 8px;
+    display: inline-flex; width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0;
     align-items: center; justify-content: center;
     font-size: 1.05rem; font-weight: 900; font-family: 'Noto Serif KR', serif;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
@@ -880,15 +887,26 @@ body {
 .mo-earth { background: #f1c40f; color: #3a2e00; }
 .mo-metal { background: #f5f6fa; color: #333333; }
 .mo-water { background: #0d0d0d; color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.4); }
+/* ★ v11.3: 지장간 — 칸 안에서 위쪽 정렬(align-items: flex-start)로 통일.
+   2개짜리 지장간(예: 酉의 庚·辛)의 첫 글자가 3개짜리(예: 寅의 戊·丙·甲)의 첫 글자와 같은 높이에 선다. */
+.jijanggan-col {
+    display: flex; flex-direction: row; justify-content: center; align-items: flex-start;
+    gap: 3px; width: 100%;
+}
+.manse-hidden { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0; flex: 0 0 auto; }
 .manse-hidden .manse-char { display: inline-flex; }
-.manse-hidden { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; margin: 0 2px; }
-.manse-sub { display: block; font-size: 0.7rem; font-weight: 800; color: #ffffff; margin-top: 2px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); }
+.manse-sub { display: block; font-size: 0.7rem; font-weight: 800; color: #ffffff; margin-top: 2px; line-height: 1.2; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); }
 /* ★ v11.2: 지지 십성 — 천간 십성과 같은 기준으로 읽힌다. 12운성 봉·거는 한 단계 작고 차분한 색으로 둔다. */
-.manse-jisip { font-size: 0.72rem; font-weight: 800; color: #ffd76a; letter-spacing: 0.01em; }
-.manse-wunseong { font-size: 0.58rem; font-weight: 700; color: #c3cddc; line-height: 1.35; letter-spacing: -0.01em; }
+.manse-jisip { font-size: 0.72rem; font-weight: 800; color: #ffd76a; letter-spacing: 0.01em; line-height: 1.25; min-height: 1.25em; }
+/* ★ v11.3: 봉·거는 두 줄 자리를 늘 비워 둔다 — 1줄 열과 2줄 열의 행 높이가 달라지지 않는다. */
+.manse-wunseong {
+    font-size: 0.58rem; font-weight: 700; color: #c3cddc; letter-spacing: -0.01em;
+    line-height: 1.25; min-height: 2.5em; width: 100%;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    word-break: keep-all;
+}
 .manse-sinsal { color: #ffffff; font-weight: 800; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); }
 .manse-hidden-cell { font-size: 0.7rem; line-height: 1.3; }
-.manse-hidden { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; margin: 0 2px; }
 .manse-hidden em { display: block; font-style: normal; font-size: 0.62rem; font-weight: 700; color: #ffffff; }
 .manse-none { color: var(--text-muted); font-size: 0.9rem; }
 
@@ -942,10 +960,16 @@ body {
     .manse-table th, .manse-table td { padding: 5px 2px; }
     .manse-hidden-cell { font-size: 0.6rem; }
     /* ★ v11.2: 360~400px 폰에서 지지 십성·봉·거가 줄바꿈 없이 서게 보이도록 한 단계씩 좁힌다. */
-    .manse-pack { gap: 2px; }
+    .manse-pack { gap: 3px; }
     .manse-jisip { font-size: 0.7rem; }
     .manse-wunseong { font-size: 0.55rem; }
     .manse-sub { margin-top: 1px; }
+    /* ★ v11.3: 360px 폰에서도 4주 열 폭이 같도록 라벨 열을 조금 줄이고, 지장간 3개가 칸 안에 들어가게 칩을 줄인다. */
+    .manse-hl { width: 44px; }
+    .manse-hc { width: calc((100% - 44px) / 4); }
+    .manse-char-sm { width: 20px; height: 20px; font-size: 0.64rem; }
+    .jijanggan-col { gap: 2px; }
+    .manse-rl { font-size: 0.68rem; }
 }
 
 @media print {
