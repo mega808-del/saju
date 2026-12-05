@@ -7,9 +7,9 @@ const root = __dirname;
 const ctx = { console, Date, Math, JSON, Number, String, Object, Array, RegExp, isFinite, isNaN };
 ctx.window = ctx; ctx.global = ctx;
 vm.createContext(ctx);
-['saju-engine.js', 'myeongri/cheonganJiji.js', 'myeongri/ohaeng.js', 'myeongri/sipsung.js',
- 'myeongri/janggan.js', 'myeongri/hapChung.js', 'myeongri/sinsal.js', 'myeongri/daewunSeun.js',
- 'myeongri/myeongri-insight.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f }));
+['saju-engine.js', 'saju-insight-data.js', 'myeongri-cheonganJiji.js', 'myeongri-ohaeng.js', 'myeongri-sipsung.js',
+ 'myeongri-janggan.js', 'myeongri-hapChung.js', 'myeongri-sinsal.js', 'myeongri-daewunSeun.js',
+ 'myeongri-myeongri-insight.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f }));
 
 let pass = 0, fail = 0;
 const out = [];
@@ -56,7 +56,7 @@ const prompt = ctx.buildMasterReadingPrompt(r1, { year: 2026 });
 ok(prompt.system.includes('섹션 역할'), '시스템 프롬프트 섹션 역할 계약');
 ok(prompt.system.includes('중복'), '시스템 프롬프트 중복 금지');
 ok(prompt.payload['구조_지장간'] && prompt.payload['구조_월령조후'], '페이로드 지장간·조후');
-ok(prompt.payload['구조_대운'].현재 && prompt.payload['구조_세운'].length === 3, '페이로드 대운·세운 관계');
+ok(prompt.payload['구조_대운'].현재 === null && prompt.payload['구조_대운'].다음 && prompt.payload['구조_세운'].length === 3, '페이로드 대운·세운 관계');
 ok(prompt.payload['시간보정'] && prompt.payload['시간보정'].solarCorrection <= 0, '페이로드 시간 보정');
 
 /* 7) 결정론 출력 중복·오류 */

@@ -12,15 +12,15 @@ ctx.global = ctx;
 vm.createContext(ctx);
 
 const files = [
-    'saju-engine.js',
-    'myeongri/cheonganJiji.js',
-    'myeongri/ohaeng.js',
-    'myeongri/sipsung.js',
-    'myeongri/janggan.js',
-    'myeongri/hapChung.js',
-    'myeongri/sinsal.js',
-    'myeongri/daewunSeun.js',
-    'myeongri/myeongri-insight.js'
+    'saju-engine.js', 'saju-insight-data.js',
+    'myeongri-cheonganJiji.js',
+    'myeongri-ohaeng.js',
+    'myeongri-sipsung.js',
+    'myeongri-janggan.js',
+    'myeongri-hapChung.js',
+    'myeongri-sinsal.js',
+    'myeongri-daewunSeun.js',
+    'myeongri-myeongri-insight.js'
 ];
 files.forEach(f => {
     const code = fs.readFileSync(path.join(root, f), 'utf8');
@@ -88,7 +88,7 @@ cases.forEach(c => {
     const r = ctx.calculateSaju.apply(null, c.args);
     const html = ctx.buildMyeongriDeepReading(r);
     ok(html.length > 1500, `${c.label} 심화 풀이 생성 (${html.length}자)`);
-    ok(html.indexOf('원국 8자의 물상') >= 0, `${c.label} 원국 물상 블록`);
+    ok(html.indexOf('원국 '+(r.hourKnown?8:6)+'자의 물상') >= 0, `${c.label} 원국 물상 블록`);
     ok(html.indexOf('오행 생극제화') >= 0, `${c.label} 오행 블록`);
     ok(html.indexOf('십성(十星) 심화') >= 0, `${c.label} 십성 블록`);
     ok(html.indexOf('합·충·형·해·파') >= 0, `${c.label} 합충 블록`);

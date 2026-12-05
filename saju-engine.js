@@ -84,6 +84,8 @@ function lunarToSolar(lunarYear, lunarMonth, lunarDay, isIntercalation = false) 
                 return null;
             }
             const solar = cal.getSolarCalendar();
+            const back = solarToLunar(solar.year, solar.month, solar.day);
+            if (!back || back.year !== lunarYear || back.month !== lunarMonth || back.day !== lunarDay || !!back.intercalation !== !!isIntercalation) return null;
             return { year: solar.year, month: solar.month, day: solar.day };
         } catch (e) {
             console.warn('Lunar to solar error:', e);
@@ -171,10 +173,22 @@ const TERM_GUESS = { 315: [2, 4], 330: [2, 19], 345: [3, 6], 0: [3, 21], 15: [4,
                      135: [8, 8], 150: [8, 23], 165: [9, 8], 180: [9, 23], 195: [10, 8], 210: [10, 23],
                      225: [11, 8], 240: [11, 22], 255: [12, 7], 270: [12, 22], 285: [1, 6], 300: [1, 20] };
 
+// 한국천문연구원 달력자료 https://astro.kasi.re.kr/life/post/calendardata
+// 2024~2027 24절기(양력 월별 두 절기, 일·시·분). 표 외 연도는 기존 근사식 사용.
+const KASI_TERM_TABLE = {
+  2024: [[6,5,49],[20,23,7],[4,17,27],[19,13,13],[5,11,23],[20,12,6],[4,16,2],[19,23,0],[5,9,10],[20,22,0],[5,13,10],[21,5,51],[6,23,20],[22,16,44],[7,9,9],[22,23,55],[7,12,11],[22,21,44],[8,4,0],[23,7,15],[7,7,20],[22,4,56],[7,0,17],[21,18,21]],
+  2025: [[5,11,33],[20,5,0],[3,23,10],[18,19,7],[5,17,7],[20,18,1],[4,21,49],[20,4,56],[5,14,57],[21,3,55],[5,18,57],[21,11,42],[7,5,5],[22,22,29],[7,14,52],[23,5,34],[7,17,52],[23,3,19],[8,9,41],[23,12,51],[7,13,4],[22,10,36],[7,6,5],[22,0,3]],
+  2026: [[5,17,23],[20,10,45],[4,5,2],[19,0,52],[5,22,59],[20,23,46],[5,3,40],[20,10,39],[5,20,49],[21,9,37],[6,0,48],[21,17,25],[7,10,57],[23,4,13],[7,20,43],[23,11,19],[7,23,41],[23,9,5],[8,15,29],[23,18,38],[7,18,52],[22,16,23],[7,11,53],[22,5,50]],
+  2027: [[5,23,10],[20,16,30],[4,10,46],[19,6,33],[6,4,40],[21,5,25],[5,9,17],[20,16,18],[6,2,25],[21,15,18],[6,6,26],[21,23,11],[7,16,37],[23,10,5],[8,2,27],[23,17,14],[8,5,28],[23,15,2],[8,21,17],[24,0,33],[8,0,39],[22,22,16],[7,17,38],[22,11,42]]
+};
+
 function findSolarTermTime(year, targetLon) {
     // 해당 연도의 특정 황경 절입 시각(KST 벽시계 기준 Date) 반환
     const key = year + '-' + targetLon;
     if (_termCache[key]) return _termCache[key];
+    const tableIndex = ((targetLon - 285 + 360) % 360) / 15;
+    const row = KASI_TERM_TABLE[year]?.[tableIndex];
+    if (row) return (_termCache[key] = new Date(year, Math.floor(tableIndex/2), ...row));
     const guess = TERM_GUESS[targetLon] || [2, 4];
     let T = (jdFromGregorian(year, guess[0], guess[1]) - 2451545.0) / 36525.0;
     for (let i = 0; i < 10; i++) {
@@ -297,7 +311,7 @@ function resolveBirthTime(y, m, d, hourVal, options = {}) {
     const dstApplied = known && !!opts.applyDst && isKoreaDst(y, m, d);
     const stdOffset = koreaUtcOffsetHours(y, m, d);
     // 입력 벽시계를 KST 표준시(UTC+9) 벽시계로 환산
-    const stdShift = Math.round((stdOffset - 9) * 60) + (dstApplied ? -60 : 0);
+    const stdShift = Math.round((9 - stdOffset) * 60) + (dstApplied ? -60 : 0);
     const stdDate = new Date(y, m - 1, d, 0, inputMinutes + stdShift);
     const stdClockMin = ((inputMinutes + stdShift) % 1440 + 1440) % 1440;
 
@@ -310,10 +324,12 @@ function resolveBirthTime(y, m, d, hourVal, options = {}) {
         : 0;
     const solarShift = Math.round(lonCorr + eot);
     const solarClockMin = ((stdClockMin + solarShift) % 1440 + 1440) % 1440;
-    const isYajasi = known && solarClockMin >= 23 * 60 && stdClockMin >= 60;
+    const solarDate = new Date(stdDate.getTime());
+    solarDate.setMinutes(solarDate.getMinutes() + solarShift);
+    const isYajasi = known && solarClockMin >= 23 * 60;
 
     return {
-        known, stdDate, stdClockMin, solarClockMin, solarShift,
+        known, stdDate, solarDate, stdClockMin, solarClockMin, solarShift,
         isYajasi,
         meta: {
             inputMinutes,
@@ -495,7 +511,13 @@ function calcDaewoon(birthYear, birthMonth, birthDay, hour, gender, yearGanIdx, 
         const ganjiKor = `${GANS[currentGanIdx].hangul}${JIJIS[currentJiIdx].hangul}`;
         const titleIdx = Math.min(i, DAEWOON_DESCRIPTIONS.length - 1);
 
+        const startDate = new Date(birthDate.getTime());
+        startDate.setDate(startDate.getDate() + Math.round(start.diffDays / 3 * 365.2422));
+        startDate.setFullYear(startDate.getFullYear() + i * 10);
+        const endDate = new Date(startDate.getTime());
+        endDate.setFullYear(endDate.getFullYear() + 10);
         daewoons.push({
+            startDate, endDate,
             index: i + 1,
             startAge,
             endAge,
@@ -511,7 +533,7 @@ function calcDaewoon(birthYear, birthMonth, birthDay, hour, gender, yearGanIdx, 
             endYear,
             title: DAEWOON_DESCRIPTIONS[titleIdx].title,
             desc: generateDaewoonDesc(currentGanIdx, currentJiIdx, dayGanIdx, i),
-            isCurrent: nowYear >= startYear && nowYear <= endYear,
+            isCurrent: new Date() >= startDate && new Date() < endDate,
             years: buildDaewoonYears(startYear, birthYear, dayGanIdx, nowYear, baseJiIdx)
         });
     }
@@ -2054,23 +2076,36 @@ function evaluateStrengthAndYongshin(dayGan, pillars, hourKnown = true) {
     const myOhaeng = dayGan.ohaeng;
     const nourishOhaeng = OHAENG_CYCLE[(OHAENG_CYCLE.indexOf(myOhaeng) + 4) % 5];
 
-    let score = 0;
-    if (pillars[1].ji.ohaeng === myOhaeng || pillars[1].ji.ohaeng === nourishOhaeng) score += 40;
-    if (pillars[2].ji.ohaeng === myOhaeng || pillars[2].ji.ohaeng === nourishOhaeng) score += 20;
-    const supportPillars = hourKnown ? [pillars[0], pillars[3]] : [pillars[0]];
-    supportPillars.forEach(p => {
-        if (p.gan.ohaeng === myOhaeng || p.gan.ohaeng === nourishOhaeng) score += 10;
-        if (p.ji.ohaeng === myOhaeng || p.ji.ohaeng === nourishOhaeng) score += 10;
+    const support = oh => oh === myOhaeng || oh === nourishOhaeng;
+    const roots = p => {
+        const hidden = p.ji.hiddenGans || [];
+        const main = support(p.ji.ohaeng) ? 1 : 0;
+        const minor = hidden.slice(0,-1).some(g => support(GANS.find(x => x.name === g).ohaeng));
+        return main ? 1 : minor ? 0.25 : 0;
+    };
+    const active = pillars.slice(0, hourKnown ? 4 : 3);
+    let supportive = 0, totalWeight = 0;
+    active.forEach((p,i) => {
+        const weight = i === 1 ? 40 : i === 2 ? 20 : 10;
+        supportive += weight * roots(p);
+        totalWeight += weight;
+        if (i !== 2) {
+            totalWeight += 10;
+            if (support(p.gan.ohaeng)) supportive += 10;
+        }
     });
+    const score = Math.round(100 * supportive / totalWeight);
 
     const isStrong = score >= 50;
     const strengthText = isStrong ? '신강(身強) 사주' : '신약(身弱) 사주';
-    const yongshinOhaeng = isStrong ? OHAENG_CYCLE[(OHAENG_CYCLE.indexOf(myOhaeng) + 2) % 5] : nourishOhaeng;
-    const heeshinOhaeng = isStrong ? OHAENG_CYCLE[(OHAENG_CYCLE.indexOf(myOhaeng) + 1) % 5] : myOhaeng;
+    const yongshinOhaeng = isStrong ? OHAENG_CYCLE[(OHAENG_CYCLE.indexOf(myOhaeng) + 1) % 5] : nourishOhaeng;
+    const heeshinOhaeng = isStrong ? OHAENG_CYCLE[(OHAENG_CYCLE.indexOf(myOhaeng) + 2) % 5] : myOhaeng;
 
     // 오행 부족(0회) 및 최다 오행 탐색 (동적 해설용)
     const cnt = countOhaeng(pillars, hourKnown);
-    const missing = OHAENG_CYCLE.filter(oh => (cnt[oh] || 0) === 0);
+    const surfaceMissing = OHAENG_CYCLE.filter(oh => (cnt[oh] || 0) === 0);
+    const hiddenElements = new Set(active.flatMap(p => p.ji.hiddenGans.map(g => GANS.find(x => x.name === g).ohaeng)));
+    const missing = surfaceMissing.filter(oh => !hiddenElements.has(oh));
     const maxOhaeng = OHAENG_CYCLE.reduce((a, b) => (cnt[a] || 0) >= (cnt[b] || 0) ? a : b, OHAENG_CYCLE[0]);
 
     let desc;
@@ -2082,7 +2117,7 @@ function evaluateStrengthAndYongshin(dayGan, pillars, hourKnown = true) {
         if (missing.length > 0) desc += ` 특히 ${missing.map(oh => OHAENG_KOR[oh]).join('·')} 기운이 전혀 없어, 이를 보충하는 환경과 습관이 큰 변화를 가져옵니다.`;
     }
 
-    return { score, isStrong, strengthText, yongshin: OHAENG_NAMES[yongshinOhaeng], heeshin: OHAENG_NAMES[heeshinOhaeng], desc, missingOhaeng: missing, dominantOhaeng: maxOhaeng };
+    return { score, isStrong, strengthText, yongshinOhaeng, heeshinOhaeng, yongshin: OHAENG_NAMES[yongshinOhaeng], heeshin: OHAENG_NAMES[heeshinOhaeng], desc, missingOhaeng: missing, surfaceMissingOhaeng: surfaceMissing, dominantOhaeng: maxOhaeng };
 }
 
 /* ═══════════════════════════════════════════
@@ -2090,6 +2125,9 @@ function evaluateStrengthAndYongshin(dayGan, pillars, hourKnown = true) {
    ═══════════════════════════════════════════ */
 
 function calculateSaju(inputYear, inputMonth, inputDay, hour, gender, calType = 'solar', isIntercalation = false, jasiRule = 'yajasi', options = {}) {
+    if (![inputYear,inputMonth,inputDay].every(Number.isInteger) || inputMonth < 1 || inputMonth > 12 || inputDay < 1 ||
+        (calType === 'lunar' ? inputDay > 30 : new Date(inputYear,inputMonth-1,inputDay).getMonth() !== inputMonth-1))
+        throw new RangeError('유효하지 않은 생년월일입니다.');
     let solarYear = inputYear;
     let solarMonth = inputMonth;
     let solarDay = inputDay;
@@ -2102,6 +2140,7 @@ function calculateSaju(inputYear, inputMonth, inputDay, hour, gender, calType = 
             console.warn('KoreanLunarCalendar 라이브러리를 불러오지 못했습니다. 음력→양력 변환이 불가능합니다.');
         }
         const converted = lunarToSolar(inputYear, inputMonth, inputDay, !!isIntercalation);
+        if (!converted) throw new RangeError('음력 날짜 또는 윤달을 확인하세요.');
         if (converted) {
             solarYear = converted.year;
             solarMonth = converted.month;
@@ -2119,18 +2158,17 @@ function calculateSaju(inputYear, inputMonth, inputDay, hour, gender, calType = 
     //   - 앱 UI의 '자시' 버튼(0)을 야자시(23)로 해석할지 여부는 UI 계층(script.js)에서 결정
     // ★ v5.7: 분수 시각(분 단위 보정) 지원 — parseInt → parseFloat
     let hourVal = (hour === '' || hour === undefined || hour === null) ? null : parseFloat(hour);
-    const hourKnown = hourVal !== null && !isNaN(hourVal);
+    if (hourVal !== null && (!Number.isFinite(hourVal) || hourVal < 0 || hourVal >= 24)) throw new RangeError('출생시각을 확인하세요.');
+    const hourKnown = hourVal !== null;
 
     // ★ v7.6: 입력 벽시계 → 표준시(서머타임·역사 표준시) → 진태양시(경도·균시차)를 분리한다.
     const timeInfo = resolveBirthTime(solarYear, solarMonth, solarDay, hourKnown ? hourVal : null, options);
     const stdDate = timeInfo.stdDate;
     // 야자시분일: 진태양시 23:00 이후는 다음날 일주. 자정분일: 자정 전까지 당일 일주.
     const isYajasi = jasiRule !== 'midnight' && hourKnown && timeInfo.isYajasi;
-    let dY = solarYear, dM = solarMonth, dD = solarDay;
-    if (isYajasi) {
-        const next = new Date(solarYear, solarMonth - 1, solarDay + 1);
-        dY = next.getFullYear(); dM = next.getMonth() + 1; dD = next.getDate();
-    }
+    const dayDate = hourKnown ? new Date(timeInfo.solarDate.getTime()) : new Date(solarYear, solarMonth - 1, solarDay, 12);
+    if (isYajasi) dayDate.setDate(dayDate.getDate() + 1);
+    const dY = dayDate.getFullYear(), dM = dayDate.getMonth() + 1, dD = dayDate.getDate();
 
     // 연·월주는 실제 표준시 순간(분 보존)으로 판정한다. 서머타임은 표준시로 환산된 stdDate를 쓴다.
     const stdHour = stdDate.getHours() + stdDate.getMinutes() / 60;
@@ -2141,7 +2179,7 @@ function calculateSaju(inputYear, inputMonth, inputDay, hour, gender, calType = 
 
     const pillars = [yearPillar, monthPillar, dayPillar, hourPillar];
     const ohaengCount = countOhaeng(pillars, hourKnown);
-    const sipseongs = pillars.map(p => calcSipseong(dayPillar.ganIdx, p.ganIdx));
+    const sipseongs = pillars.map((p,i) => i===3&&!hourKnown?'미상':calcSipseong(dayPillar.ganIdx, p.ganIdx));
 
     // ★ v7.6: 대운 기산은 야자시로 옮긴 날짜가 아니라 실제 출생 순간(stdDate)을 쓴다.
     const daewoon = calcDaewoon(solarYear, solarMonth, solarDay, hour, gender, yearPillar.ganIdx, monthPillar, dayPillar.ganIdx, timeInfo.stdDate, yearPillar.jiIdx);
@@ -2159,14 +2197,22 @@ function calculateSaju(inputYear, inputMonth, inputDay, hour, gender, calType = 
     // ★ v5.2: 격국 / 12신살 전체 / 형충파해 / 육친관계
     const gyeokguk = calcGyeokguk(dayPillar.ganIdx, monthPillar);
     const gyeokgukDesc = GYEOKGUK_DESC[gyeokguk] || '';
+    const knownPillars = pillars.slice(0,hourKnown?4:3);
+    const exposedStems = new Set(knownPillars.filter((_,i)=>i!==2).map(p=>p.gan.name));
+    const gyeokgukEvidence = monthPillar.ji.hiddenGans.map((gan,i,arr)=>({
+        gan, role:i===arr.length-1?'본기':i===0?'여기':'중기',
+        exposed:exposedStems.has(gan), sipseong:calcSipseong(dayPillar.ganIdx,GANS.findIndex(g=>g.name===gan))
+    }));
     const allSinsal = calcAllSinsal(yearPillar.jiIdx);
     const hyeongchungDetails = analyzeHyeongChungPaHae(pillars, hourKnown);
     const yukchinDetails = pillars.map((p, i) => ({
         pillar: i,
         sipseong: sipseongs[i],
-        yukchin: YUKCHIN_BY_SIPSEONG[sipseongs[i]] || '',
-        desc: YUKCHIN_DESC[sipseongs[i]] || ''
-    }));
+        yukchin: ['조상궁', '부모·형제궁', '본인·배우자궁', '자녀궁'][i],
+        desc: i === 2 ? '일간은 본인이고 일지는 배우자궁입니다. 일지 본기 십성은 ' + calcSipseong(dayPillar.ganIdx, JI_BONGI[p.jiIdx]) + '입니다.' :
+            '이 궁위의 천간에는 ' + sipseongs[i] + '의 기운이 나타납니다.' +
+            (i === 3 ? ' 자녀성은 전통적으로 ' + (gender === 'female' ? '식상' : '관성') + '을 함께 살핍니다.' : '')
+    })).filter(d => hourKnown || d.pillar !== 3);
 
     // ★ v5.0: 12운성/12신살 의미 텍스트 동적 조합 (렌더링용)
     const wunseongDetails = pillars.map((p, i) => ({
@@ -2191,6 +2237,7 @@ function calculateSaju(inputYear, inputMonth, inputDay, hour, gender, calType = 
         sinsalDetails,
         gyeokguk,
         gyeokgukDesc,
+        gyeokgukEvidence,
         allSinsal,
         hyeongchungDetails,
         yukchinDetails,
@@ -2198,6 +2245,7 @@ function calculateSaju(inputYear, inputMonth, inputDay, hour, gender, calType = 
         jasiRule,
         yongshinData,
         hourKnown,
+        timeUncertainty: !hourKnown && (getMonthJiIdx(solarYear,solarMonth,solarDay,0) !== getMonthJiIdx(solarYear,solarMonth,solarDay,23+59/60)),
         timeMeta: timeInfo.meta,
         solarDate: { year: solarYear, month: solarMonth, day: solarDay },
         lunarDate: lunarDateInfo
@@ -2500,8 +2548,8 @@ function buildPromptStructure(result, nowYear) {
     const johu = getJohu(result);
     const season = SEASON_INFO[CHAR_SEASON[P[1].jiIdx]] || SEASON_INFO.spring;
     const dws = result.daewoon.daewoons;
-    const cdw = dws.find(d => nowYear >= d.startYear && nowYear <= d.endYear) || dws[dws.length - 1];
-    const ndw = dws[cdw.index] || null;
+    const cdw = currentDaewoonForYear(dws, nowYear);
+    const ndw = cdw ? dws[cdw.index] || null : dws.find(d => d.startYear > nowYear) || null;
     const scan = generateAllFortunes(P, result.dayGanIdx, P[2].jiIdx, result.solarDate.year, nowYear, 3, hourKnown, result.daewoon.daewoons);
     const dwObj = d => d ? {
         간지: d.ganjiKor, 십성: d.sipseong, 운성: d.wunseong, 신살: d.sinsal, 납음: d.naeum,
@@ -3138,7 +3186,7 @@ function expertTripleChung(result, scan, cdw, nowYear) {
 /* ★ v6.7: 대운 차별화 — 대운 간지만 같고 명식이 다르면 문장이 달라지도록 용신·기신·원국 관계를 넣는다 */
 function dwTone(result, dw) {
     const yd = result.yongshinData;
-    const yong = ohaengOfGroup(result.dayGan.ohaeng, yd.isStrong ? '식상' : '인성');
+    const yong = yd.yongshinOhaeng;
     const gisin = getGisinOhaeng(result.dayGan, yd.isStrong);
     const ganOh = GANS[dw.ganIdx].ohaeng;
     const jiOh = JIJIS[dw.jiIdx].ohaeng;
@@ -3283,6 +3331,7 @@ const YEAR_ELEMENT_POLITE = {
 
 function currentDaewoonForYear(dwList, year) {
     if (!Array.isArray(dwList) || !dwList.length) return null;
+    if (year === getMyeongriYear()) return dwList.find(d => d.isCurrent) || null;
     return dwList.find(d => year >= d.startYear && year <= d.endYear) || null;
 }
 
@@ -3320,7 +3369,7 @@ function yearRelationNarrative(sajuPillars, yearJiIdx, year, hourKnown = true) {
 function yearGradeInfo(sajuPillars, dayGanIdx, year, yearGanIdx, yearJiIdx, hourKnown = true, daewoon = null) {
     const dayGan = GANS[dayGanIdx];
     const yd = evaluateStrengthAndYongshin(dayGan, sajuPillars, hourKnown);
-    const yong = ohaengOfGroup(dayGan.ohaeng, yd.isStrong ? '식상' : '인성');
+    const yong = yd.yongshinOhaeng;
     const gisin = getGisinOhaeng(dayGan, yd.isStrong);
     const ganOh = GANS[yearGanIdx].ohaeng;
     const jiOh = JIJIS[yearJiIdx].ohaeng;
@@ -3364,7 +3413,7 @@ function dwTransitionText(result, dw) {
 
 function dwScore(result, dw) {
     const yd = result.yongshinData;
-    const yong = ohaengOfGroup(result.dayGan.ohaeng, yd.isStrong ? '식상' : '인성');
+    const yong = yd.yongshinOhaeng;
     const gisin = getGisinOhaeng(result.dayGan, yd.isStrong);
     const ganOh = GANS[dw.ganIdx].ohaeng;
     const jiOh = JIJIS[dw.jiIdx].ohaeng;
@@ -3445,7 +3494,7 @@ function dwVerdictText(result, dw) {
 
 function dwFitText(result, dw) {
     const yd = result.yongshinData;
-    const yong = ohaengOfGroup(result.dayGan.ohaeng, yd.isStrong ? '식상' : '인성');
+    const yong = yd.yongshinOhaeng;
     const gisin = getGisinOhaeng(result.dayGan, yd.isStrong);
     const ganOh = GANS[dw.ganIdx].ohaeng;
     const jiOh = JIJIS[dw.jiIdx].ohaeng;
@@ -3528,7 +3577,7 @@ const DW_BONGI_READ = {
 
 function dwFitTextDW(result, dw) {
     const yd = result.yongshinData;
-    const yong = ohaengOfGroup(result.dayGan.ohaeng, yd.isStrong ? '식상' : '인성');
+    const yong = yd.yongshinOhaeng;
     const gisin = getGisinOhaeng(result.dayGan, yd.isStrong);
     const ganOh = GANS[dw.ganIdx].ohaeng;
     const jiOh = JIJIS[dw.jiIdx].ohaeng;
@@ -3730,14 +3779,19 @@ function buildExpertReading(result, currentFortune) {
     const yd = result.yongshinData;
     const nowYear = getMyeongriYear();
     const dwList = result.daewoon.daewoons;
-    const cdw = dwList.find(d => nowYear >= d.startYear && nowYear <= d.endYear)
-        || (nowYear > dwList[dwList.length - 1].endYear ? dwList[dwList.length - 1] : dwList[0]);
+    const cdw = currentDaewoonForYear(dwList, nowYear);
+    if (!cdw) {
+        const reason = (nowYear < dwList[0].startYear || (nowYear === getMyeongriYear() && new Date() < dwList[0].startDate)) ? '아직 첫 대운이 시작되지 않았습니다.' : '현재 연도가 계산된 대운 범위를 벗어났습니다.';
+        return '<p>' + reason + ' 원국과 세운을 중심으로 살펴보십시오.</p>' +
+            '<p>원국 관계: ' + (result.hyeongchungDetails || []).map(d=>d.a+'·'+d.b+' '+HC_TYPE_KOR[d.type]).join(' · ') + '</p>' +
+            buildCharacterProfile(result).html;
+    }
     const cdwInfo = dwGradeInfo(result, cdw);
     const scan = generateAllFortunes(P, result.dayGanIdx, result.dayPillar.jiIdx, result.solarDate.year,
         nowYear, 3, result.hourKnown !== false, dwList);
     const thisYear = scan[0] || currentFortune;
     const gisinOh = getGisinOhaeng(result.dayGan, yd.isStrong);
-    const gb = OHAENG_GILBANG[ohaengOfGroup(result.dayGan.ohaeng, yd.isStrong ? '식상' : '인성')] || OHAENG_GILBANG[p.least];
+    const gb = OHAENG_GILBANG[yd.yongshinOhaeng] || OHAENG_GILBANG[p.least];
     const gm = gongmangOf(result);
     const gmWhere = [];
     P.forEach((q, i) => {
@@ -3747,7 +3801,7 @@ function buildExpertReading(result, currentFortune) {
     const gmText = gmWhere.length
         ? `공망은 ${gm.map(g => g.hangul).join('·')}이고 ${gmWhere.join('·')}가 비어 있습니다. 그 자리의 인연과 재산은 문서와 현금으로 바꾸어 두어야 합니다.`
         : `공망은 ${gm.map(g => g.hangul).join('·')}이나 원국 네 자리에는 걸리지 않았습니다.`;
-    const yongLabel = ohaengLabel(ohaengOfGroup(result.dayGan.ohaeng, yd.isStrong ? '식상' : '인성'));
+    const yongLabel = ohaengLabel(yd.yongshinOhaeng);
     const hcList = result.hyeongchungDetails || [];
     const hcText = hcList.length
         ? ` 원국 지지의 관계는 ${hcList.map(d => `${d.a}·${d.b} ${HC_TYPE_KOR[d.type]}`).join(', ')}입니다.`
@@ -3769,7 +3823,7 @@ function buildExpertReadingLegacy(result, currentFortune) {
     const yd = result.yongshinData;
     const birthYear = result.solarDate.year;
     const nowYear = getMyeongriYear();
-    const nowAge = nowYear - birthYear + 1;
+    const nowAge = new Date().getFullYear() - birthYear + 1;
     const isMale = result.gender !== 'female';
     const dayOhaeng = result.dayGan.ohaeng;
     const deep = DAY_GAN_DEEP[result.dayGan.name] || DAY_GAN_DEEP['甲'];
@@ -3799,12 +3853,17 @@ function buildExpertReadingLegacy(result, currentFortune) {
     const gisinLabel = gisinOhaeng.map(ohaengLabel).join('·');
     const gisinGanji = gisinOhaeng.map(o => charsOfGroup(P, o)).filter(Boolean).join('·');
     const gisinCount = gisinOhaeng.reduce((a, o) => a + (result.ohaengCount[o] || 0), 0);
-    const yongOhaeng = ohaengOfGroup(dayOhaeng, yd.isStrong ? '식상' : '인성');
+    const yongOhaeng = yd.yongshinOhaeng;
     const yongshinGanji = charsOfGroup(P, yongOhaeng);
 
     const dwList = result.daewoon.daewoons;
-    const cdw = dwList.find(d => nowYear >= d.startYear && nowYear <= d.endYear)
-        || (nowYear > dwList[dwList.length - 1].endYear ? dwList[dwList.length - 1] : dwList[0]);
+    const cdw = currentDaewoonForYear(dwList, nowYear);
+    if (!cdw) {
+        const reason = (nowYear < dwList[0].startYear || (nowYear === getMyeongriYear() && new Date() < dwList[0].startDate)) ? '아직 첫 대운이 시작되지 않았습니다.' : '현재 연도가 계산된 대운 범위를 벗어났습니다.';
+        return '<p>' + reason + ' 원국과 세운을 중심으로 살펴보십시오.</p>' +
+            '<p>원국 관계: ' + (result.hyeongchungDetails || []).map(d=>d.a+'·'+d.b+' '+HC_TYPE_KOR[d.type]).join(' · ') + '</p>' +
+            buildCharacterProfile(result).html;
+    }
 
     const scan = generateAllFortunes(P, result.dayGanIdx, result.dayPillar.jiIdx, birthYear,
         cdw.startYear, (cdw.endYear + 10) - cdw.startYear + 1, result.hourKnown !== false, dwList);
@@ -4005,20 +4064,21 @@ function monthlyIpjeolText(year, jiIdx) {
 
 function getMonthlyFortunes(result, year, options = {}) {
     const now = options.now || new Date();
-    const targetYear = Number(year) || getMyeongriYear(now);
-    const isCurrentYear = getMyeongriYear(now) === targetYear;
-    const nowMonth = now.getMonth() + 1;
-    const yd = result.yongshinData;
+    const targetYear = Number(year) || now.getFullYear();
+        const yd = result.yongshinData;
     const gisin = getGisinOhaeng(result.dayGan, yd.isStrong);
-    const yong = ohaengOfGroup(result.dayGan.ohaeng, yd.isStrong ? '식상' : '인성');
-    const hee = ohaengOfGroup(result.dayGan.ohaeng, yd.isStrong ? '재성' : '비겁');
+    const yong = yd.yongshinOhaeng;
+    const hee = yd.heeshinOhaeng;
     const posNames = ['년지', '월지', '일지', '시지'];
     const out = [];
     const seenSip = new Set();
 
     for (let m = 1; m <= 12; m++) {
-        const yp = calcYearPillar(targetYear, m, 15, 12);
-        const mp = calcMonthPillar(targetYear, m, 15, yp.ganIdx, 12);
+        const start = findSolarTermTime(targetYear, WOLJEOL_LON[(m + 10) % 12]);
+        const end = findSolarTermTime(targetYear + (m === 12 ? 1 : 0), WOLJEOL_LON[(m + 11) % 12]);
+        const h = start.getHours() + start.getMinutes()/60;
+        const yp = calcYearPillar(targetYear, m, start.getDate(), h);
+        const mp = calcMonthPillar(targetYear, m, start.getDate(), yp.ganIdx, h);
         const sipseong = calcSipseong(result.dayGanIdx, mp.ganIdx);
         const jiSipseong = calcSipseong(result.dayGanIdx, JI_BONGI[mp.jiIdx]);
         const wunseong = calc12Wunseong(result.dayGanIdx, mp.jiIdx);
@@ -4054,10 +4114,11 @@ function getMonthlyFortunes(result, year, options = {}) {
             wunseong,
             fit,
             ipjeol: monthlyIpjeolText(targetYear, mp.jiIdx),
+            start, end,
             relations: rels,
             relationText: relText,
             text: `${MONTHLY_BRANCH_TEXT[mp.ji.name] || ''} ${actText} ${relText}`.replace(/\s+/g, ' ').trim(),
-            isCurrent: isCurrentYear && m === nowMonth
+            isCurrent: now >= start && now < end
         });
     }
     return out;
@@ -4328,7 +4389,7 @@ function buildMasterReadingPrompt(result, options = {}) {
     const hourKnown = result.hourKnown !== false;
     const names = ['년주', '월주', '일주', '시주'];
     const posJi = ['년지', '월지', '일지', '시지'];
-    const monthly = getMonthlyFortunes(result, nowYear, { now });
+    const monthly = getMonthlyFortunes(result, now.getMonth() === 0 && now < findSolarTermTime(now.getFullYear(), 285) ? now.getFullYear()-1 : now.getFullYear(), { now });
 
     const payload = {
         성별: result.gender === 'female' ? '여명' : '남명',
@@ -4371,11 +4432,16 @@ function buildMasterReading(result, options = {}) {
     const now = options.now || new Date();
     const nowYear = options.year || getMyeongriYear(now);
     const birthYear = result.solarDate.year;
-    const nowAge = nowYear - birthYear + 1;
+    const nowAge = new Date().getFullYear() - birthYear + 1;
     const hourKnown = result.hourKnown !== false;
     const dwList = result.daewoon.daewoons;
-    const cdw = dwList.find(d => nowYear >= d.startYear && nowYear <= d.endYear)
-        || (nowYear > dwList[dwList.length - 1].endYear ? dwList[dwList.length - 1] : dwList[0]);
+    const cdw = currentDaewoonForYear(dwList, nowYear);
+    if (!cdw) {
+        const reason = (nowYear < dwList[0].startYear || (nowYear === getMyeongriYear() && new Date() < dwList[0].startDate)) ? '아직 첫 대운이 시작되지 않았습니다.' : '현재 연도가 계산된 대운 범위를 벗어났습니다.';
+        return '<p>' + reason + ' 원국과 세운을 중심으로 살펴보십시오.</p>' +
+            '<p>원국 관계: ' + (result.hyeongchungDetails || []).map(d=>d.a+'·'+d.b+' '+HC_TYPE_KOR[d.type]).join(' · ') + '</p>' +
+            buildCharacterProfile(result).html;
+    }
     const nextDw = dwList[cdw.index] || null;
     const scan = generateAllFortunes(P, result.dayGanIdx, result.dayPillar.jiIdx, birthYear, nowYear, 5, hourKnown, dwList);
     const thisYear = scan[0] || null;
@@ -4392,7 +4458,7 @@ function buildMasterReading(result, options = {}) {
     const gmText = gmWhere.length
         ? `공망은 ${gm.map(g => g.hangul).join('·')}이고 ${gmWhere.join('·')}가 비어 있습니다. 그 자리의 인연과 재산은 문서와 현금으로 바꾸어 두어야 합니다.`
         : `공망은 ${gm.map(g => g.hangul).join('·')}이나 원국 네 자리에는 걸리지 않았습니다.`;
-    const yongOh = ohaengOfGroup(result.dayGan.ohaeng, yd.isStrong ? '식상' : '인성');
+    const yongOh = yd.yongshinOhaeng;
     const gisinOh = getGisinOhaeng(result.dayGan, yd.isStrong);
     const gb = OHAENG_GILBANG[yongOh] || OHAENG_GILBANG[p.least];
     const totalChars = p.totalChars;
@@ -4414,7 +4480,7 @@ function buildMasterReading(result, options = {}) {
     ]);
 
     const s3 = masterSection(3, '십성 구성의 장단점과 현재의 변화', [
-        `원국에서 ${p.top.group} 기운이 ${p.topCount}자로 가장 두껍습니다. ${p.top.strength}이 장점으로 드러나고, ${p.top.caution}이 반복되는 약점입니다.`,
+        `원국에서 ${p.topSip} 기운이 ${p.topCount}자로 가장 두껍습니다. ${p.top.strength}이 장점으로 드러나고, ${p.top.caution}이 반복되는 약점입니다.`,
         `반대로 ${ohaengLabel(p.least)}가 ${result.ohaengCount[p.least] || 0}자로 가장 얇습니다. ${p.lack.lack}`,
         gmText,
         `현재 대운은 ${cdw.index}대운 ${cdw.ganjiKor} ${cdw.startAge}~${cdw.endAge}세(${cdw.startYear}~${cdw.endYear}년)입니다. ${dwVerdictText(result, cdw)}`,
@@ -4467,13 +4533,13 @@ function buildMasterReadingLegacy(result, options = {}) {
     const now = options.now || new Date();
     const nowYear = options.year || getMyeongriYear(now);
     const birthYear = result.solarDate.year;
-    const nowAge = nowYear - birthYear + 1;
+    const nowAge = new Date().getFullYear() - birthYear + 1;
     const isMale = result.gender !== 'female';
     const dayGan = result.dayGan;
     const deep = DAY_GAN_DEEP[dayGan.name] || DAY_GAN_DEEP['甲'];
     const md = MONTH_DEEP[P[1].jiIdx] || MONTH_DEEP[0];
     const gk = GYEOKGUK_DEEP[result.gyeokguk] || { fit: '', fail: '', field: '' };
-    const sv = MASTER_STRUCT_VARIANTS[P.map(p => p.gan.name + p.ji.name).join('')] || {};
+    const sv = MASTER_STRUCT_VARIANTS[P.slice(0, result.hourKnown === false ? 3 : 4).map(p => p.gan.name + p.ji.name).join('')] || {};
     const counts = getSipseongCounts(result).counts;
     const topSip = Object.keys(counts).sort((a, b) => (counts[b] || 0) - (counts[a] || 0))[0] || '비견';
     const topCount = counts[topSip] || 0;
@@ -4482,13 +4548,18 @@ function buildMasterReadingLegacy(result, options = {}) {
     const hourKnown = result.hourKnown !== false;
     const totalChars = hourKnown ? 8 : 6;
     const dwList = result.daewoon.daewoons;
-    const cdw = dwList.find(d => nowYear >= d.startYear && nowYear <= d.endYear)
-        || (nowYear > dwList[dwList.length - 1].endYear ? dwList[dwList.length - 1] : dwList[0]);
+    const cdw = currentDaewoonForYear(dwList, nowYear);
+    if (!cdw) {
+        const reason = (nowYear < dwList[0].startYear || (nowYear === getMyeongriYear() && new Date() < dwList[0].startDate)) ? '아직 첫 대운이 시작되지 않았습니다.' : '현재 연도가 계산된 대운 범위를 벗어났습니다.';
+        return '<p>' + reason + ' 원국과 세운을 중심으로 살펴보십시오.</p>' +
+            '<p>원국 관계: ' + (result.hyeongchungDetails || []).map(d=>d.a+'·'+d.b+' '+HC_TYPE_KOR[d.type]).join(' · ') + '</p>' +
+            buildCharacterProfile(result).html;
+    }
     const nextDw = dwList[cdw.index] || null;
     const scan = generateAllFortunes(P, result.dayGanIdx, P[2].jiIdx, birthYear, nowYear, 5, hourKnown, dwList);
     const thisYear = scan.find(f => f.year === nowYear) || null;
     const nextYear = scan.find(f => f.year === nowYear + 1) || null;
-    const monthly = getMonthlyFortunes(result, nowYear, { now });
+    const monthly = getMonthlyFortunes(result, now.getMonth() === 0 && now < findSolarTermTime(now.getFullYear(), 285) ? now.getFullYear()-1 : now.getFullYear(), { now });
     const curMonth = monthly.find(m => m.isCurrent) || monthly[0];
     const dwRelSentence = (cdw.desc || '').match(/원국의 관계는[^.]*\./)?.[0] || '';
     const dwRelText = dwRelSentence ? toPolite(dwRelSentence) : '';
@@ -4566,7 +4637,7 @@ function buildMasterReadingLegacy(result, options = {}) {
         return `${lead} ${risk}`;
     };
     const s3 = masterSection(3, '십성 구성의 장단점과 인생 흐름', [
-        `원국에서 세력을 이룬 십성은 ${topSip} ${topCount}자로 전체 ${totalChars}자의 ${Math.round(topCount / totalChars * 100)}%입니다. ${groupOf[topSip]} 무리는 ${groupCount[groupOf[topSip]]}자입니다. ${SIPSEONG_GROUP_DIRECT[groupOf[topSip]] || ''}`,
+        `원국에서 세력을 이룬 십성은 ${topSip} ${topCount}자로 일간을 제외한 ${totalChars - 1}자의 ${Math.round(topCount / (totalChars - 1) * 100)}%입니다. ${groupOf[topSip]} 무리는 ${groupCount[groupOf[topSip]]}자입니다. ${SIPSEONG_GROUP_DIRECT[groupOf[topSip]] || ''}`,
         absent.length
             ? `반대로 ${absent.join('·')}은 원국 ${totalChars}자에 한 글자도 없습니다. ${absent.map(g => MASTER_ABSENT[g]).join(' ')}`
             : '오행 오십성의 다섯 무리가 모두 원국에 한 자씩은 자리를 잡았습니다. 어느 하나가 완전히 끊긴 구멍은 없고, 대신 어느 무리도 압도하지 못해 판단이 여러 갈래로 갈립니다.',
@@ -4589,7 +4660,7 @@ function buildMasterReadingLegacy(result, options = {}) {
     const domCount = result.ohaengCount[dom] || 0;
     const least = order.filter(o => o !== dom).sort((a, b) => (result.ohaengCount[a] || 0) - (result.ohaengCount[b] || 0))[0];
     const leastCount = result.ohaengCount[least] || 0;
-    const yongOh = ohaengOfGroup(dayGan.ohaeng, yd.isStrong ? '식상' : '인성');
+    const yongOh = yd.yongshinOhaeng;
     const gisinOh = getGisinOhaeng(dayGan, yd.isStrong);
     const gisinLabel = gisinOh.map(ohaengLabel).join('·');
     const gb = OHAENG_GILBANG[yongOh];

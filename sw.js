@@ -1,19 +1,23 @@
-/* ================================================================
-* 이성효의 명리학 — 서비스 워커 (최소 구성)
-* - 설치 시 즉시 활성화(skipWaiting), 페이지 제어(clients.claim)
-* - 캐시 정책이나 데이터 처리에 일절 영향을 주지 않음 (캐시 없음)
-* - fetch 핸들러는 Chrome PWA 설치 인식(installability)을 위한 최소
-*   등록이며, 요청을 가로채지 않고 네트워크 그대로 통과시킵니다.
-* ================================================================ */
 'use strict';
-
-self.addEventListener('install', function () {
-    self.skipWaiting();
+const CACHE = 'saju-pwa-20261205-v1';
+const ASSETS = ['./', './index.html', './styles.css', './saju-pwa-share.css',
+    './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './calendar.svg',
+    './vendor-kor-lunar.min.js', './vendor-lunar-adapter.js', './pinch-zoom.js',
+    './saju-engine.js', './saju-insight-data.js', './script.js', './saju-pwa-share.js',
+    './myeongri-cheonganJiji.js', './myeongri-ohaeng.js', './myeongri-sipsung.js',
+    './myeongri-janggan.js', './myeongri-hapChung.js', './myeongri-sinsal.js',
+    './myeongri-daewunSeun.js', './myeongri-myeongri-insight.js'];
+self.addEventListener('install', event => {
+    event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()));
 });
-
-self.addEventListener('activate', function (event) {
-    event.waitUntil(self.clients.claim());
+self.addEventListener('activate', event => {
+    event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('saju-pwa-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
 });
-
-/* 요청 가로채지 않음 (네트워크 그대로 통과) */
-self.addEventListener('fetch', function () {});
+self.addEventListener('fetch', event => {
+    const req=event.request;
+    if(req.method!=='GET'||!req.url.startsWith(self.registration.scope)) return;
+    event.respondWith(fetch(req).catch(async()=>{
+        const cached=await caches.match(req,{ignoreSearch:true});
+        return cached || (req.mode==='navigate' ? await caches.match('./index.html') : Response.error());
+    }));
+});

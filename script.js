@@ -39,7 +39,7 @@ function isValidDate(y, m, d) {
 // v5.1: 공통 사주 계산 헬퍼 (유효성 검사 + 오류 처리 단일화)
 // v5.2: jasiRule(야자시분일/자정분일) 8번째 파라미터 전달
 function computeSaju(y, m, d, hour, gender, cal, leap, jasiRule) {
-    if (!isValidDate(y, m, d)) return { ok: false, reason: 'invalid-date' };
+    if (cal === 'lunar' ? (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d) || m < 1 || m > 12 || d < 1 || d > 30) : !isValidDate(y, m, d)) return { ok: false, reason: 'invalid-date' };
     if (cal === 'lunar' && typeof KoreanLunarCalendar === 'undefined') return { ok: false, reason: 'no-lunar-lib' };
     try {
         // ★ v5.7: 서울 진태양시 보정(−30분) 도입 — 시(HH) + 분(MM)을 분수 시각(예: "11", "23.5")으로 엔진 전달.
@@ -532,7 +532,7 @@ function displayResults(name, year, month, day, result) {
     const currentYear = (typeof window.getMyeongriYear === 'function')
         ? window.getMyeongriYear(now)
         : now.getFullYear();
-    const koreanAge = currentYear - solarDate.year + 1;
+    const koreanAge = now.getFullYear() - solarDate.year + 1;
     $('#profileGender').textContent = `${selectedGender === 'male' ? '♂ 남자' : '♀ 여자'} · 전통나이(세는나이) ${koreanAge}세`;
     
     let birthStr = `양력 ${solarDate.year}년 ${solarDate.month}월 ${solarDate.day}일`;
@@ -601,7 +601,7 @@ function displayResults(name, year, month, day, result) {
     // ★ v7.3: 폼의 '운세 보기' 한 번으로 통변까지 즉시 표시 (게이트 없음)
     renderMasterReading(result, fortunes[0], currentYear);
     // ★ v7.0: 월운 (양력) — 절기 월주 12개월
-    renderMonthly(result, currentYear);
+    renderMonthly(result, now.getMonth() === 0 && now < window.findSolarTermTime(now.getFullYear(), 285) ? now.getFullYear() - 1 : now.getFullYear());
     const manseEl = $('#manseResultSection');
     if (manseEl && window.buildManseHTML) {
         manseEl.innerHTML = window.buildManseHTML(result, { hourKnown: String(selectedHour) !== '' });
@@ -1046,8 +1046,7 @@ function renderMonthlyNav() {
     const nav = $('#monthlyNav');
     if (!nav || !_monthlyState) return;
     const { year } = _monthlyState;
-    const curYear = (typeof window.getMyeongriYear === 'function')
-        ? window.getMyeongriYear() : new Date().getFullYear();
+    const curYear = new Date().getFullYear();
     nav.innerHTML = `
         <button type="button" class="month-nav-btn" data-dir="-1">‹ ${year - 1}년</button>
         <span class="month-nav-label">${year}년 월운 · 양력 1월~12월${year === curYear ? ' · 올해' : ''}</span>

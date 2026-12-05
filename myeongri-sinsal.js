@@ -1,0 +1,1 @@
+MYEONGRI.sinsal = {stageOf:(g,j)=>calc12Wunseong(GANS.findIndex(x=>x.name===g),JIJIS.findIndex(x=>x.name===j)),gongmangOf:(g,j)=>gongmangOf({dayGanIdx:GANS.findIndex(x=>x.name===g),dayPillar:{ganIdx:GANS.findIndex(x=>x.name===g),jiIdx:JIJIS.findIndex(x=>x.name===j)}}).map(x=>x.name)};
