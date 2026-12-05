@@ -1275,6 +1275,14 @@ function applySavedRecord(data) {
         }
         const leapGroup2 = $('#intercalationGroup2');
         if (leapGroup2) leapGroup2.style.display = selectedCal === 'lunar' ? 'block' : 'none';
+    } else {
+        // ★ v11.7: 저장 기록은 본인 입력만 담는다. 상대방 정보가 없으면 궁합 모드도 함께 닫는다.
+        isCompatibilityMode = false;
+        setActiveToggle('#compatModeToggle .toggle-btn', 'single', 'mode');
+        const compatFieldsOff = $('#compatFields');
+        if (compatFieldsOff) compatFieldsOff.style.display = 'none';
+        const submitLabel = $('#btnSubmit .btn-submit-text');
+        if (submitLabel) submitLabel.textContent = '🔮 운세 보기';
     }
 
     // 사주 미리보기·만세력도 되살린 입력값으로 다시 그린다.
