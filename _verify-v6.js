@@ -21,7 +21,7 @@ function parseMin(d) { return d.getHours() * 60 + d.getMinutes(); }
 const CASES = [
     { label: '1971-06-18 남', y: 1971, m: 6, d: 18, h: '10:30', gender: 'male' },
     { label: '1995-05-10 여', y: 1995, m: 5, d: 10, h: '14:00', gender: 'female' },
-    { label: '1990-06-07 남 (대운수 예시)', y: 1990, m: 6, d: 7, h: '08:20', gender: 'male' },
+    { label: '1990-06-07 남 (대운수 예시)', y: 1990, m: 6, d: 7, h: '09:40', gender: 'male' },
     { label: '2000-01-01 남 (입춘 전)', y: 2000, m: 1, d: 1, h: '00:00', gender: 'male' }
 ];
 
@@ -42,10 +42,12 @@ for (const c of CASES) {
     chk(jeolgi instanceof Date && jeolgi.getTime() !== birth.getTime(), `${c.label} 절입일시 확보 (${jeolgi.getFullYear()}-${jeolgi.getMonth() + 1}-${jeolgi.getDate()} ${String(jeolgi.getHours()).padStart(2, '0')}:${String(jeolgi.getMinutes()).padStart(2, '0')})`);
     chk(dw.diffMinutes === expectMin, `${c.label} 기산 차이 분 단위 일치 (${dw.diffMinutes}분)`);
 
+    // ★ v11.0: 3일=1년, 1일=4개월 → 소수 대운수를 반올림한 정수 (원광만세력과 동일)
     const q = Math.floor(dw.diffDays / 3);
     const rem = dw.diffDays - q * 3;
-    const expectAge = Math.max(1, q + (rem >= 1 ? 1 : 0));
-    chk(dw.startAge === expectAge, `${c.label} 대운수 공식 [${Math.round(dw.diffDays * 100) / 100}일 ÷3 = ${q}년 + ${Math.round(rem * 100) / 100}일] → ${dw.startAge}세`);
+    const expectAge = Math.max(1, Math.round(dw.diffDays / 3));
+    const months = Math.round(rem * 4);
+    chk(dw.startAge === expectAge && dw.startAgeExact === dw.diffDays / 3 && dw.startAgeMonths === months, `${c.label} 대운수 공식 [${Math.round(dw.diffDays * 100) / 100}일 ÷3 = ${(dw.diffDays / 3).toFixed(2)}년(${q}년 ${months}개월)] → ${dw.startAge}세`);
 
     // 연도: 한국 나이 기준 (출생연도 = 1세)
     chk(dw.daewoons[0].startYear === c.y + dw.startAge - 1, `${c.label} 대운 시작연도 = 출생연도+대운수-1 (${dw.daewoons[0].startYear}년)`);

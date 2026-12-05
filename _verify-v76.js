@@ -24,13 +24,24 @@ ok(r1.yearPillar.gan.name === '甲' && r1.monthPillar.ji.name === '寅', '2024-0
 const r1b = calc(2024, 2, 4, 17 + 10 / 60, 'male', 'solar');
 ok(r1b.yearPillar.gan.name === '癸', '2024-02-04 17:10 입춘 전 癸卯年');
 
-/* 2) 자시 규칙 실제 분기 */
+/* 2) 자시 규칙 3종 실제 분기 — 원광만세력·천을귀인 표준(야자시) 기본 */
 const ry = calc(1988, 6, 1, 23.5, 'male', 'solar', false, 'yajasi');
+const rj = calc(1988, 6, 1, 23.5, 'male', 'solar', false, 'jojasi');
 const rm = calc(1988, 6, 1, 23.5, 'male', 'solar', false, 'midnight');
-ok(ry.isYajasi === true && rm.isYajasi === false, '야자시/자정분일 플래그 분기');
-ok(pillars(ry) !== pillars(rm), '야자시/자정분일 명식 분기');
-ok(ry.dayPillar.gan.name === '戊' && ry.dayPillar.ji.name === '子', '야자시 다음날 일주 戊子');
-ok(rm.dayPillar.gan.name === '丁' && rm.dayPillar.ji.name === '亥', '자정분일 당일 일주 丁亥');
+ok(ry.isYajasi === true && rj.isJoJasi === true && rm.isYajasi === false && rm.isJoJasi === false, '야자시/조자시/자정분일 플래그 분기');
+ok(pillars(ry) !== pillars(rj) && pillars(ry) !== pillars(rm), '야자시/조자시/자정분일 명식 분기');
+ok(ry.dayPillar.gan.name === '丁' && ry.dayPillar.ji.name === '亥', '야자시 당일 일주 丁亥 유지');
+ok(ry.hourPillar.gan.name === '壬' && ry.hourPillar.ji.name === '子', '야자시 시주는 다음날 일간 기준 壬子');
+ok(rj.dayPillar.gan.name === '戊' && rj.dayPillar.ji.name === '子' && rj.hourPillar.gan.name === '壬', '조자시 다음날 일주 戊子·시주 壬子');
+ok(rm.dayPillar.gan.name === '丁' && rm.hourPillar.gan.name === '庚', '자정분일 당일 일주 丁亥·시주는 당일 일간 기준 庚子');
+/* 야자시 기준 공개 사례(2024-03-10 23:30 · 보정후 23:00): 야자시 癸酉/甲子 · 조자시 甲戌/甲子 · 자정 癸酉/壬子 */
+const gY = calc(2024, 3, 10, 23.5, 'male', 'solar', false, 'yajasi');
+const gJ = calc(2024, 3, 10, 23.5, 'male', 'solar', false, 'jojasi');
+const gM = calc(2024, 3, 10, 23.5, 'male', 'solar', false, 'midnight');
+ok(gY.dayPillar.gan.name === '癸' && gY.hourPillar.gan.name === '甲', '표준 사례 야자시 癸酉일 甲子시');
+ok(gJ.dayPillar.gan.name === '甲' && gJ.hourPillar.gan.name === '甲', '표준 사례 조자시 甲戌일 甲子시');
+ok(gM.dayPillar.gan.name === '癸' && gM.hourPillar.gan.name === '壬', '표준 사례 자정분일 癸酉일 壬子시');
+ok(calc(2024, 3, 10, 23.5, 'male', 'solar').jasiRule === 'yajasi', '자시 규칙 기본값은 야자시');
 
 /* 3) 시간 미상 6자 처리 */
 const ru = calc(1990, 6, 7, '', 'male', 'solar');
@@ -47,7 +58,9 @@ ok(ry.daewoon.birthDate.getDate() === 1 && ry.daewoon.birthDate.getMonth() === 5
 const rd = calc(1988, 6, 1, 23.5, 'male', 'solar', false, 'yajasi', { precise: true, applyDst: true, birthPlace: 'seoul_gg' });
 ok(rd.timeMeta.dstApplied === true, '1988 서머타임 적용');
 ok(rd.isYajasi === false && rd.hourPillar.ji.name === '亥', 'DST 보정 후 亥時·당일');
-ok(rd.timeMeta.longitudeCorrection < 0 && Math.abs(rd.timeMeta.equationOfTime) <= 16, '경도·균시차 범위');
+ok(rd.timeMeta.longitudeCorrection < 0 && Math.abs(rd.timeMeta.equationOfTime) <= 16 && rd.timeMeta.equationOfTimeApplied === true, '정밀 모드 경도·균시차 범위');
+const rdef = calc(1988, 6, 1, 23.5, 'male', 'solar', false, 'yajasi', { applyDst: true });
+ok(rdef.timeMeta.dstApplied === true && rdef.timeMeta.solarCorrection === -30 && rdef.timeMeta.equationOfTimeApplied === false, '기본 모드 = 동경127.5° −30분 + 서머타임 −60분(합계 −90분)·균시차 미적용');
 const rb = calc(1988, 6, 1, 23.5, 'male', 'solar', false, 'yajasi', { precise: true, applyDst: true, birthPlace: 'busan_gn' });
 ok(rb.timeMeta.longitudeCorrection > rd.timeMeta.longitudeCorrection, '부산이 서울보다 경도 보정이 큼');
 

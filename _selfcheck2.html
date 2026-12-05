@@ -110,16 +110,19 @@ chk(aStr === '甲辰/丙寅', '입춘 후 22:00 → ' + aStr + ' (기대 甲辰/
 
 /* ── 2d. 야자시 검증 (v5.2 핵심) ── */
 L('=== 2d. 야자시(23시) ===');
-const rYajasi = window.calculateSaju(1988, 6, 1, 23, 'male', 'solar'); // 23:30 → 야자시 → 다음날
-const rJeong  = window.calculateSaju(1988, 6, 1, 0, 'male', 'solar');  // 00:30 → 정자시 → 당일
+const rYajasi = window.calculateSaju(1988, 6, 1, 23.5, 'male', 'solar'); // 23:30 → 보정 23:00 → 야자시(일주 당일 유지)
+const rJoJasi = window.calculateSaju(1988, 6, 1, 23.5, 'male', 'solar', false, 'jojasi'); // 조자시 → 다음날 일주
+const rJeong  = window.calculateSaju(1988, 6, 1, 0, 'male', 'solar', false, 'midnight');  // 00:00 → 자정분일 → 당일
 const yStr = rYajasi.pillars.map(p => p.gan.name + p.ji.name).join(' ');
 const jStr = rJeong.pillars.map(p => p.gan.name + p.ji.name).join(' ');
 L('INFO 야자시(23시)  : ' + yStr + ' | 일주 ' + rYajasi.dayPillar.gan.name + rYajasi.dayPillar.ji.name + ' 시주 ' + rYajasi.hourPillar.gan.name + rYajasi.hourPillar.ji.name + ' | 대운 ' + rYajasi.daewoon.startAge + '세');
 L('INFO 정자시(00시)  : ' + jStr + ' | 일주 ' + rJeong.dayPillar.gan.name + rJeong.dayPillar.ji.name + ' 시주 ' + rJeong.hourPillar.gan.name + rJeong.hourPillar.ji.name + ' | 대운 ' + rJeong.daewoon.startAge + '세');
-chk(rYajasi.dayPillar.gan.name + rYajasi.dayPillar.ji.name === '戊子', '야자시 일주 戊子 (기대: 다음날 6/2)');
+chk(rYajasi.dayPillar.gan.name + rYajasi.dayPillar.ji.name === '丁亥', '야자시 일주 丁亥 (당일 유지)');
 chk(rYajasi.hourPillar.gan.name + rYajasi.hourPillar.ji.name === '壬子', '야자시 시주 壬子');
 chk(rYajasi.daewoon.startAge === 1, '야자시 대운 1세 (기대 1)');
-chk(rJeong.dayPillar.gan.name + rJeong.dayPillar.ji.name === '丁亥', '정자시 일주 丁亥 (당일 유지)');
+chk(rJoJasi.dayPillar.gan.name + rJoJasi.dayPillar.ji.name === '戊子', '조자시 일주 戊子 (다음날 6/2)');
+chk(rJoJasi.hourPillar.gan.name + rJoJasi.hourPillar.ji.name === '壬子', '조자시 시주 壬子');
+chk(rJeong.dayPillar.gan.name + rJeong.dayPillar.ji.name === '丙戌', '자정분일 00:00(보정 23:30 전일) 일주 丙戌');
 chk(rYajasi.isYajasi === true && rJeong.isYajasi === false, '야자시 플래그');
 
 /* ── 2e. 대운기산(정밀 절기) ── */

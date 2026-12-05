@@ -1,5 +1,5 @@
 'use strict';
-const CACHE = 'saju-pwa-20261205-v2';
+const CACHE = 'saju-pwa-20261205-v3';
 const ASSETS = ['./', './index.html', './styles.css', './saju-pwa-share.css',
     './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './calendar.svg',
     './vendor-kor-lunar.min.js', './vendor-lunar-adapter.js', './pinch-zoom.js',

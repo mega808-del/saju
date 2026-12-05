@@ -12,7 +12,7 @@ let selectedGender = 'male';
 let selectedCal = 'solar';
 let selectedHour = '';          // ★ v5.6: 시간 직접 입력(type=time)의 시(HH) 문자열, ''=시간 모름
 let selectedFullTime = '';      // ★ v5.6: HH:MM 전체 (기록용, 사주 계산에는 시만 사용)
-let selectedBirthPlace = '';    // ★ v5.6: 출생지 (기록/확장용 — 계산은 KST 표준시 고정)
+let selectedBirthPlace = '';    // ★ v5.6: 출생지 (정밀 진태양시를 켜면 경도 보정에 사용)
 
 let isCompatibilityMode = false;
 let selectedGender2 = 'male';
@@ -22,6 +22,8 @@ let selectedFullTime2 = '';
 // ★ v5.2: 자시 기준 (야자시분일 기본 - 표준 만세력과 동일)
 let selectedJasi = 'yajasi';
 let selectedDst = true;         // ★ v7.6: 서머타임 자동 보정
+// ★ v11.0: 기본은 원광만세력·천을귀인 방식(동경 127.5° −30분, 균시차 미적용). 켜면 출생지 경도+균시차.
+let selectedPrecise = false;
 
 let _lastResult = null;
 
@@ -42,12 +44,12 @@ function computeSaju(y, m, d, hour, gender, cal, leap, jasiRule) {
     if (cal === 'lunar' ? (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d) || m < 1 || m > 12 || d < 1 || d > 30) : !isValidDate(y, m, d)) return { ok: false, reason: 'invalid-date' };
     if (cal === 'lunar' && typeof KoreanLunarCalendar === 'undefined') return { ok: false, reason: 'no-lunar-lib' };
     try {
-        // ★ v5.7: 서울 진태양시 보정(−30분) 도입 — 시(HH) + 분(MM)을 분수 시각(예: "11", "23.5")으로 엔진 전달.
-        // 야자시(진태양시 23:00 = 표준시 23:30 이후) 처리는 엔진이 jasiRule과 함께 판정.
+        // ★ v11.0: 기본은 원광만세력·천을귀인과 같은 동경 127.5° −30분 보정(균시차 미적용).
+        // 진태양시 옵션을 켜면 출생지 경도와 계절 균시차까지 반영한다.
         return { ok: true, result: window.calculateSaju(y, m, d, String(hour), gender, cal, !!leap, jasiRule || 'yajasi', {
             birthPlace: selectedBirthPlace || 'seoul_gg',
             applyDst: selectedDst,
-            precise: true
+            precise: !!selectedPrecise
         }) };
     } catch (err) {
         console.error('사주 계산 오류:', err);
@@ -294,7 +296,13 @@ function setupFormEvents() {
         dstCb.addEventListener('change', () => { selectedDst = dstCb.checked; updateMansePreview(); });
     }
 
-    // ★ v5.2: 자시 기준 토글 (야자시분일 / 자정분일)
+    // ★ v11.0: 정밀 진태양시(출생지 경도+균시차) 옵션 — 기본 꺼짐(원광·천을귀인 방식)
+    const preciseCb = $('#saju_val_precise');
+    if (preciseCb) {
+        preciseCb.addEventListener('change', () => { selectedPrecise = preciseCb.checked; updateMansePreview(); });
+    }
+
+    // ★ v11.0: 자시 기준 토글 (야자시 / 조자시 / 자정분일)
     if ($('#jasiToggle')) {
         $('#jasiToggle').addEventListener('click', (e) => {
             const btn = e.target.closest('.cal-btn');
@@ -412,7 +420,7 @@ function setupFormEvents() {
             return;
         }
         const result = c1.result;
-        _lastResult = { name, year: y, month: m, day: d, gender: selectedGender, cal: selectedCal, hour: selectedHour, fullTime: selectedFullTime, birthPlace: selectedBirthPlace, isIntercalation, jasi: selectedJasi, dst: selectedDst, result };
+        _lastResult = { name, year: y, month: m, day: d, gender: selectedGender, cal: selectedCal, hour: selectedHour, fullTime: selectedFullTime, birthPlace: selectedBirthPlace, isIntercalation, jasi: selectedJasi, dst: selectedDst, precise: selectedPrecise, result };
 
         displayResults(name, y, m, d, result);
 
@@ -466,6 +474,8 @@ function resetFormInputs() {
     selectedCal = 'solar';
     selectedHour = '';
     selectedJasi = 'yajasi';
+    selectedPrecise = false;
+    if ($('#saju_val_precise')) $('#saju_val_precise').checked = false;
     isCompatibilityMode = false;
     selectedGender2 = 'male';
     selectedHour2 = '';
@@ -572,7 +582,7 @@ function displayResults(name, year, month, day, result) {
         </div>
         ${(result.gyeokgukDesc || (window.warmGyeokgukDesc && window.warmGyeokgukDesc(result.gyeokguk))) ? `<div style="margin-top:8px; font-size:0.82rem; color:var(--text-secondary); line-height:1.6;">🎯 ${result.gyeokguk} — ${(window.warmGyeokgukDesc && window.warmGyeokgukDesc(result.gyeokguk)) || result.gyeokgukDesc}</div>` : ''}
         ${(yd.desc || (window.warmYongshinDesc && window.warmYongshinDesc(result))) ? `<div style="margin-top:12px; padding:12px 14px; border-left:3px solid var(--gold-bright); background:rgba(241,196,15,0.06); border-radius:8px; font-size:0.85rem; line-height:1.7; color:var(--text-primary);">${(window.warmYongshinDesc && window.warmYongshinDesc(result)) || yd.desc}</div>` : ''}
-        ${result.isYajasi ? `<div style="margin-top:8px; font-size:0.78rem; color:#ec4899;">🌙 야자시(서울 진태양시 23시 이후 출생, 표준시 기준 23:30~23:59) 판정 — 다음날 일주를 기준으로 계산했어요.</div>` : ''}
+        ${result.isYajasi ? `<div style="margin-top:8px; font-size:0.78rem; color:#ec4899;">🌙 야자시 판정 — 밤 11시~12시 출생은 일주를 그날로 두고 시주만 다음날 자시로 계산했어요(원광·천을귀인 기본).</div>` : ''}
     `;
 
     // 3. 대운 (Daewoon)
@@ -630,7 +640,7 @@ function renderDaewoon(daewoon) {
     const last = list[list.length - 1];
     const dirKor = daewoon.direction.replace(/\(|\)/g, '');
     const calcDetail = daewoon.diffMinutes
-        ? `${Math.floor(daewoon.diffMinutes / 1440)}일 ${Math.floor((daewoon.diffMinutes % 1440) / 60)}시간 ${daewoon.diffMinutes % 60}분 · ${Math.round(daewoon.diffDays * 100) / 100}일 ÷ 3 = ${daewoon.quotient}년 + ${Math.round(daewoon.remainderDays * 100) / 100}일 → ${daewoon.startAge}세`
+        ? `${Math.floor(daewoon.diffMinutes / 1440)}일 ${Math.floor((daewoon.diffMinutes % 1440) / 60)}시간 ${daewoon.diffMinutes % 60}분 · ${Math.round(daewoon.diffDays * 100) / 100}일 ÷ 3 = ${(daewoon.diffDays / 3).toFixed(2)}년(나머지 ${daewoon.startAgeMonths || 0}개월) → 대운수 ${daewoon.startAge}세`
         : '절입 시각 산출 불가 → 최소 대운수 1세 적용';
     let html = `
         <div class="daewoon-header">
@@ -1205,6 +1215,10 @@ function loadSavedData() {
     if (data.dst !== undefined && $('#saju_val_dst')) {
         selectedDst = !!data.dst;
         $('#saju_val_dst').checked = selectedDst;
+    }
+    if (data.precise !== undefined && $('#saju_val_precise')) {
+        selectedPrecise = !!data.precise;
+        $('#saju_val_precise').checked = selectedPrecise;
     }
 
     // 궁합 모드 복원

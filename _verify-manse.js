@@ -49,7 +49,8 @@ if (rD.hyeongchungDetails.length > 0) {
 }
 
 // [6] 기존 엔진 닻 회귀 확인 (v5.2 기준값 변화 없음)
-const anchor = window.calculateSaju(2000, 1, 1, '0', 'male', 'solar');
+//     정오(12시) 기준 — 자정 무렵은 자시·-30분 보정과 겹쳐 일주가 하루 앞당겨질 수 있다.
+const anchor = window.calculateSaju(2000, 1, 1, '12', 'male', 'solar');
 chk(anchor.pillars[2].gan.name + anchor.pillars[2].ji.hangul === '戊오', '일주 닻: 2000-01-01=戊오일');
 const m2024 = window.calculateSaju(2024, 2, 4, '17', 'male', 'solar');
 chk(m2024.yearPillar.gan.name === '癸', '입춘 경계: 2024-02-04 17시(입춘 전) → 癸卯년');

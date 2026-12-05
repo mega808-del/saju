@@ -489,6 +489,14 @@ body {
     color: var(--gold-light);
 }
 
+/* ★ v11.0: 자시 기준 3종(야자시/조자시/자정분일) 토글 — 좁은 화면에서도 한 줄에 들어가게 */
+.jasi-toggle-row .calendar-toggle { flex: 1; }
+.jasi-toggle-row .cal-btn {
+    padding: 8px 4px;
+    font-size: 0.76rem;
+    letter-spacing: -0.02em;
+}
+
 /* ★ v5.2: 12신살 전체표 */
 .sinsal-full-grid {
     display: grid;

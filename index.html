@@ -148,7 +148,8 @@
                         <div class="jasi-toggle-row" style="margin-top:10px;">
                             <span class="jasi-toggle-label">🌙 자시 기준</span>
                             <div class="calendar-toggle" id="jasiToggle">
-                                <button type="button" class="cal-btn active" data-jasi="yajasi">야자시분일</button>
+                                <button type="button" class="cal-btn active" data-jasi="yajasi">야자시</button>
+                                <button type="button" class="cal-btn" data-jasi="jojasi">조자시</button>
                                 <button type="button" class="cal-btn" data-jasi="midnight">자정분일</button>
                             </div>
                         </div>
@@ -156,10 +157,10 @@
                             <input type="checkbox" id="saju_val_dst" checked autocomplete="off" />
                             <span>서머타임 자동 보정 (1948~51·1955~60·1987~88)</span>
                         </label>
-                        <p class="form-hint">※ 24시간제로 입력 (낮/밤 구분: 13:00=오후 1시, 06:25=새벽 6시 25분)</p>                                                    <p class="form-hint">※ 야자시분일: 진태양시 23시 이후 출생은 다음날 일주로 계산 · 자정분일은 자정에 일주가 바뀝니다.</p>
+                        <p class="form-hint">※ 24시간제로 입력 (낮/밤 구분: 13:00=오후 1시, 06:25=새벽 6시 25분)</p>                                                    <p class="form-hint">※ 야자시(기본·원광·천을귀인): 밤 11시~12시는 그날 일주에 다음날 자시 시주 · 조자시: 밤 11시부터 다음날 일주 · 자정분일: 자정에 일주가 바뀝니다.</p>
                     </div>
 
-                    <!-- ★ v5.6: 출생지 (지역) — 표준시 정책(KST 동경 135°) 유지, 기록/확장용 -->                    <div class="form-group">
+                    <!-- ★ v11.0: 출생지 (지역) — 기본은 동경 127.5° −30분(원광·천을귀인), 켜면 선택 지역 경도로 정밀 보정 -->                    <div class="form-group">
                         <label class="form-label" for="saju_birth_place">
                             <span class="label-icon">📍</span> 출생지 (지역)
                         </label>
@@ -176,7 +177,11 @@
                             <option value="jeonbuk">전북</option>
                             <option value="jeju">제주</option>
                         </select>
-                        <p class="form-hint">※ 선택한 지역의 경도로 진태양시를 보정해요. 미선택 시 서울 기준이고, 균시차·서머타임이 함께 적용돼요.</p>
+                        <label class="lunar-leap-check" style="margin-top:8px;">
+                            <input type="checkbox" id="saju_val_precise" autocomplete="off" />
+                            <span>정밀 진태양시 사용 (출생지 경도 + 계절 균시차)</span>
+                        </label>
+                        <p class="form-hint">※ 기본값은 원광만세력·천을귀인 만세력과 같은 <b>동경 127.5° 기준 −30분 + 서머타임</b> 보정입니다(균시차 미적용). 위 옵션을 켜면 선택한 지역의 경도와 균시차까지 반영합니다.</p>
                     </div>
 
 
@@ -188,7 +193,7 @@
                             <span class="label-line"></span>
                         </div>
                         <div class="manse-preview-board card-glass" id="mansePreviewTable"></div>
-                        <p class="form-hint">※ 정밀 진태양시(경도·균시차·서머타임)·정밀 절기 입절·자시 규칙 — 보정 내역은 결과 상단에 표시됩니다.</p>
+                        <p class="form-hint">※ 원광·천을귀인 기준 보정(동경 127.5° −30분 + 서머타임)·정밀 절기 입절·자시 규칙 — 보정 내역은 결과 상단에 표시됩니다.</p>
                     </div>
 
                     <!-- 궁합 모드 토글 -->

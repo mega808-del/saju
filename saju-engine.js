@@ -340,7 +340,8 @@ function resolveBirthTime(y, m, d, hourVal, options = {}) {
             longitudeCorrection: Math.round(lonCorr * 10) / 10,
             equationOfTime: Math.round(eot * 10) / 10,
             solarCorrection: solarShift,
-            method: precise ? '정밀 진태양시(경도·균시차)' : '서울 고정 −30분'
+            method: precise ? (eot ? '정밀 진태양시(출생지 경도+균시차)' : '출생지 경도 보정(균시차 미적용)') : '원광·천을귀인 기준(동경 127.5° −30분)',
+            equationOfTimeApplied: !!eot
         }
     };
 }
@@ -402,9 +403,8 @@ function generateDaewoonDesc(ganIdx, jiIdx, dayGanIdx, decadeIdx) {
    1) 기산: 실제 12월절 절입 일시(연·월·일·시·분)와 출생 일시(분 단위)의 차이
       - 순행(양남·음녀): 다음 절입일시 - 출생일시
       - 역행(음남·양녀): 출생일시 - 이전 절입일시
-   2) 대운수: 3일 = 1년, 1일 = 4개월.
-      몫을 기본 대운수로 하고, 나머지가 1일(24시간) 이상이면 1년을 올린다(+1).
-      최소 대운수는 1세.
+   2) 대운수: 3일 = 1년, 1일 = 4개월 — 원광만세력과 같이 소수점 대운수를 구한 뒤 반올림 정수로 시작 나이를 잡는다.
+      (적산 일수 ÷ 3 = 대운수, 소수부는 1일=4개월로 환산해 표시하고 반올림한다. 최소 대운수는 1세.)
    3) 연도: 한국 나이(출생연도 = 1세) 기준.
       대운 시작연도 = 출생연도 + (대운수 - 1), 각 대운은 10개 연도(시작연도 ~ 시작연도+9).
    4) 세운: 대운 기간의 10개 연도를 1:1로 붙이고, 간지는 입춘(황경 315°) 절입 이후 기준.
@@ -428,19 +428,21 @@ function findAdjacentJeolgi(birthDate, isForward) {
     return best;
 }
 
-/* 대운수 산출 — 분 단위 차이 → 일수 환산 → 3으로 나눈 몫 + 나머지 1일 이상 올림 */
+/* 대운수 산출 — 분 단위 차이 → 일수 환산 → 3일=1년, 1일=4개월 → 반올림 정수 */
 function calcDaewoonStartAge(birthDate, isForward) {
     const jeolgi = findAdjacentJeolgi(birthDate, isForward);
     if (!jeolgi) {
-        return { startAge: 1, diffMinutes: 0, diffDays: 0, quotient: 0, remainderDays: 0, jeolgiDate: null };
+        return { startAge: 1, startAgeExact: 1, startAgeMonths: 0, diffMinutes: 0, diffDays: 0, quotient: 0, remainderDays: 0, jeolgiDate: null };
     }
     const diffMinutes = Math.abs(Math.round((jeolgi.getTime() - birthDate.getTime()) / 60000));
     const diffDays = diffMinutes / 1440;
-    const quotient = Math.floor(diffDays / 3);
+    const startAgeExact = diffDays / 3;
+    const quotient = Math.floor(startAgeExact);
     const remainderDays = diffDays - quotient * 3;
-    let startAge = quotient + (remainderDays >= 1 ? 1 : 0);
+    const startAgeMonths = Math.round(remainderDays * 4);          // 1일 = 4개월
+    let startAge = Math.round(startAgeExact);                       // 원광만세력: 두 번째 대운부터 반올림값과 동일
     if (!isFinite(startAge) || startAge < 1) startAge = 1;
-    return { startAge, diffMinutes, diffDays, quotient, remainderDays, jeolgiDate: jeolgi };
+    return { startAge, startAgeExact, startAgeMonths, diffMinutes, diffDays, quotient, remainderDays, jeolgiDate: jeolgi };
 }
 
 /* 세운 간지 — 서기 Y년은 입춘 절입 시각부터 적용되는 (Y-4)의 60갑자 */
@@ -541,6 +543,8 @@ function calcDaewoon(birthYear, birthMonth, birthDay, hour, gender, yearGanIdx, 
     return {
         daewoons,
         startAge: daewoonStartAge,
+        startAgeExact: start.startAgeExact,
+        startAgeMonths: start.startAgeMonths,
         direction: directionKor,
         isForward,
         birthDate,
@@ -2164,10 +2168,16 @@ function calculateSaju(inputYear, inputMonth, inputDay, hour, gender, calType = 
     // ★ v7.6: 입력 벽시계 → 표준시(서머타임·역사 표준시) → 진태양시(경도·균시차)를 분리한다.
     const timeInfo = resolveBirthTime(solarYear, solarMonth, solarDay, hourKnown ? hourVal : null, options);
     const stdDate = timeInfo.stdDate;
-    // 야자시분일: 진태양시 23:00 이후는 다음날 일주. 자정분일: 자정 전까지 당일 일주.
-    const isYajasi = jasiRule !== 'midnight' && hourKnown && timeInfo.isYajasi;
+    // ★ v11.0: 자시 규칙 3종 — 원광만세력·천을귀인 표준(야자시)이 기본
+    //   yajasi  : 23:00~24:00은 그날 일주 유지, 시주만 다음날 일간의 자시 (일주 당일)
+    //   jojasi  : 23:00부터 다음날 일주·시주 (조자시)
+    //   midnight: 00:00에 일주가 바뀌고, 23:00~24:00 시주는 그날 일간 기준 (자정분일)
+    const jasiKind = (jasiRule === 'midnight' || jasiRule === 'jojasi') ? jasiRule : 'yajasi';
+    const isLateJaSi = hourKnown && timeInfo.isYajasi;
+    const isYajasi = jasiKind === 'yajasi' && isLateJaSi;
+    const isJoJasi = jasiKind === 'jojasi' && isLateJaSi;
     const dayDate = hourKnown ? new Date(timeInfo.solarDate.getTime()) : new Date(solarYear, solarMonth - 1, solarDay, 12);
-    if (isYajasi) dayDate.setDate(dayDate.getDate() + 1);
+    if (isJoJasi) dayDate.setDate(dayDate.getDate() + 1);
     const dY = dayDate.getFullYear(), dM = dayDate.getMonth() + 1, dD = dayDate.getDate();
 
     // 연·월주는 실제 표준시 순간(분 보존)으로 판정한다. 서머타임은 표준시로 환산된 stdDate를 쓴다.
@@ -2175,7 +2185,9 @@ function calculateSaju(inputYear, inputMonth, inputDay, hour, gender, calType = 
     const yearPillar = calcYearPillar(stdDate.getFullYear(), stdDate.getMonth() + 1, stdDate.getDate(), stdHour);
     const monthPillar = calcMonthPillar(stdDate.getFullYear(), stdDate.getMonth() + 1, stdDate.getDate(), yearPillar.ganIdx, stdHour);
     const dayPillar = calcDayPillar(dY, dM, dD);
-    const hourPillar = calcHourPillar(hourKnown ? timeInfo.solarClockMin : null, dayPillar.ganIdx);
+    // ★ v11.0 야자시: 일주는 당일 그대로, 시주만 다음날 일간의 자시 천간으로 계산한다.
+    const hourBaseGanIdx = isYajasi ? (dayPillar.ganIdx + 1) % 10 : dayPillar.ganIdx;
+    const hourPillar = calcHourPillar(hourKnown ? timeInfo.solarClockMin : null, hourBaseGanIdx);
 
     const pillars = [yearPillar, monthPillar, dayPillar, hourPillar];
     const ohaengCount = countOhaeng(pillars, hourKnown);
@@ -2242,7 +2254,8 @@ function calculateSaju(inputYear, inputMonth, inputDay, hour, gender, calType = 
         hyeongchungDetails,
         yukchinDetails,
         isYajasi,
-        jasiRule,
+        isJoJasi,
+        jasiRule: jasiKind,
         yongshinData,
         hourKnown,
         timeUncertainty: !hourKnown && (getMonthJiIdx(solarYear,solarMonth,solarDay,0) !== getMonthJiIdx(solarYear,solarMonth,solarDay,23+59/60)),
@@ -2301,6 +2314,7 @@ function buildFortuneJSON(result, inputMeta) {
             solarDate: result.solarDate,
             lunarDate: result.lunarDate,
             isYajasi: result.isYajasi || false,
+            isJoJasi: result.isJoJasi || false,
             jasiRule: result.jasiRule || 'yajasi'
         },
         ohaeng: {
@@ -2446,13 +2460,14 @@ function buildManseHTML(result, options = {}) {
     const dw = result.daewoon;
     const cdw = dw.daewoons.find(d => d.isCurrent);
     const dirKor = dw.direction.replace(/\(|\)/g, '');
-    const jasiKor = result.jasiRule === 'midnight' ? '자정분일' : '야자시분일';
+    const jasiKor = result.jasiRule === 'midnight' ? '자정분일'
+        : (result.jasiRule === 'jojasi' ? '조자시분일(23시 일주 변경)' : '야자시분일(당일 일주·다음날 자시)');
     html += `
         <div class="manse-meta">
-            <span class="manse-meta-item">📐 대운수 ${dw.startAge}세 ${dirKor}${cdw ? ` · 현재 ${cdw.ganjiKor}운(${cdw.startAge}~${cdw.endAge}세)` : ''}</span>
-            <span class="manse-meta-item">🕐 ${jasiKor} · KST(동경 135°) 정밀 절기 입절</span>
+            <span class="manse-meta-item">📐 대운수 ${dw.startAge}세${dw.diffDays ? ` (기산 ${(dw.diffDays / 3).toFixed(2)}년 · ${Math.round(dw.diffDays * 100) / 100}일 ÷ 3)` : ''} ${dirKor}${cdw ? ` · 현재 ${cdw.ganjiKor}운(${cdw.startAge}~${cdw.endAge}세)` : ''}</span>
+            <span class="manse-meta-item">🕐 ${jasiKor} · 정밀 절기 입절</span>
             <span class="manse-meta-item">🌱 12운성 봉법(일간 기준)·거법(각 주 천간 기준) · 납음오행</span>
-            ${result.timeMeta ? `<span class="manse-meta-item">🌞 ${result.timeMeta.method} · 경도 ${result.timeMeta.longitudeCorrection}분 · 균시차 ${result.timeMeta.equationOfTime}분 · ${result.timeMeta.dstApplied ? '서머타임 적용' : '표준시'}</span>` : ''}
+            ${result.timeMeta ? `<span class="manse-meta-item">🌞 ${result.timeMeta.method} · 경도 ${result.timeMeta.longitudeCorrection}분 · ${result.timeMeta.equationOfTimeApplied ? `균시차 ${result.timeMeta.equationOfTime}분` : '균시차 미적용'} · ${result.timeMeta.dstApplied ? '서머타임 적용' : '표준시'}</span>` : ''}
         </div>`;
 
     return html;
