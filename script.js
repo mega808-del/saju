@@ -369,9 +369,9 @@ function setupFormEvents() {
 
     function sajuErrorMessage(reason, who) {
         const prefix = who ? who + ' ' : '';
-        if (reason === 'invalid-date') return prefix + '생년월일이 존재하지 않는 날짜입니다. 확인해주세요.';
-        if (reason === 'no-lunar-lib') return '음력 변환 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해주세요.';
-        return prefix + '사주 계산 중 오류가 발생했습니다. 입력값을 확인해주세요.';
+        if (reason === 'invalid-date') return prefix + '생년월일이 존재하지 않는 날짜예요. 확인해주세요.';
+        if (reason === 'no-lunar-lib') return '음력 변환 라이브러리를 불러오지 못했어요. 인터넷 연결을 확인해주세요.';
+        return prefix + '사주 계산 중 오류가 생겼어요. 입력값을 확인해주세요.';
     }
 
     // Form Submit (v5.1: 사전 검증 후 계산 - 부분 상태 방지 + 윤달 연동)
@@ -393,7 +393,7 @@ function setupFormEvents() {
             name2 = $('#saju_val_5').value.trim() || '상대';
             const birth2 = $('#saju_val_6').value.trim();
             if (!birth2 || birth2.length < 10) {
-                showToast('궁합 모드입니다. 상대방 생년월일도 입력해주세요. (이름은 선택)', '⚠️');
+                showToast('궁합 모드예요. 상대방 생년월일도 입력해주세요. (이름은 선택)', '⚠️');
                 return;
             }
             [y2, m2, d2] = birth2.split('-').map(Number);
@@ -424,7 +424,7 @@ function setupFormEvents() {
             renderCompatibility(name, result, name2, result2, compat);
             const label1 = name !== '손님' ? name + '님과 ' : '';
             const label2 = name2 !== '상대' ? name2 + '님의' : '두 분의';
-            showToast(`${label1}${label2} 궁합을 분석했습니다!`, '💑');
+            showToast(`${label1}${label2} 궁합을 분석했어요!`, '💑');
         } else {
             $('#compatResultContainer').style.display = 'none';
         }
@@ -435,7 +435,7 @@ function setupFormEvents() {
         resSec.classList.add('visible');
         window.scrollTo({ top: 0, behavior: 'smooth' });
 
-        showToast(name !== '손님' ? `${name}님의 사주를 분석했습니다!` : '사주를 분석했습니다!', '🔮');
+        showToast(name !== '손님' ? `${name}님의 사주를 분석했어요!` : '사주를 분석했어요!', '🔮');
     });
 
     // Back, Save, Print
@@ -448,7 +448,7 @@ function setupFormEvents() {
     $('#btnSaveResult').addEventListener('click', () => {
         if (!_lastResult) return;
         localStorage.setItem('lee_saju_data', JSON.stringify(_lastResult));
-        showToast('결과가 저장되었습니다!', '💾');
+        showToast('결과가 저장됐어요!', '💾');
     });
 
     $('#btnPrintResult').addEventListener('click', () => window.print());
@@ -514,7 +514,7 @@ function resetFormInputs() {
 
     hideMansePreview();
 
-    showToast('입력 내용을 초기화했습니다.', '↺');
+    showToast('입력 내용을 초기화했어요.', '↺');
 }
 
 /* ═══════════════════════════════════════════
@@ -554,7 +554,7 @@ function displayResults(name, year, month, day, result) {
             ${yd.strengthText} (${yd.score}점)
         </div>
         <div style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.6; margin-bottom: 12px;">
-            일간 <strong>${dayGan.hangul}(${dayGan.name})</strong>의 기운 상태를 종합한 처방 오행입니다.
+            일간 <strong>${dayGan.hangul}(${dayGan.name})</strong>의 기운을 종합해 고른 처방 오행이에요.
         </div>
         <div class="sipseong-detail-grid">
             ${result.gyeokguk ? `<div class="sipseong-detail-item">
@@ -570,9 +570,9 @@ function displayResults(name, year, month, day, result) {
                 <span class="sipseong-detail-text">${yd.heeshin}</span>
             </div>
         </div>
-        ${result.gyeokgukDesc ? `<div style="margin-top:8px; font-size:0.82rem; color:var(--text-secondary); line-height:1.6;">🎯 ${result.gyeokguk} — ${result.gyeokgukDesc}</div>` : ''}
-        ${yd.desc ? `<div style="margin-top:12px; padding:12px 14px; border-left:3px solid var(--gold-bright); background:rgba(241,196,15,0.06); border-radius:8px; font-size:0.85rem; line-height:1.7; color:var(--text-primary);">${yd.desc}</div>` : ''}
-        ${result.isYajasi ? `<div style="margin-top:8px; font-size:0.78rem; color:#ec4899;">🌙 야자시(서울 진태양시 23시 이후 출생, 표준시 기준 23:30~23:59) 판정 — 다음날 일주를 기준으로 계산했습니다.</div>` : ''}
+        ${(result.gyeokgukDesc || (window.warmGyeokgukDesc && window.warmGyeokgukDesc(result.gyeokguk))) ? `<div style="margin-top:8px; font-size:0.82rem; color:var(--text-secondary); line-height:1.6;">🎯 ${result.gyeokguk} — ${(window.warmGyeokgukDesc && window.warmGyeokgukDesc(result.gyeokguk)) || result.gyeokgukDesc}</div>` : ''}
+        ${(yd.desc || (window.warmYongshinDesc && window.warmYongshinDesc(result))) ? `<div style="margin-top:12px; padding:12px 14px; border-left:3px solid var(--gold-bright); background:rgba(241,196,15,0.06); border-radius:8px; font-size:0.85rem; line-height:1.7; color:var(--text-primary);">${(window.warmYongshinDesc && window.warmYongshinDesc(result)) || yd.desc}</div>` : ''}
+        ${result.isYajasi ? `<div style="margin-top:8px; font-size:0.78rem; color:#ec4899;">🌙 야자시(서울 진태양시 23시 이후 출생, 표준시 기준 23:30~23:59) 판정 — 다음날 일주를 기준으로 계산했어요.</div>` : ''}
     `;
 
     // 3. 대운 (Daewoon)
@@ -727,10 +727,10 @@ function renderExtraAnalysis(result) {
     const pillarNames = ['년주', '월주', '일주', '시주'];
     // ★ v7.2: 같은 운성·신살이 두 자리에 겹쳐도 문장이 같아지지 않도록 자리별 꼬리를 붙인다.
     const palaceTail = [
-        ' 집안과 초년의 인상으로 남습니다.',
-        ' 부모와 직장 환경에서 드러납니다.',
-        ' 배우자와 내 몸에서 반복됩니다.',
-        ' 자식과 노후에 그대로 이어집니다.'
+        ' 집안과 초년의 인상으로 남아요.',
+        ' 부모와 직장 환경에서 드러나요.',
+        ' 배우자와 내 몸에서 반복돼요.',
+        ' 자식과 노후로 그대로 이어져요.'
     ];
     const withTail = (txt, i) => palaceTail[i]
         ? String(txt).replace(/[.!?]\s*$/, '') + ' —' + palaceTail[i]
@@ -747,7 +747,7 @@ function renderExtraAnalysis(result) {
             html += `
                 <div class="sipseong-detail-item">
                     <span class="sipseong-detail-label">${pillarNames[i]} · ${w.name}</span>
-                    <span class="sipseong-detail-text">${withTail(w.meaning, i)}</span>
+                    <span class="sipseong-detail-text">${withTail((window.warmWunseong && window.warmWunseong(w.name)) || w.meaning, i)}</span>
                 </div>
             `;
         });
@@ -763,7 +763,7 @@ function renderExtraAnalysis(result) {
             html += `
                 <div class="sipseong-detail-item">
                     <span class="sipseong-detail-label">${pillarNames[i]} · ${s.name}</span>
-                    <span class="sipseong-detail-text">${withTail(s.meaning, i)}</span>
+                    <span class="sipseong-detail-text">${withTail((window.warmSinsal && window.warmSinsal(s.name)) || s.meaning, i)}</span>
                 </div>
             `;
         });
@@ -780,7 +780,7 @@ function renderExtraAnalysis(result) {
                 <div class="sinsal-full-item">
                     <div class="sinsal-full-ji">${s.jiHangul}(${s.ji})</div>
                     <div class="sinsal-full-name">${s.sal}</div>
-                    <div class="sinsal-full-mean">${s.meaning}</div>
+                    <div class="sinsal-full-mean">${(window.warmSinsal && window.warmSinsal(s.sal)) || s.meaning}</div>
                 </div>
             `;
         });
@@ -792,13 +792,13 @@ function renderExtraAnalysis(result) {
         html += '<div class="sipseong-detail-box" style="margin-top:14px;">';
         html += '<div class="sipseong-detail-title">⚔️ 형·충·파·해·합</div>';
         result.hyeongchungDetails.forEach(d => {
-            html += `<div class="sipseong-detail-item" style="margin-top:8px;"><span class="sipseong-detail-label">${d.a} ↔ ${d.b}</span><span class="sipseong-detail-text">${d.text}</span></div>`;
+            html += `<div class="sipseong-detail-item" style="margin-top:8px;"><span class="sipseong-detail-label">${d.a} ↔ ${d.b}</span><span class="sipseong-detail-text">${(window.warmHyeongchung && window.warmHyeongchung(d)) || d.text}</span></div>`;
         });
         html += '</div>';
     } else {
         html += '<div class="sipseong-detail-box" style="margin-top:14px;">';
         html += '<div class="sipseong-detail-title">⚔️ 형·충·파·해·합</div>';
-        html += '<div class="sipseong-detail-text">명식 내부에 특별한 합·충·형·파·해 관계가 없습니다. 비교적 안정적인 구조입니다.</div></div>';
+        html += '<div class="sipseong-detail-text">원국 안에 특별한 합·충·형·파·해가 없어요. 흔들림이 적은 대신, 새 판을 만들 때 스스로 움직여야 일이 열려요.</div></div>';
     }
 
     // ★ v5.2: 육친관계
@@ -810,7 +810,7 @@ function renderExtraAnalysis(result) {
             html += `
                 <div class="sipseong-detail-item">
                     <span class="sipseong-detail-label">${pillarNames[i]} · ${y.sipseong}</span>
-                    <span class="sipseong-detail-text"><strong>${y.yukchin}</strong> — ${y.desc}</span>
+                    <span class="sipseong-detail-text"><strong>${y.yukchin}</strong> — ${(window.warmYukchin && window.warmYukchin(y)) || y.desc}</span>
                 </div>
             `;
         });
@@ -838,7 +838,7 @@ function renderCompatibility(name1, result1, name2, result2, compat) {
     if (compat.jiDetails.length > 0) {
         jiDetailsHtml = compat.jiDetails.map(d => `<div class="compatibility-item"><div class="compatibility-item-text">🔗 ${d}</div></div>`).join('');
     } else {
-        jiDetailsHtml = '<div class="compatibility-item"><div class="compatibility-item-text">특별한 지지 관계가 없습니다. 무난한 조합입니다.</div></div>';
+        jiDetailsHtml = '<div class="compatibility-item"><div class="compatibility-item-text">특별한 지지 관계가 없어요. 무난한 조합이에요.</div></div>';
     }
 
     section.innerHTML = `
@@ -1029,6 +1029,32 @@ function renderMasterReading(result, fortune, currentYear) {
     el.innerHTML = window.buildMasterReading(result, { currentFortune: fortune, year: currentYear });
     const rb = $('#readingBody');
     if (rb) rb.style.display = 'block';
+    const copyBtn = el.querySelector('#copyPromptBtn');
+    if (copyBtn) copyBtn.addEventListener('click', () => copyReadingPrompt(result, currentYear));
+}
+
+/* ★ v10.0: 챗GPT용 프롬프트 + 계산 데이터를 한 번에 복사한다. */
+async function copyReadingPrompt(result, currentYear) {
+    if (!result || typeof window.buildMasterReadingPrompt !== 'function') return;
+    const prompt = window.buildMasterReadingPrompt(result, { year: currentYear });
+    const text = '[시스템 프롬프트]\n' + prompt.system + '\n\n[사주 데이터]\n' + prompt.user;
+    try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+        } else {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+        }
+        showToast('프롬프트와 사주 데이터를 복사했어요. 챗GPT에 붙여 넣어 보세요.', '📋');
+    } catch (e) {
+        showToast('복사가 막혔어요. 브라우저 주소창의 권한을 확인해 주세요.', '⚠️');
+    }
 }
 
 /* ═══════════════════════════════════════════
@@ -1087,7 +1113,7 @@ function renderMonthlyGrid() {
 
     const note = $('#monthlyNote');
     if (note) {
-        note.textContent = `※ ${year}년 양력 1월~12월 · 절기(節氣) 월주 기준입니다. 합·충·형·파·해는 원국(년지·월지·일지·시지)과의 관계입니다.`;
+        note.textContent = `※ ${year}년 양력 1월~12월을 절기(節氣) 월주 기준으로 본 것이에요. 합·충·형·파·해는 원국(년지·월지·일지·시지)과의 관계예요.`;
     }
 }
 
@@ -1208,5 +1234,5 @@ function loadSavedData() {
     }
 
     const savedName = data.name || '손님';
-    showToast(savedName !== '손님' ? `${savedName}님의 저장된 정보를 불러왔습니다.` : '저장된 정보를 불러왔습니다.', '📂');
+    showToast(savedName !== '손님' ? `${savedName}님의 저장된 정보를 불러왔어요.` : '저장된 정보를 불러왔어요.', '📂');
 }

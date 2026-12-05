@@ -19,7 +19,7 @@ function stripTags(h) { return String(h).replace(/<[^>]+>/g, ' ').replace(/\s+/g
 function parseMin(d) { return d.getHours() * 60 + d.getMinutes(); }
 
 const CASES = [
-    { label: '1966-11-15 남', y: 1966, m: 11, d: 15, h: '10:30', gender: 'male' },
+    { label: '1971-06-18 남', y: 1971, m: 6, d: 18, h: '10:30', gender: 'male' },
     { label: '1995-05-10 여', y: 1995, m: 5, d: 10, h: '14:00', gender: 'female' },
     { label: '1990-06-07 남 (대운수 예시)', y: 1990, m: 6, d: 7, h: '08:20', gender: 'male' },
     { label: '2000-01-01 남 (입춘 전)', y: 2000, m: 1, d: 1, h: '00:00', gender: 'male' }
@@ -142,7 +142,7 @@ chk(spellBad.length === 0, `맞춤법 조사·오타 0건 (표본 300명식, 발
 
 // [8] v6.6 핵심 풀이 보강 — 기존 데이터 재조합 문장 존재 + 서술격 조사 오류 0건
 let richBad = [];
-for (const ry of [1945, 1966, 1980, 1995, 2003, 2010]) {
+for (const ry of [1945, 1971, 1980, 1995, 2003, 2010]) {
     for (const rm of [3, 7, 11]) {
         for (const rd of [8, 22]) {
             const rr = window.calculateSaju(ry, rm, rd, '09', 'female', 'solar');
@@ -181,13 +181,13 @@ if (Object.keys(window.ILJU_PROFILE).length !== 60) d68.push('일주 60갑자 �
 });
 const gmAnchor = window.gongmangOf(window.calculateSaju(2000, 1, 1, '0', 'male', 'solar'));
 if (gmAnchor.map(g => g.hangul).join('') !== '자축') d68.push('공망 기준값 오류(' + gmAnchor.map(g => g.hangul).join('') + ')');
-for (const [sy, sm, sd, sh] of [[1966, 11, 15, '10.5'], [1995, 5, 10, '14'], [1988, 6, 1, '23.5'], [1974, 5, 10, '10']]) {
+for (const [sy, sm, sd, sh] of [[1971, 6, 18, '10.5'], [1995, 5, 10, '14'], [1988, 6, 1, '23.5'], [1974, 5, 10, '10']]) {
     const sr = window.calculateSaju(sy, sm, sd, sh, 'male', 'solar');
     const ss = window.analyzeSinsal(sr);
     if (!ss.all.length) d68.push(`${sy} 신살 0건`);
     ss.all.forEach(s => { if (!s.hanja || !s.text || !s.where.length) d68.push(`${sy} ${s.name} 해설 누락`); });
 }
-if (!window.analyzeSinsal(window.calculateSaju(1966, 11, 15, '10.5', 'male', 'solar')).gil.some(g => g.name === '학당귀인')) d68.push('학당귀인 기준값 오류');
+if (!window.analyzeSinsal(window.calculateSaju(1971, 6, 18, '10.5', 'male', 'solar')).gil.some(g => g.name === '학당귀인')) d68.push('학당귀인 기준값 오류');
 const char68 = window.buildCharacterProfile(window.calculateSaju(1995, 5, 10, '14', 'female', 'solar')).html;
 if (!/① 일간|② 월지|③ 일지|④ 최다 십성/.test(char68)) d68.push('성격 카드 4축 누락');
 chk(d68.length === 0, `v6.8 일주·신살·공망 데이터 (문제 ${d68.length}${d68.length ? ': ' + d68.slice(0, 3).join(' / ') : ''})`);

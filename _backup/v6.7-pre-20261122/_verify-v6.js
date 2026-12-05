@@ -19,7 +19,7 @@ function stripTags(h) { return String(h).replace(/<[^>]+>/g, ' ').replace(/\s+/g
 function parseMin(d) { return d.getHours() * 60 + d.getMinutes(); }
 
 const CASES = [
-    { label: '1966-11-15 남', y: 1966, m: 11, d: 15, h: '10:30', gender: 'male' },
+    { label: '1971-06-18 남', y: 1971, m: 6, d: 18, h: '10:30', gender: 'male' },
     { label: '1995-05-10 여', y: 1995, m: 5, d: 10, h: '14:00', gender: 'female' },
     { label: '1990-06-07 남 (대운수 예시)', y: 1990, m: 6, d: 7, h: '08:20', gender: 'male' },
     { label: '2000-01-01 남 (입춘 전)', y: 2000, m: 1, d: 1, h: '00:00', gender: 'male' }
@@ -136,7 +136,7 @@ chk(spellBad.length === 0, `맞춤법 조사·오타 0건 (표본 300명식, 발
 
 // [8] v6.6 핵심 풀이 보강 — 기존 데이터 재조합 문장 존재 + 서술격 조사 오류 0건
 let richBad = [];
-for (const ry of [1945, 1966, 1980, 1995, 2003, 2010]) {
+for (const ry of [1945, 1971, 1980, 1995, 2003, 2010]) {
     for (const rm of [3, 7, 11]) {
         for (const rd of [8, 22]) {
             const rr = window.calculateSaju(ry, rm, rd, '09', 'female', 'solar');

@@ -8,9 +8,9 @@ const root = __dirname;
 const ctx = { console, Date, Math, JSON, Number, String, Object, Array, RegExp, isFinite, isNaN };
 ctx.window = ctx; ctx.global = ctx;
 vm.createContext(ctx);
-['saju-engine.js', 'myeongri/cheonganJiji.js', 'myeongri/ohaeng.js', 'myeongri/sipsung.js',
- 'myeongri/janggan.js', 'myeongri/hapChung.js', 'myeongri/sinsal.js', 'myeongri/daewunSeun.js',
- 'myeongri/myeongri-insight.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f }));
+['saju-engine.js', 'saju-insight-data.js', 'myeongri-cheonganJiji.js', 'myeongri-ohaeng.js', 'myeongri-sipsung.js',
+ 'myeongri-janggan.js', 'myeongri-hapChung.js', 'myeongri-sinsal.js', 'myeongri-daewunSeun.js',
+ 'myeongri-myeongri-insight.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f }));
 
 let pass = 0, fail = 0;
 const log = [];

@@ -82,7 +82,7 @@ ok(!!M.hapChung.samHyeong.find(t => t.branches.join('') === '寅巳申'), '인�
 const cases = [
     { label: '1995-05-20 14시 남', args: [1995, 5, 20, 14, 'male', 'solar', false, 'yajasi'] },
     { label: '1988-06-01 23:30 남(야자시)', args: [1988, 6, 1, 23.5, 'male', 'solar', false, 'yajasi'] },
-    { label: '1966-11-15 시간 모름 여', args: [1966, 11, 15, '', 'female', 'solar', false, 'yajasi'] }
+    { label: '1971-06-18 시간 모름 여', args: [1971, 6, 18, '', 'female', 'solar', false, 'yajasi'] }
 ];
 cases.forEach(c => {
     const r = ctx.calculateSaju.apply(null, c.args);

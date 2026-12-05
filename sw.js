@@ -1,12 +1,12 @@
 'use strict';
-const CACHE = 'saju-pwa-20261205-v1';
+const CACHE = 'saju-pwa-20261205-v2';
 const ASSETS = ['./', './index.html', './styles.css', './saju-pwa-share.css',
     './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './calendar.svg',
     './vendor-kor-lunar.min.js', './vendor-lunar-adapter.js', './pinch-zoom.js',
     './saju-engine.js', './saju-insight-data.js', './script.js', './saju-pwa-share.js',
     './myeongri-cheonganJiji.js', './myeongri-ohaeng.js', './myeongri-sipsung.js',
     './myeongri-janggan.js', './myeongri-hapChung.js', './myeongri-sinsal.js',
-    './myeongri-daewunSeun.js', './myeongri-myeongri-insight.js'];
+    './myeongri-daewunSeun.js', './myeongri-myeongri-insight.js', './saju-voice.js'];
 self.addEventListener('install', event => {
     event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()));
 });
