@@ -218,12 +218,12 @@ const scriptSrc = fs.readFileSync(path.join(root, 'script.js'), 'utf8');
     ok(html.includes('id="btnSettingsSave"') && html.includes('id="btnChangePin"'), '설정 안에 저장·비밀번호 변경 버튼');
     ok(html.includes('id="settingsRecordList"') && html.includes('id="btnSettingsClearAll"'), '설정 안에 저장 목록·전체 삭제');
     ok(!html.includes('id="savedDataLink"') && !html.includes('btnLoadSaved'), '비밀번호 없이 열리던 기존 "저장된 운세 불러오기" 링크 제거');
-    ok(html.includes('src="saju-settings.js?v=11.7"'), 'index.html: saju-settings.js?v=11.7 로드');
-    ok(html.includes('styles.css?v=11.7') && html.includes('script.js?v=11.7'), 'index.html: v11.7 쿼리 갱신');
+    ok(html.includes('src="saju-settings.js?v=11.8"'), 'index.html: saju-settings.js?v=11.8 로드');
+    ok(html.includes('styles.css?v=11.8') && html.includes('script.js?v=11.8'), 'index.html: v11.8 쿼리 갱신');
     ok(html.includes('id="settingsRecordEmpty"'), '저장 정보 없음 안내 존재');
     ok(css.includes('.settings-overlay') && css.includes('.btn-settings') && css.includes('.header-corner-actions'), 'styles.css: 설정 UI 스타일 추가');
     ok(css.includes('.settings-modal {') && css.includes('max-height: 88vh'), '모달은 화면 높이 안에서 스크롤');
-    ok(swSrc.includes("saju-pwa-20261206-v11") && swSrc.includes("'./saju-settings.js'"), 'sw.js: 캐시 v11 + saju-settings.js 포함');
+    ok(swSrc.includes("saju-pwa-20261206-v12") && swSrc.includes("'./saju-settings.js'"), 'sw.js: 캐시 v12 + saju-settings.js 포함');
     ok(scriptSrc.includes('applySavedRecord') && scriptSrc.includes('window.applySavedRecord'), 'script.js: applySavedRecord 전역 연결');
     ok(!scriptSrc.includes('checkSavedData'), 'script.js: 잠금 없는 저장 확인 코드 제거');
     ok(!/(fetch|XMLHttpRequest|sendBeacon)\s*\(/.test(settingsSrc), 'saju-settings.js: 바깥으로 보내는 요청 없음(이 기기에만 저장)');
@@ -247,6 +247,42 @@ const scriptSrc = fs.readFileSync(path.join(root, 'script.js'), 'utf8');
         banned.forEach(b => { if (text.includes(b)) hits.push(f + ':' + b); });
     });
     ok(hits.length === 0, '개인정보(생년월일·시각·전화번호) 0건' + (hits.length ? ' → ' + hits.join(', ') : ''));
+}
+
+/* ══════════ 11. '운세보기' 제출 시 입력값 자동 저장 ══════════ */
+{
+    // (1) script.js 제출 핸들러: 계산 성공 뒤 autoSaveEnteredInput() → saveResult(_lastResult)
+    const submitAt = scriptSrc.indexOf("form.addEventListener('submit'");
+    const okAt = scriptSrc.indexOf('if (!c1.ok)', submitAt);
+    const autoAt = scriptSrc.indexOf('autoSaveEnteredInput();', submitAt);
+    const helperAt = scriptSrc.indexOf('function autoSaveEnteredInput()');
+    ok(submitAt > 0 && helperAt > 0, 'script.js: 제출 핸들러와 자동 저장 도우미 존재');
+    ok(okAt > submitAt && autoAt > okAt, 'script.js: 본인 사주 계산이 성공한 뒤에만 자동 저장');
+    const helperBody = helperAt > 0 ? scriptSrc.slice(helperAt, scriptSrc.indexOf('// Form Submit', helperAt)) : '';
+    ok(/settings\.saveResult\(_lastResult\)/.test(helperBody), '자동 저장은 방금 계산한 입력(_lastResult)을 저장 목록에 넣는다');
+    ok(/catch\s*\(/.test(helperBody) && !/showToast/.test(helperBody), '자동 저장 실패는 풀이를 막지도, 오류 토스트를 띄우지도 않는다');
+    ok(!/alert\s*\(|confirm\s*\(/.test(helperBody), '자동 저장은 확인 창을 띄우지 않는다');
+
+    // (2) 저장 경로: saveResult 는 빈 이름 → 손님, 같은 입력은 갱신(중복 0), 이름이 있으면 새 항목
+    const { S } = loadModule();
+    const blank = {
+        name: '손님', year: 1996, month: 3, day: 21, cal: 'solar', isIntercalation: false,
+        gender: 'female', hour: '8.5', fullTime: '08:30', jasi: 'jojasi', dst: true, precise: false, birthPlace: ''
+    };
+    const r1 = S.saveResult(blank);
+    ok(r1.ok === true && r1.updated === false, '빈 이름으로 운세보기 → 새 기록 저장');
+    ok(S.getRecords().length === 1, '설정 저장 목록에 1건');
+    ok(S.displayName(S.getRecords()[0]) === '손님', '빈 이름 자동 저장 라벨 = 손님');
+    ok(S.recordMeta(S.getRecords()[0]) === '1996-03-21 · 양력 · 여자 · 08:30 · 조자시', '자동 저장된 생년월일·시간·성별·자시 그대로');
+    const r2 = S.saveResult(blank);
+    ok(r2.ok === true && r2.updated === true && S.getRecords().length === 1, '같은 입력으로 다시 운세보기 → 중복 없이 최신으로 갱신');
+    const r3 = S.saveResult(Object.assign({}, blank, { name: '테스트' }));
+    ok(r3.ok === true && S.getRecords().length === 2, '이름을 넣고 운세보기 → 2건');
+    ok(S.getRecords().some(r => r.name === '테스트' && r.year === 1996 && r.month === 3 && r.day === 21), '이름 있는 기록의 생년월일 보존');
+    S.saveResult(Object.assign({}, blank, { name: '무명', hour: '', fullTime: '' }));
+    ok(S.getRecords().some(r => r.name === '무명' && r.hour === '' && S.recordMeta(r).includes('시간 모름')), '시간 모름 입력도 자동 저장');
+    ok(S.saveResult({ name: '손님' }).ok === false, '생년월일이 없으면 저장하지 않음');
+    ok(S.getRecords().length === 3, '실패한 저장은 목록을 늘리지 않음');
 }
 
 console.log(logs.join('\n'));

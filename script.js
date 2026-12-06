@@ -391,6 +391,20 @@ function setupFormEvents() {
         return prefix + '사주 계산 중 오류가 생겼어요. 입력값을 확인해주세요.';
     }
 
+    // ★ v11.8: '운세 보기'를 누르면 입력값을 ⚙ 설정의 저장 목록에 자동으로 남긴다.
+    //   빈 이름은 '손님'으로 저장되고, 같은 입력은 새 항목 대신 최신 시각으로 갱신된다.
+    //   저장에 실패해도 사주 풀이 화면은 그대로 진행한다(토스트·오류 표시 없음).
+    function autoSaveEnteredInput() {
+        try {
+            const settings = window.SajuSettings;
+            if (settings && typeof settings.saveResult === 'function' && _lastResult) {
+                settings.saveResult(_lastResult);
+            }
+        } catch (err) {
+            console.warn('입력값 자동 저장을 건너뛰었어요:', err);
+        }
+    }
+
     // Form Submit (v5.1: 사전 검증 후 계산 - 부분 상태 방지 + 윤달 연동)
     form.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -430,6 +444,9 @@ function setupFormEvents() {
         }
         const result = c1.result;
         _lastResult = { name, year: y, month: m, day: d, gender: selectedGender, cal: selectedCal, hour: selectedHour, fullTime: selectedFullTime, birthPlace: selectedBirthPlace, isIntercalation, jasi: selectedJasi, dst: selectedDst, precise: selectedPrecise, result };
+
+        // ★ v11.8: 운세 보기가 성공하면 입력값을 ⚙ 설정 저장 목록에 자동 저장한다.
+        autoSaveEnteredInput();
 
         displayResults(name, y, m, d, result);
 
