@@ -132,6 +132,8 @@ def main():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     url = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
     shots = '--shots' in sys.argv
+    if '--live' in sys.argv:
+        url = 'https://mega808-del.github.io/saju/index.html?v=12.3.0'
     allrows, stats = [], {}
     with sync_playwright() as p:
         b = p.chromium.launch()
