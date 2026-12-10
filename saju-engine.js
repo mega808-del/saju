@@ -1298,7 +1298,7 @@ function buildCharacterProfileLegacy(result) {
     const cCounts = getSipseongCounts(result).counts;
     const cTop = Object.keys(cCounts).sort((a, b) => (cCounts[b] || 0) - (cCounts[a] || 0))[0] || '비견';
     const cTopN = cCounts[cTop] || 0;
-    const gisinNow = getGisinOhaeng(dayGan, yd.isStrong);
+    const gisinNow = getGisinOhaeng(dayGan, yd.isStrong, yd);
     const gisinCnt = gisinNow.reduce((a, o) => a + (result.ohaengCount[o] || 0), 0);
     const gisinJoin = gisinNow.map(ohaengLabel).join('·');
     const weaponLine = `가장 두꺼운 십성은 ${cTop} ${cTopN}자다. ${SIPSEONG_CORE[cTop] ? SIPSEONG_CORE[cTop].work : ''} 기신 오행은 ${gisinJoin}${josaOf(gisinJoin, '으로')} 원국에 ${gisinCnt}자다. ${gisinCnt >= 3 ? '이 기운이 살아 있는 동안 같은 손실이 반복된다.' : '결정적 파국은 아니지만 이 기운이 도는 해에 손실이 몰린다.'}`;
@@ -2108,6 +2108,64 @@ function naeumOf(ganIdx, jiIdx) {
     return { ...pair, index60: idx };
 }
 
+/* ══════════════════════════════════════════════════════════════
+   ★ v12.1: 종격(從格) 경향 판정
+   ─ 일간에 뿌리가 거의 없고(root <= 0.25) 한 세력이 원국의 절반 이상을 차지하면
+     '부족한 쪽을 채우는 처방'이 아니라 '큰 세력을 따라가는 처방'으로 본다.
+   ─ 세력은 천간 + 지지 본기 오행으로 세고, 지장간은 뿌리 판정에만 쓴다.
+   ══════════════════════════════════════════════════════════════ */
+function jonggyeokInfo(dayGan, pillars, hourKnown = true) {
+    const active = pillars.slice(0, hourKnown ? 4 : 3);
+    const total = active.length * 2;
+    const my = dayGan.ohaeng;
+    const myIdx = OHAENG_CYCLE.indexOf(my);
+    const groupOf = oh => ['비겁', '식상', '재성', '관성', '인성'][(OHAENG_CYCLE.indexOf(oh) - myIdx + 5) % 5];
+    const support = oh => oh === my || oh === OHAENG_CYCLE[(myIdx + 4) % 5];
+
+    /* 뿌리 — 지지 본기 1.0, 지장간 0.25 */
+    let root = 0;
+    active.forEach(p => {
+        if (support(p.ji.ohaeng)) root += 1;
+        else if ((p.ji.hiddenGans || []).slice(0, -1).some(g => {
+            const gg = GANS.find(x => x.name === g);
+            return gg && support(gg.ohaeng);
+        })) root += 0.25;
+    });
+
+    /* 세력 — 천간 + 지지 본기 오행 기준 */
+    const gc = { '비겁': 0, '식상': 0, '재성': 0, '관성': 0, '인성': 0 };
+    active.forEach(p => {
+        gc[groupOf(p.gan.ohaeng)] += 1;
+        gc[groupOf(p.ji.ohaeng)] += 1;
+    });
+    const order = Object.keys(gc).sort((a, b) => gc[b] - gc[a]);
+    const domGroup = order[0], domCnt = gc[domGroup], secondCnt = gc[order[1]] || 0;
+
+    if (root > 0.25) return null;
+    if (domCnt < 4 || domCnt * 2 < total) return null;
+    if (domCnt - secondCnt < 2) return null;
+    if ((gc['비겁'] + gc['인성']) > 2) return null;
+    if (domGroup === '비겁' || domGroup === '인성') return null;
+
+    const yong = ohaengOfGroup(my, domGroup);
+    const hee = ohaengOfGroup(my, '재성');           /* 세력을 이어 주는 오행(식상생재·재생관) */
+    const gi = domGroup === '식상'
+        ? [ohaengOfGroup(my, '인성')]
+        : [ohaengOfGroup(my, '비겁'), ohaengOfGroup(my, '인성')];
+    const JONG_NAME = { '식상': '종아격(從兒格)', '재성': '종재격(從財格)', '관성': '종살격(從殺格)' }[domGroup];
+    return {
+        type: domGroup,
+        name: JONG_NAME,
+        label: JONG_NAME + ' 경향',
+        group: domGroup,
+        yong, hee, gi,
+        domCnt, secondCnt, total, root,
+        text: `일간 ${dayGan.hangul}(${dayGan.name})에 뿌리가 거의 없고 ${domGroup} 세력이 원국 ${total}자 가운데 ${domCnt}자를 차지해요. `
+            + `이렇게 한쪽으로 쏠린 구조는 부족한 기운을 억지로 채우기보다 큰 세력을 따라가는 쪽(종격·從格)이 편해요. `
+            + `그래서 ${OHAENG_KOR[yong]} 기운을 용신으로, ${OHAENG_KOR[hee]} 기운을 희신으로 봐요.`
+    };
+}
+
 function evaluateStrengthAndYongshin(dayGan, pillars, hourKnown = true) {
     const myOhaeng = dayGan.ohaeng;
     const nourishOhaeng = OHAENG_CYCLE[(OHAENG_CYCLE.indexOf(myOhaeng) + 4) % 5];
@@ -2134,8 +2192,16 @@ function evaluateStrengthAndYongshin(dayGan, pillars, hourKnown = true) {
 
     const isStrong = score >= 50;
     const strengthText = isStrong ? '신강(身強) 사주' : '신약(身弱) 사주';
-    const yongshinOhaeng = isStrong ? OHAENG_CYCLE[(OHAENG_CYCLE.indexOf(myOhaeng) + 1) % 5] : nourishOhaeng;
-    const heeshinOhaeng = isStrong ? OHAENG_CYCLE[(OHAENG_CYCLE.indexOf(myOhaeng) + 2) % 5] : myOhaeng;
+    /* ★ v12.1: 종격 경향이면 용신·희신·기신을 '세력을 따르는' 쪽으로 세운다. */
+    const jong = jonggyeokInfo(dayGan, pillars, hourKnown);
+    const yongshinOhaeng = jong ? jong.yong
+        : (isStrong ? OHAENG_CYCLE[(OHAENG_CYCLE.indexOf(myOhaeng) + 1) % 5] : nourishOhaeng);
+    const heeshinOhaeng = jong ? jong.hee
+        : (isStrong ? OHAENG_CYCLE[(OHAENG_CYCLE.indexOf(myOhaeng) + 2) % 5] : myOhaeng);
+    const gisinOhaeng = jong ? jong.gi.slice()
+        : (isStrong
+            ? [myOhaeng, OHAENG_CYCLE[(OHAENG_CYCLE.indexOf(myOhaeng) + 4) % 5]]
+            : [OHAENG_CYCLE[(OHAENG_CYCLE.indexOf(myOhaeng) + 2) % 5], OHAENG_CYCLE[(OHAENG_CYCLE.indexOf(myOhaeng) + 3) % 5]]);
 
     // 오행 부족(0회) 및 최다 오행 탐색 (동적 해설용)
     const cnt = countOhaeng(pillars, hourKnown);
@@ -2152,8 +2218,9 @@ function evaluateStrengthAndYongshin(dayGan, pillars, hourKnown = true) {
         desc = `일간 ${dayGan.name}의 기운이 사주 내에서 지지가 부족하여 ${strengthText}로 판정됩니다. 힘을 보태주는 ${OHAENG_NAMES[yongshinOhaeng]}가 최우선 처방이며, ${OHAENG_NAMES[heeshinOhaeng]}가 든든한 버팀목이 됩니다.`;
         if (missing.length > 0) desc += ` 특히 ${missing.map(oh => OHAENG_KOR[oh]).join('·')} 기운이 전혀 없어, 이를 보충하는 환경과 습관이 큰 변화를 가져옵니다.`;
     }
+    if (jong) desc = jong.text;
 
-    return { score, isStrong, strengthText, yongshinOhaeng, heeshinOhaeng, yongshin: OHAENG_NAMES[yongshinOhaeng], heeshin: OHAENG_NAMES[heeshinOhaeng], desc, missingOhaeng: missing, surfaceMissingOhaeng: surfaceMissing, dominantOhaeng: maxOhaeng };
+    return { score, isStrong, strengthText, yongshinOhaeng, heeshinOhaeng, gisinOhaeng, jonggyeok: jong, jong: !!jong, yongshin: OHAENG_NAMES[yongshinOhaeng], heeshin: OHAENG_NAMES[heeshinOhaeng], desc, missingOhaeng: missing, surfaceMissingOhaeng: surfaceMissing, dominantOhaeng: maxOhaeng };
 }
 
 /* ═══════════════════════════════════════════
@@ -2599,7 +2666,9 @@ function charsOfGroup(pillars, target) {
         .map(p => `${p.gan.name}${p.ji.name}`).join('·');
 }
 
-function getGisinOhaeng(dayGan, isStrong) {
+function getGisinOhaeng(dayGan, isStrong, yd) {
+    /* ★ v12.1: 계산된 용신 데이터가 있으면 그 기신을 그대로 쓴다(종격 포함 — 모든 화면이 같은 답을 쓰도록). */
+    if (yd && Array.isArray(yd.gisinOhaeng) && yd.gisinOhaeng.length) return yd.gisinOhaeng.slice();
     return isStrong
         ? [dayGan.ohaeng, ohaengOfGroup(dayGan.ohaeng, '인성')]
         : [ohaengOfGroup(dayGan.ohaeng, '재성'), ohaengOfGroup(dayGan.ohaeng, '관성')];
@@ -2654,7 +2723,7 @@ function buildSajuReadingPrompt(result, options = {}) {
     const nowYear = options.currentYear || getMyeongriYear();
     const names = ['년주', '월주', '일주', '시주'];
     const hourKnown = result.hourKnown !== false;
-    const gisin = getGisinOhaeng(result.dayGan, yd.isStrong).map(o => OHAENG_KOR[o]);
+    const gisin = getGisinOhaeng(result.dayGan, yd.isStrong, yd).map(o => OHAENG_KOR[o]);
 
     const payload = {
         생년월일시: `${birthYear}-${String(result.solarDate.month).padStart(2, '0')}-${String(result.solarDate.day).padStart(2, '0')}`,
@@ -3253,7 +3322,7 @@ function expertTripleChung(result, scan, cdw, nowYear) {
 function dwTone(result, dw) {
     const yd = result.yongshinData;
     const yong = yd.yongshinOhaeng;
-    const gisin = getGisinOhaeng(result.dayGan, yd.isStrong);
+    const gisin = getGisinOhaeng(result.dayGan, yd.isStrong, yd);
     const ganOh = GANS[dw.ganIdx].ohaeng;
     const jiOh = JIJIS[dw.jiIdx].ohaeng;
     const yongPos = [ganOh === yong, jiOh === yong].filter(Boolean).length;
@@ -3436,7 +3505,7 @@ function yearGradeInfo(sajuPillars, dayGanIdx, year, yearGanIdx, yearJiIdx, hour
     const dayGan = GANS[dayGanIdx];
     const yd = evaluateStrengthAndYongshin(dayGan, sajuPillars, hourKnown);
     const yong = yd.yongshinOhaeng;
-    const gisin = getGisinOhaeng(dayGan, yd.isStrong);
+    const gisin = getGisinOhaeng(dayGan, yd.isStrong, yd);
     const ganOh = GANS[yearGanIdx].ohaeng;
     const jiOh = JIJIS[yearJiIdx].ohaeng;
     const sipseong = calcSipseong(dayGanIdx, yearGanIdx);
@@ -3480,7 +3549,7 @@ function dwTransitionText(result, dw) {
 function dwScore(result, dw) {
     const yd = result.yongshinData;
     const yong = yd.yongshinOhaeng;
-    const gisin = getGisinOhaeng(result.dayGan, yd.isStrong);
+    const gisin = getGisinOhaeng(result.dayGan, yd.isStrong, yd);
     const ganOh = GANS[dw.ganIdx].ohaeng;
     const jiOh = JIJIS[dw.jiIdx].ohaeng;
     let score = 0;
@@ -3561,7 +3630,7 @@ function dwVerdictText(result, dw) {
 function dwFitText(result, dw) {
     const yd = result.yongshinData;
     const yong = yd.yongshinOhaeng;
-    const gisin = getGisinOhaeng(result.dayGan, yd.isStrong);
+    const gisin = getGisinOhaeng(result.dayGan, yd.isStrong, yd);
     const ganOh = GANS[dw.ganIdx].ohaeng;
     const jiOh = JIJIS[dw.jiIdx].ohaeng;
     const yongPos = [];
@@ -3644,7 +3713,7 @@ const DW_BONGI_READ = {
 function dwFitTextDW(result, dw) {
     const yd = result.yongshinData;
     const yong = yd.yongshinOhaeng;
-    const gisin = getGisinOhaeng(result.dayGan, yd.isStrong);
+    const gisin = getGisinOhaeng(result.dayGan, yd.isStrong, yd);
     const ganOh = GANS[dw.ganIdx].ohaeng;
     const jiOh = JIJIS[dw.jiIdx].ohaeng;
     const yPos = [];
@@ -3801,9 +3870,17 @@ function buildCoreNarrative(result) {
     const excess = OHAENG_EXCESS_NARRATIVE[dom] || OHAENG_EXCESS_NARRATIVE.earth;
     const sanggwan = counts['상관'] || 0;
     const gwan = (counts['정관'] || 0) + (counts['편관'] || 0);
-    const orgGyeok = ['정관격(正官格)', '정인격(正印格)', '건록격(建禄格)'].includes(result.gyeokguk);
-    const isOrg = sanggwan === 0 && (gwan >= 2 || (orgGyeok && gwan >= 1));
-    const careerMode = isOrg ? (/건록|양인/.test(result.gyeokguk) ? '조직 내 자율형' : '조직형') : '전문·독립형';
+    void sanggwan; void gwan;   /* ★ v12.1: 사회 역할은 아래 CAREER_MODE(격국)로 정한다 */
+    /* ★ v12.1: 사회 역할은 격국이 정한다 — 격국 문장과 직업 문장이 어긋나지 않게. */
+    const CAREER_MODE = {
+        '정관격(正官格)': '조직형', '정인격(正印格)': '조직형', '정재격(正財格)': '조직 관리형',
+        '건록격(建禄格)': '조직 내 자율형', '양인격(羊刃格)': '현장 전문형',
+        '칠살격(七殺格)': '책임·지휘형', '월겁격(月劫格)': '자립형',
+        '식신격(食神格)': '전문 실무형', '상관격(傷官格)': '전문·독립형',
+        '편재격(偏財格)': '사업·판 짜기형', '편인격(偏印格)': '특수 기술형'
+    };
+    const isOrg = ['정관격(正官格)', '정인격(正印格)', '정재격(正財格)'].includes(result.gyeokguk);
+    const careerMode = CAREER_MODE[result.gyeokguk] || '전문·독립형';
     const gk = GYEOKGUK_DEEP[result.gyeokguk] || { field: '' };
     const field = [gk.field, month.field].filter(Boolean).join('·');
     const career = `${careerMode}입니다. ${top.work} 분야와 ${field} 계열이 맞습니다.`;
@@ -3856,7 +3933,7 @@ function buildExpertReading(result, currentFortune) {
     const scan = generateAllFortunes(P, result.dayGanIdx, result.dayPillar.jiIdx, result.solarDate.year,
         nowYear, 3, result.hourKnown !== false, dwList);
     const thisYear = scan[0] || currentFortune;
-    const gisinOh = getGisinOhaeng(result.dayGan, yd.isStrong);
+    const gisinOh = getGisinOhaeng(result.dayGan, yd.isStrong, yd);
     const gb = OHAENG_GILBANG[yd.yongshinOhaeng] || OHAENG_GILBANG[p.least];
     const gm = gongmangOf(result);
     const gmWhere = [];
@@ -3915,7 +3992,7 @@ function buildExpertReadingLegacy(result, currentFortune) {
         '정인': '시험·임용에 붙고 윗사람의 후원을 받는다'
     };
 
-    const gisinOhaeng = getGisinOhaeng(result.dayGan, yd.isStrong);
+    const gisinOhaeng = getGisinOhaeng(result.dayGan, yd.isStrong, yd);
     const gisinLabel = gisinOhaeng.map(ohaengLabel).join('·');
     const gisinGanji = gisinOhaeng.map(o => charsOfGroup(P, o)).filter(Boolean).join('·');
     const gisinCount = gisinOhaeng.reduce((a, o) => a + (result.ohaengCount[o] || 0), 0);
@@ -4132,7 +4209,7 @@ function getMonthlyFortunes(result, year, options = {}) {
     const now = options.now || new Date();
     const targetYear = Number(year) || now.getFullYear();
         const yd = result.yongshinData;
-    const gisin = getGisinOhaeng(result.dayGan, yd.isStrong);
+    const gisin = getGisinOhaeng(result.dayGan, yd.isStrong, yd);
     const yong = yd.yongshinOhaeng;
     const hee = yd.heeshinOhaeng;
     const posNames = ['년지', '월지', '일지', '시지'];
@@ -4524,7 +4601,7 @@ function buildMasterReading(result, options = {}) {
         ? `공망은 ${gm.map(g => g.hangul).join('·')}이고 ${gmWhere.join('·')}가 비어 있습니다. 그 자리의 인연과 재산은 문서와 현금으로 바꾸어 두어야 합니다.`
         : `공망은 ${gm.map(g => g.hangul).join('·')}이나 원국 네 자리에는 걸리지 않았습니다.`;
     const yongOh = yd.yongshinOhaeng;
-    const gisinOh = getGisinOhaeng(result.dayGan, yd.isStrong);
+    const gisinOh = getGisinOhaeng(result.dayGan, yd.isStrong, yd);
     const gb = OHAENG_GILBANG[yongOh] || OHAENG_GILBANG[p.least];
     const totalChars = p.totalChars;
 
@@ -4737,7 +4814,7 @@ function buildMasterReadingLegacy(result, options = {}) {
     const least = order.filter(o => o !== dom).sort((a, b) => (result.ohaengCount[a] || 0) - (result.ohaengCount[b] || 0))[0];
     const leastCount = result.ohaengCount[least] || 0;
     const yongOh = yd.yongshinOhaeng;
-    const gisinOh = getGisinOhaeng(dayGan, yd.isStrong);
+    const gisinOh = getGisinOhaeng(dayGan, yd.isStrong, yd);
     const gisinLabel = gisinOh.map(ohaengLabel).join('·');
     const gb = OHAENG_GILBANG[yongOh];
     const yongLabel = ohaengLabel(yongOh);
@@ -4888,6 +4965,8 @@ window.checkJiJiRelation = checkJiJiRelation;
 window.checkHyeongPaHae = checkHyeongPaHae;
 window.getJohu = getJohu;
 window.getGisinOhaeng = getGisinOhaeng;
+window.jonggyeokInfo = jonggyeokInfo;
+window.evaluateStrengthAndYongshin = evaluateStrengthAndYongshin;
 window.gyeokgukGroup = gyeokgukGroup;
 window.josaOf = josaOf;
 window.dwTone = dwTone;

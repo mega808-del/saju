@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   명리안 — v12.0 Pro 「통변·실무 확장」 모듈
+   명리안 — v12.1 Pro 「통변·실무 확장」 모듈
    -------------------------------------------------------------------
    기존 saju-engine.js 의 계산값(원국·대운·세운·12운성·십성·조후 등)은
    그대로 쓰고, 그 위에 통변 층만 얹는다. 계산 기준과 표·설정·
@@ -16,7 +16,7 @@
 (function (global) {
 'use strict';
 
-const VERSION = 'v12.0';
+const VERSION = 'v12.1';
 const DOC = global.document || null;
 
 /* ────────────────────────────────────────────────
@@ -219,18 +219,27 @@ function yongshin(result) {
     const counts = result.ohaengCount || {};
     const eokbu = yd.yongshinOhaeng || OH[0];
     const heeshin = yd.heeshinOhaeng || eokbu;
-    const gisin = (global.getGisinOhaeng && global.getGisinOhaeng(result.dayGan, !!yd.isStrong)) || [];
+    const gisin = (global.getGisinOhaeng && global.getGisinOhaeng(result.dayGan, !!yd.isStrong, yd)) || [];
+    const jong = yd.jonggyeok || null;
 
     let johu = { need: null, level: 'balance', key: 'mild_neutral', text: '' };
     try { johu = global.getJohu(result) || johu; } catch (e) { /* 조후 계산 실패는 무시 */ }
 
-    /* 조후용신 우선순위: 한난이 극단이고 그 기운이 없거나 흔적뿐이면 조후가 급하다 */
+    /* 조후용신 우선순위: 한난이 극단이고 그 기운이 없거나 흔적뿐이면 조후가 급하다.
+       ★ v12.1: 종격 경향이면 세력을 따르는 처방이 먼저라 조후·통관을 용신으로 세우지 않는다. */
     let priority = '억부';
     let priorityText = '';
-    if (johu.need) {
+    if (jong) {
+        priority = '종격';
+        priorityText = `${jong.label}이에요. ${jong.text} 그래서 부족한 기운을 억지로 채우는 처방보다 큰 세력을 따라가는 쪽을 먼저 봐요.`;
+    } else if (johu.need) {
         const have = counts[johu.need] || 0;
         const eokbuHave = counts[eokbu] || 0;
-        if (have === 0) {
+        /* ★ v12.1: 한난을 고르는 기운이 이 사주에서는 기신 쪽이면 조후를 앞세우지 않는다. */
+        const johuIsGisin = gisin.includes(johu.need);
+        if (johuIsGisin) {
+            priorityText = `계절의 한기를 ${OHN[johu.need]}${J(OHN[johu.need], '으로')} 고르는 것이 전통 처방이지만, 이 사주에서는 ${OHN[johu.need]}${J(OHN[johu.need], '이')} 기신 쪽이에요. 그래서 몸의 온기·햇빛처럼 생활에서만 쓰고, 일과 계약을 넓히는 데는 쓰지 않아요.`;
+        } else if (have === 0) {
             priority = '조후';
             priorityText = `사주에 ${OHN[johu.need]} 기운이 아예 없어 한난(寒暖)부터 풀어야 해요. 그래서 ${OHN[johu.need]}${J(OHN[johu.need], '을')} 먼저 쓰고, 억부 처방은 그다음에 둬요.`;
         } else if (have === 1 && johu.level === 'hidden' && eokbuHave >= 3) {
@@ -248,7 +257,7 @@ function yongshin(result) {
     let tonggwan = null;
     let tonggwanText = '';
     let bestGap = 0;
-    CONTROL_PAIRS.forEach(([ci, di]) => {
+    if (!jong) CONTROL_PAIRS.forEach(([ci, di]) => {
         const c = OH[ci], d = OH[di], bridge = OH[(ci + 1) % 5];
         const cc = counts[c] || 0, dc = counts[d] || 0, bc = counts[bridge] || 0;
         if (cc >= 2 && dc >= 2 && bc <= 1) {
@@ -260,25 +269,26 @@ function yongshin(result) {
             }
         }
     });
-    if (!tonggwan) tonggwanText = '서로 맞서는 두 오행이 뚜렷하지 않아 통관 처방은 따로 세우지 않아요.';
+    if (!tonggwan) tonggwanText = jong ? '종격 구조라 통관보다 세력을 따르는 쪽을 먼저 봐요.' : '서로 맞서는 두 오행이 뚜렷하지 않아 통관 처방은 따로 세우지 않아요.';
 
     const yongSet = { [eokbu]: true };
     if (tonggwan) yongSet[tonggwan] = true;
     if (priority === '조후' && johu.need) yongSet[johu.need] = true;
 
-    const heeSet = { [heeshin]: true };
-    if (johu.need && !yongSet[johu.need]) heeSet[johu.need] = true;
-
     const gisinSet = {};
     gisin.forEach(o => { gisinSet[o] = true; });
 
+    /* 희신 보강 — 단, 기신으로 이미 잡힌 오행을 희신으로 덮지 않는다. */
+    const heeSet = { [heeshin]: true };
+    if (!jong && !yongSet[heeshin] && johu.need && !yongSet[johu.need] && !gisinSet[johu.need]) heeSet[johu.need] = true;
+
     return {
-        eokbu, heeshin, gisin, johu, tonggwan,
+        eokbu, heeshin, gisin, johu, tonggwan, jong,
         priority, priorityText, tonggwanText,
         yongSet, heeSet, gisinSet,
         johuText: johu.text || '',
         labels: {
-            eokbu: `억부용신 ${OHN[eokbu]}(${OHH[eokbu]})`,
+            eokbu: jong ? `종격용신 ${OHN[eokbu]}(${OHH[eokbu]})` : `억부용신 ${OHN[eokbu]}(${OHH[eokbu]})`,
             johu: johu.need ? `조후용신 ${OHN[johu.need]}(${OHH[johu.need]})` : '조후용신 없음(한난 균형)',
             tonggwan: tonggwan ? `통관용신 ${OHN[tonggwan]}(${OHH[tonggwan]})` : '통관용신 없음'
         }
@@ -740,23 +750,23 @@ function structures(result) {
     const out = [];
 
     if (n('상관') >= 1 && inn >= 1) {
-        out.push({ key: '상관패인', name: '상관패인(傷官佩印)', state: '성립', text: `상관의 재주를 인성이 다듬는 구조예요. 말과 기술이 앞서 나가려는 것을 배움과 문서가 붙잡아 줘요. 자격·연구·강의처럼 '정리된 전문성'으로 쓰면 강하고, 감정으로 쓰면 구설이 돼요.` });
+        out.push({ key: '상관패인', name: '상관패인(傷官佩印)', state: '성립', text: `상관 ${n('상관')}자에 인성 ${inn}자가 붙어 재주를 다듬는 구조예요. 말과 기술이 앞서 나가려는 것을 배움과 문서가 붙잡아 줘요. 자격·연구·강의처럼 '정리된 전문성'으로 쓰면 강하고, 감정으로 쓰면 구설이 돼요.` });
     }
     if (gwan >= 1 && inn >= 1) {
-        out.push({ key: '살인상생', name: '살인상생(殺印相生)', state: '성립', text: `관성의 압박을 인성이 문서와 자격으로 바꿔요. 윗사람의 요구가 셀수록 자격증·계약서·보고서가 방패가 돼요. 편관이 있으면 이 구조가 특히 또렷해요.` });
+        out.push({ key: '살인상생', name: '살인상생(殺印相生)', state: '성립', text: `관성 ${gwan}자에 인성 ${inn}자가 붙어, 그 압박을 문서와 자격으로 바꿔요. 윗사람의 요구가 셀수록 자격증·계약서·보고서가 방패가 돼요. 편관이 있으면 이 구조가 특히 또렷해요.` });
     }
     if (n('식신') >= 1 && n('편관') >= 1) {
-        out.push({ key: '식신제살', name: '식신제살(食神制殺)', state: '성립', text: `편관의 압박을 식신의 기술과 결과물로 눌러요. 맞서 싸우기보다 '잘 만든 결과'로 이기는 방식이라, 실력이 곧 협상력이 돼요.` });
+        out.push({ key: '식신제살', name: '식신제살(食神制殺)', state: '성립', text: `편관 ${n('편관')}자에 식신 ${n('식신')}자가 붙어, 그 압박을 기술과 결과물로 눌러요. 맞서 싸우기보다 '잘 만든 결과'로 이기는 방식이라, 실력이 곧 협상력이 돼요.` });
     }
     if (big >= 2 && sik >= 1) {
-        out.push({ key: '비겁생식상', name: '비겁생식상(比劫生食傷)', state: '성립', text: `비겁의 힘이 식상으로 빠져나가는 구조예요. 사람을 모아 일을 만들고 결과물로 남기는 쪽이 맞아요. 힘을 안으로만 쓰면 고집으로 남고, 밖으로 쓰면 성과가 돼요.` });
+        out.push({ key: '비겁생식상', name: '비겁생식상(比劫生食傷)', state: '성립', text: `비겁 ${big}자의 힘이 식상 ${sik}자로 빠져나가는 구조예요. 사람을 모아 일을 만들고 결과물로 남기는 쪽이 맞아요. 힘을 안으로만 쓰면 고집으로 남고, 밖으로 쓰면 성과가 돼요.` });
     }
     if (jae >= 3 && !isStrong) {
         out.push({ key: '재다신약', name: '재다신약(財多身弱)', state: big >= 1 ? '보완됨' : '주의', text: `돈과 일이 몸보다 많아요. 비겁이 ${big}자 ${big >= 1 ? '있어 동업·가족·동료의 힘으로 감당할 수 있어요. 혼자 다 떠안지 말고 몫을 나누세요.' : '거의 없어 혼자 감당하면 몸과 돈이 같이 상해요. 일의 양과 지출 상한을 먼저 정하세요.'}` });
     }
     if (n('상관') >= 1 && n('정관') >= 1) {
         const resolved = inn >= 1;
-        out.push({ key: '상관견관', name: '상관견관(傷官見官)', state: resolved ? '제화됨' : '주의', text: resolved ? `상관과 정관이 같이 떴지만 인성이 사이를 정리해요. 규칙과 재주가 부딪히는 자리에서 문서와 자격으로 풀어요.` : `상관과 정관이 같이 떠 규칙과 재주가 부딪혀요. 윗사람·관청과 정면충돌하기 쉬우니, 말과 서류를 한 번 더 확인하세요.` });
+        out.push({ key: '상관견관', name: '상관견관(傷官見官)', state: resolved ? '제화됨' : '주의', text: resolved ? `상관 ${n('상관')}자와 정관 ${n('정관')}자가 같이 떴지만 인성 ${inn}자가 사이를 정리해요. 규칙과 재주가 부딪히는 자리에서 문서와 자격으로 풀어요.` : `상관 ${n('상관')}자와 정관 ${n('정관')}자가 같이 떠 규칙과 재주가 부딪혀요. 윗사람·관청과 정면충돌하기 쉬우니, 말과 서류를 한 번 더 확인하세요.` });
     }
 
     /* 격국 성패 */
@@ -777,8 +787,21 @@ function structures(result) {
         });
     });
     const hiddenHave = need.need.filter(k => present.indexOf(k) < 0 && (hiddenGroups[k] || 0) > 0);
+    /* ★ v12.1: 종격 경향이면 상신을 따지는 대신 '세력을 따르는 구조'로 성격을 판정한다. */
+    const jong = (result.yongshinData && result.yongshinData.jonggyeok) || null;
+    if (jong) {
+        out.unshift({
+            key: 'jonggyeok', name: jong.name, state: '성립',
+            text: `${jong.text} 이 구조에서는 세력을 눌러 보는 처방(기신 ${jong.gi.map(o => OHN[o]).join('·')})을 줄이고, 같은 방향으로 힘을 실어 주는 쪽이 격을 살려요.`
+        });
+    }
     let seongpae;
-    if (present.length) {
+    if (jong) {
+        seongpae = {
+            state: '성격(成格) · 종격',
+            text: `격국은 ${result.gyeokguk}이지만 일간의 뿌리가 약하고 ${jong.group} 세력이 원국의 절반을 넘는 ${jong.label}이에요. 상신을 따로 찾기보다 그 세력이 흐르는 방향을 그대로 쓰는 쪽이 격을 살려요.`
+        };
+    } else if (present.length) {
         seongpae = { state: '성격(成格)', text: `격국은 ${result.gyeokguk}이고, 상신인 ${present.join('·')}${J(present.join('·'), '이')} 있어 격이 서요. ${need.text}` };
     } else if (hiddenHave.length) {
         seongpae = { state: '성격(成格) · 지장간 보완', text: `격국은 ${result.gyeokguk}이고, 상신인 ${hiddenHave.join('·')}이 겉으로는 안 보이지만 지장간에 깔려 있어요. ${need.text} 이 힘을 습관과 환경으로 끌어올리면 격이 살아나요.` };
@@ -929,7 +952,9 @@ function yongshinHTML(result) {
             </div>
             <div class="v12-badges">${tag('우선 ' + st.priority, 'prio')}${tag('용신 ' + OHN[st.eokbu], 'fit-yong')}</div>
         </div>
-        ${row('억부용신', `${OHN[st.eokbu]}(${OHH[st.eokbu]})`, `일간의 힘을 고르는 처방이에요. ${st.priority === '억부' ? '이 사주에서는 억부가 먼저예요.' : '조후를 푼 뒤에 힘을 싣는 처방이에요.'}`)}
+        ${row(st.jong ? '종격용신' : '억부용신', `${OHN[st.eokbu]}(${OHH[st.eokbu]})`, st.jong
+            ? '뿌리가 약하고 한 세력이 원국의 절반을 넘어, 그 세력을 따라가는 처방을 먼저 봐요.'
+            : `일간의 힘을 고르는 처방이에요. ${st.priority === '억부' ? '이 사주에서는 억부가 먼저예요.' : '조후를 푼 뒤에 힘을 싣는 처방이에요.'}`)}
         ${row('조후용신', st.johu.need ? `${OHN[st.johu.need]}(${OHH[st.johu.need]})` : '—', johuWarmText(result, st))}
         ${row('통관용신', st.tonggwan ? `${OHN[st.tonggwan]}(${OHH[st.tonggwan]})` : '—', st.tonggwanText)}
         ${row('희신', st.heeshin ? OHN[st.heeshin] : '—', '용신을 옆에서 받쳐 주는 기운이에요. 결정을 굳히는 자리에 두면 좋아요.')}
@@ -1338,7 +1363,7 @@ function buildPrintHTML() {
             <table class="pr-table">
                 <tr><th>신강·신약</th><td>${esc(yd.strengthText || '')} ${yd.score != null ? `(${yd.score}점)` : ''}</td>
                     <th>격국</th><td>${esc(r.gyeokguk || '')} · ${esc(s.seongpae.state)}</td></tr>
-                <tr><th>억부용신</th><td>${OHN[st.eokbu]}(${OHH[st.eokbu]})</td>
+                <tr><th>${st.jong ? '종격용신' : '억부용신'}</th><td>${OHN[st.eokbu]}(${OHH[st.eokbu]})</td>
                     <th>조후용신</th><td>${st.johu.need ? OHN[st.johu.need] + '(' + OHH[st.johu.need] + ')' : '균형'}</td></tr>
                 <tr><th>통관용신</th><td>${st.tonggwan ? OHN[st.tonggwan] + '(' + OHH[st.tonggwan] + ')' : '—'}</td>
                     <th>희신 / 기신</th><td>${OHN[st.heeshin]} / ${st.gisin.map(o => OHN[o]).join('·') || '—'}</td></tr>
@@ -1556,32 +1581,8 @@ function installWrappers() {
         };
     }
 
-    /* ⑤ 통변 본문 — 구조·제화 단락을 master reading 앞에 덧붙인다 */
-    if (typeof global.buildMasterReading === 'function') {
-        const origMR = global.buildMasterReading;
-        global.buildMasterReading = function (result, options) {
-            const html = origMR.call(this, result, options);
-            try {
-                const sc = structures(result);
-                const cr = cross(result, options && options.year ? options.year : (global.getMyeongriYear ? global.getMyeongriYear() : new Date().getFullYear()));
-                const paras = [];
-                if (sc.list.length) {
-                    const main = sc.list[0];
-                    paras.push(`${main.name}${J(main.name, '이')} ${main.state === '주의' ? '걸려 있어요' : '살아 있어요'}. ${main.text}`);
-                }
-                if (sc.seongpae) {
-                    paras.push(`격은 ${result.gyeokguk}이고 ${sc.seongpae.state}이에요. ${sc.seongpae.text}`);
-                }
-                const groupLine = cr.groups.filter(g => g.complete).map(groupText).filter(Boolean)[0];
-                if (groupLine) paras.push(groupLine);
-                if (!paras.length) return html;
-                const block = `<section class="v12-master-block"><h3 class="v12-master-title">구조와 제화 — 격을 살리는 힘</h3>${paras.map(p => `<p>${esc(p)}</p>`).join('')}</section>`;
-                return html.replace('<p class="master-reading-foot">', block + '<p class="master-reading-foot">');
-            } catch (err) {
-                return html;
-            }
-        };
-    }
+    /* ⑤ 통변 본문 — 구조·제화 단락은 v12.1부터 saju-voice.js가 격국·직업 흐름 안에 직접 넣는다.
+       (예전처럼 본문 맨 끝에 따로 붙이지 않는다 — 문맥에서 떨어진 채 남던 문제를 없앴다.) */
 }
 
 /* ────────────────────────────────────────────────

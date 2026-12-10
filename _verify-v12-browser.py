@@ -61,7 +61,7 @@ def main():
         ok('용신' in cross or '기신' in cross or '희신' in cross, '3중 교차에 용신/기신 판정')
 
         ys = texts(pg, '#v12YongshinSection')
-        ok('억부용신' in ys and '조후용신' in ys and '통관용신' in ys and '희신' in ys and '기신' in ys, '용신 입체 5항목')
+        ok(('억부용신' in ys or '종격용신' in ys) and '조후용신' in ys and '통관용신' in ys and '희신' in ys and '기신' in ys, '용신 입체 5항목')
         ok('우선' in ys, '용신 우선순위 판정')
         ok('습니다' not in ys and '합니다' not in ys, '용신 카드 해요체')
 
@@ -195,6 +195,40 @@ def main():
         pg.click('#settingsRecordList .settings-record-btn.memo')
         pg.wait_for_timeout(400)
         ok(pg.eval_on_selector('#v12MemoOverlay', 'e => e.classList.contains("show")'), '설정에서 메모 열기')
+
+        # ── 시간 모름 + 종격 명식 (1975-04-03) ──
+        pg2 = b.new_page(viewport={'width': 360, 'height': 800}, device_scale_factor=2)
+        errs2 = []
+        pg2.on('pageerror', lambda e: errs2.append(str(e)))
+        pg2.goto(url); pg2.wait_for_timeout(700)
+        pg2.eval_on_selector('#saju_val_1', "e => { e.removeAttribute('readonly'); e.value='무명'; e.dispatchEvent(new Event('input', {bubbles:true})); }")
+        pg2.click('#saju_val_3'); pg2.fill('#saju_val_3', '1975-04-03')
+        if pg2.query_selector('#saju_val_unknown'):
+            pg2.check('#saju_val_unknown')
+        pg2.click('#fortuneForm button[type=submit]')
+        pg2.wait_for_timeout(1800)
+        ok(not errs2, '시간모름: 페이지 오류 0 (%s)' % (errs2[:2],))
+        mr = texts(pg2, '#expertReadingSection')
+        ok('시지' not in mr and '총 8자' not in mr, '시간모름: 시지·8자 누출 없음')
+        ok('undefined' not in mr and 'NaN' not in mr, '시간모름: 통변 무결성')
+        ys2 = texts(pg2, '#v12YongshinSection')
+        ok('종격용신' in ys2 or '억부용신' in ys2, '시간모름: 용신 카드 표시')
+        bad2 = pg2.evaluate("""() => {
+            const out=[];
+            ['v12CrossSection','v12YongshinSection','v12SinsalSection','v12StructureSection','iljinBody'].forEach(id=>{
+                const e=document.getElementById(id); if(!e) return;
+                const t=e.innerText; if(/undefined|NaN/.test(t)) out.push(id);
+            });
+            return out;
+        }""")
+        ok(not bad2, '시간모름: v12 카드 무결성 (%s)' % bad2)
+        ok(pg2.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth') == 0, '시간모름: 360px 가로 넘침 0')
+        pg2.evaluate("""() => { window.__printed2=0; window.print=()=>{window.__printed2++;}; }""")
+        if pg2.query_selector('#btnPrintResult'):
+            pg2.click('#btnPrintResult'); pg2.wait_for_timeout(400)
+            pr2 = texts(pg2, '#printReport')
+            ok('(시간 모름)' in pr2 and '통변 요약' in pr2, '시간모름: A4 리포트 인쇄')
+        pg2.close()
 
         # ── 데스크톱 ──
         d = b.new_page(viewport={'width': 1280, 'height': 900})

@@ -73,11 +73,16 @@ CASES.forEach(c => {
 
 /* ── 2. 조사 불일치 (한글(漢字) 뒤) ── */
 let badJosa = [];
-const jre = /([가-힣])\(([^)]{1,12})\)\s*(이|가|을|를|은|는|과|와|으로|로)(?=[\s.,;:!?)]|$)/g;
+/* ★ v12.1: '목(나무)'처럼 짧은 이름(한자어)과 읽는 말이 같이 오면, 조사는 뒤에 읽는 말(나무)에 붙는다. */
+const lastHangulOf = s => { for (let i = s.length - 1; i >= 0; i--) { const c = s.charCodeAt(i); if (c >= 0xAC00 && c <= 0xD7A3) return c; } return -1; };
+const jre = /([가-힣]+)\(([^)]{1,16})\)\s*(이|가|을|를|은|는|과|와|으로|로)(?=[\s.,;:!?)]|$)/g;
 outputs.forEach((o, i) => {
     let m;
+    jre.lastIndex = 0;
     while ((m = jre.exec(o.text))) {
-        const jong = (m[1].charCodeAt(0) - 0xAC00) % 28;
+        const code = lastHangulOf(m[2]) >= 0 ? lastHangulOf(m[2]) : lastHangulOf(m[1]);
+        if (code < 0) continue;
+        const jong = (code - 0xAC00) % 28;
         const needJong = ['이', '을', '은', '과', '으로'].includes(m[3]);
         const okJosa = needJong ? jong > 0 : (jong === 0 || (m[3] === '로' && jong === 8));
         if (!okJosa) badJosa.push(`${CASES[i].label}: ${m[0]}`);
