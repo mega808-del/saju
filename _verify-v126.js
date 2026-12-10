@@ -58,7 +58,7 @@ function bodyCorpus(r) {
     add(() => V.yongshinHTML(r));
     add(() => V.gongmangSinsalHTML(r));
     add(() => V.structureHTML(V.structures(r)));
-    add(() => V.iljinHTML(V.iljin(r, '2026-12-11')));
+    add(() => V.iljinHTML(r, '2026-12-11'));
     add(() => (ctx.getMonthlyFortunes(r, Y0) || []).map(m => m.text || '').join(' '));
     add(() => (r.daewoon.daewoons || []).filter(d => d.endYear >= Y0).slice(0, 4).map(d => ctx.generateDaewoonDescV2(d, r)).join(' '));
     return out.join(' ');

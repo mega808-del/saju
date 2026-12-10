@@ -32,7 +32,7 @@ function corpus(a) {
     add('yong', () => V.yongshinHTML(r));
     add('gs', () => V.gongmangSinsalHTML(r));
     add('struct', () => V.structureHTML(V.structures(r)));
-    add('iljin', () => V.iljinHTML(V.iljin(r, '2026-12-11')));
+    add('iljin', () => V.iljinHTML(r, '2026-12-11'));
     add('monthly', () => (ctx.getMonthlyFortunes(r, Y) || []).map(m => typeof m === 'string' ? m : (m.html || m.text || '')).join(' '));
     add('year', () => {
         let out = '';
