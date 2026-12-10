@@ -16,7 +16,7 @@
 (function (global) {
 'use strict';
 
-const VERSION = 'v12.2';
+const VERSION = 'v12.3';
 const DOC = global.document || null;
 
 /* ────────────────────────────────────────────────

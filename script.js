@@ -619,8 +619,8 @@ function displayResults(name, year, month, day, result) {
         </div>
         ${(result.gyeokgukDesc || (window.warmGyeokgukDesc && window.warmGyeokgukDesc(result.gyeokguk))) ? `<div style="margin-top:8px; font-size:0.82rem; color:var(--text-secondary); line-height:1.6;">🎯 ${result.gyeokguk} — ${(window.warmGyeokgukDesc && window.warmGyeokgukDesc(result.gyeokguk)) || result.gyeokgukDesc}</div>` : ''}
         ${(yd.desc || (window.warmYongshinDesc && window.warmYongshinDesc(result))) ? `<div style="margin-top:12px; padding:12px 14px; border-left:3px solid var(--gold-bright); background:rgba(241,196,15,0.06); border-radius:8px; font-size:0.85rem; line-height:1.7; color:var(--text-primary);">${(window.warmYongshinDesc && window.warmYongshinDesc(result)) || yd.desc}</div>` : ''}
-        ${result.isYajasi ? `<div style="margin-top:8px; font-size:0.78rem; color:#ec4899;">🌙 야자시 판정 — 밤 11시~12시 출생은 일주를 그날로 두고 시주만 다음날 자시로 계산했어요(야자시 선택 시).</div>` : ''}
-        ${result.isJoJasi ? `<div style="margin-top:8px; font-size:0.78rem; color:#ec4899;">🌙 조자시 판정 — 밤 11시부터 다음날 일주·시주로 계산했어요(조자시 기본).</div>` : ''}
+        ${result.isYajasi ? `<div style="margin-top:8px; font-size:0.78rem; color:#f9a8d4;">🌙 야자시 판정 — 밤 11시~12시 출생은 일주를 그날로 두고 시주만 다음날 자시로 계산했어요(야자시 선택 시).</div>` : ''}
+        ${result.isJoJasi ? `<div style="margin-top:8px; font-size:0.78rem; color:#f9a8d4;">🌙 조자시 판정 — 밤 11시부터 다음날 일주·시주로 계산했어요(조자시 기본).</div>` : ''}
     `;
 
     // 3. 대운 (Daewoon)
@@ -921,12 +921,12 @@ function renderCompatibility(name1, result1, name2, result2, compat) {
 
         <div class="compatibility-compare">
             <div class="compared-person">
-                <div class="compared-name" style="color: #5dade2;">${escHtml(name1)}</div>
+                <div class="compared-name" style="color: #8fc3f5;">${escHtml(name1)}</div>
                 <div class="compared-title">일간: ${result1.dayGan.hangul}(${result1.dayGan.name}) · ${window.OHAENG_KOR[result1.dayGan.ohaeng]}</div>
             </div>
             <div class="compared-vs">♥</div>
             <div class="compared-person">
-                <div class="compared-name" style="color: #ec4899;">${escHtml(name2)}</div>
+                <div class="compared-name" style="color: #f9a8d4;">${escHtml(name2)}</div>
                 <div class="compared-title">일간: ${result2.dayGan.hangul}(${result2.dayGan.name}) · ${window.OHAENG_KOR[result2.dayGan.ohaeng]}</div>
             </div>
         </div>

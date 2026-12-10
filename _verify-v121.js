@@ -319,11 +319,11 @@ ok(hits.length === 0, `⑧ 타사 앱 이름·개인정보 0 (${hits.join(',') |
 const indexSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const swSrc = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const voiceSrc = fs.readFileSync(path.join(root, 'saju-voice.js'), 'utf8');
-ok(indexSrc.includes('v12.2 Pro'), '⑧ 버전 배지 v12.2 Pro');
-ok(swSrc.includes('saju-pwa-20261210-v17'), '⑧ sw 캐시 v17');
-ok(indexSrc.includes('?v=12.2.0'), '⑧ 자산 쿼리 ?v=12.2.0');
+ok(indexSrc.includes('v12.3 Pro'), '⑧ 버전 배지 v12.3 Pro');
+ok(swSrc.includes('saju-pwa-20261210-v18'), '⑧ sw 캐시 v18');
+ok(indexSrc.includes('?v=12.3.0'), '⑧ 자산 쿼리 ?v=12.3.0');
 ok(voiceSrc.includes("SAJU_VOICE_VERSION = 'v12.2'"), '⑧ 통변 레이어 버전 v12.2');
-ok(fs.readFileSync(path.join(root, 'saju-v12.js'), 'utf8').includes("VERSION = 'v12.2'"), '⑧ v12 모듈 버전 v12.2');
+ok(fs.readFileSync(path.join(root, 'saju-v12.js'), 'utf8').includes("VERSION = 'v12.3'"), '⑧ v12 모듈 버전 v12.3');
 
 /* ── 결과 ── */
 console.log('─'.repeat(60));
