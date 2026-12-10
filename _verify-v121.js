@@ -38,17 +38,17 @@ const pad = n => String(n).padStart(2, '0');
 
 /* ── 격국별 사회 역할 문구(사양) ── */
 const ROLE = {
-    '정관격(正官格)': '조직의 절차와 직책 안에서',
+    '정관격(正官格)': '회사나 기관에서 절차와 직책을 맡아',
     '정인격(正印格)': '조직·기관에서 문서와 사람을 잇는',
-    '정재격(正財格)': '숫자와 계약이 정해진 자리에서',
-    '칠살격(七殺格)': '압박이 큰 자리를 맡아 권한과 책임을',
-    '상관격(傷官格)': '자기 이름과 전문성으로 평가받는',
-    '식신격(食神格)': '만든 결과물로 실력을 증명하는',
-    '편재격(偏財格)': '거래와 판을 키우며',
-    '편인격(偏印格)': '남이 보지 않는 영역을 깊게 파서',
-    '건록격(建禄格)': '내 판을 직접 세우고',
-    '월겁격(月劫格)': '내 몫을 직접 챙기며',
-    '양인격(羊刃格)': '위험을 감수하는 전문 영역에서'
+    '정재격(正財格)': '숫자와 계약이 정해진 자리에서 자산을',
+    '칠살격(七殺格)': '책임과 압박이 큰 자리를 맡아 권한을',
+    '상관격(傷官格)': '내 이름과 실력을 밖으로 보여 주는',
+    '식신격(食神格)': '손으로 결과물을 만들어 실력을 증명하는',
+    '편재격(偏財格)': '바깥 거래와 큰돈을 직접 다루며',
+    '편인격(偏印格)': '남이 잘 보지 않는 분야를 깊게 파는',
+    '건록격(建禄格)': '내가 기준을 세우고 직접 밀고 나가는',
+    '월겁격(月劫格)': '내 몫과 지분을 직접 챙기는',
+    '양인격(羊刃格)': '위험을 감수하는 전문 영역에서 실력으로'
 };
 const ORG_PHRASE = '조직의 절차 안에서 자기 자리를 넓히는 쪽';
 const SOLO_PHRASE = '조직에 오래 얹히기보다';
@@ -319,11 +319,11 @@ ok(hits.length === 0, `⑧ 타사 앱 이름·개인정보 0 (${hits.join(',') |
 const indexSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const swSrc = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const voiceSrc = fs.readFileSync(path.join(root, 'saju-voice.js'), 'utf8');
-ok(indexSrc.includes('v12.4 Pro'), '⑧ 버전 배지 v12.4 Pro');
-ok(swSrc.includes('saju-pwa-20261210-v19'), '⑧ sw 캐시 v19');
-ok(indexSrc.includes('?v=12.4.0'), '⑧ 자산 쿼리 ?v=12.4.0');
-ok(voiceSrc.includes("SAJU_VOICE_VERSION = 'v12.2'"), '⑧ 통변 레이어 버전 v12.2');
-ok(fs.readFileSync(path.join(root, 'saju-v12.js'), 'utf8').includes("VERSION = 'v12.4'"), '⑧ v12 모듈 버전 v12.4');
+ok(indexSrc.includes('v12.5 Pro'), '⑧ 버전 배지 v12.5 Pro');
+ok(swSrc.includes('saju-pwa-20261211-v20'), '⑧ sw 캐시 v19');
+ok(indexSrc.includes('?v=12.5.0'), '⑧ 자산 쿼리 ?v=12.5.0');
+ok(voiceSrc.includes("SAJU_VOICE_VERSION = 'v12.5'"), '⑧ 통변 레이어 버전 v12.2');
+ok(fs.readFileSync(path.join(root, 'saju-v12.js'), 'utf8').includes("VERSION = 'v12.5'"), '⑧ v12 모듈 버전 v12.4');
 
 /* ── 결과 ── */
 console.log('─'.repeat(60));

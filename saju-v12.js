@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   명리안 — v12.2 Pro 「통변·실무 확장」 모듈
+   명리안 — v12.5 Pro 「통변·실무 확장」 모듈
    -------------------------------------------------------------------
    기존 saju-engine.js 의 계산값(원국·대운·세운·12운성·십성·조후 등)은
    그대로 쓰고, 그 위에 통변 층만 얹는다. 계산 기준과 표·설정·
@@ -16,7 +16,7 @@
 (function (global) {
 'use strict';
 
-const VERSION = 'v12.4';
+const VERSION = 'v12.5';
 const DOC = global.document || null;
 
 /* ────────────────────────────────────────────────
@@ -271,7 +271,7 @@ function yongshin(result) {
             if (gap > bestGap) {
                 bestGap = gap;
                 tonggwan = bridge;
-                tonggwanText = `${OHN[c]} ${cc}자와 ${OHN[d]} ${dc}자가 정면으로 맞서는데 사이를 이어 줄 ${OHN[bridge]}은 ${bc === 0 ? '한 자도 없어요' : bc + '자뿐이에요'}. ${OHN[bridge]}을 끼워 넣어야 ${OHN[c]}과 ${OHN[d]}이 부딪치지 않고 일이 굴러가요.`;
+                tonggwanText = `${OHN[c]} ${cc}자와 ${OHN[d]} ${dc}자가 정면으로 맞서는데 사이를 이어 줄 ${OHN[bridge]}은 ${bc === 0 ? '한 자도 없어요' : bc + '자뿐이에요'}. ${OHN[bridge]}을 끼워 넣어야 ${OHN[c]}과 ${OHN[d]}이 부딪치지 않고 일이 매끄럽게 풀려요.`;
             }
         }
     });
@@ -384,7 +384,7 @@ function gongmangCheck(result, jiIdx, otherBranches) {
     const bind = pool.filter(o => isBindingPair(o, name));
     const clash = pool.filter(o => isChungPair(o, name));
     let kind = 'gong';
-    let text = `${jiLab(jiIdx)}${J(jiLab(jiIdx), '이')} ${inDay ? '일주' : '년주'} 기준 공망에 들어요. 그 자리의 일은 결과가 늦게 오거나 형태가 바뀌어 남아요.`;
+    let text = `${jiLab(jiIdx)}${J(jiLab(jiIdx), '이')} ${inDay ? '일주' : '년주'} 기준 공망에 들어요. 그 자리의 일은 결과가 늦게 오거나 형태가 바뀌어 현실에 나타나요.`;
     if (bind.length) {
         kind = 'hae';
         text = `${jiLab(jiIdx)}${J(jiLab(jiIdx), '이')} 공망이지만 ${bind.join('·')}${josaJi(bind[bind.length - 1], '과')} 합을 이뤄 채워져요. 비어 있던 자리에 사람과 돈이 붙어 실제 일이 돼요(해공).`;
@@ -468,7 +468,7 @@ function groupText(g) {
                 : `사주 글자 안에서 ${members} 세 글자가 다 모여 ${oh} 방합이 이미 완성돼 있어요. 한 방향으로 힘이 쏠리는 사주라, 밀어붙이는 힘이 센 대신 끝에 정리하는 습관이 필요해요.`;
         }
         if (g.kind === '삼합') {
-            return `${layerWords}에서 ${members} 세 글자가 모두 모여 ${oh} 삼합이 완성돼요. 그동안 따로 놀던 일이 하나로 붙어 ${OHN[g.ohaeng]} 기운의 판이 제대로 열려요. 이 흐름 동안 그 분야에서 크게 움직일 자리가 생겨요.`;
+            return `${layerWords}에서 ${members} 세 글자가 모두 모여 ${oh} 삼합이 완성돼요. 그동안 따로 놀던 일이 하나로 붙어 ${OHN[g.ohaeng]} 기운이 한꺼번에 커져요. 이 흐름 동안 그 분야에서 크게 움직일 자리가 생겨요.`;
         }
         return `${layerWords}에서 ${members} 세 글자가 다 모여 ${oh} 방합이 완성돼요. 한 방향으로 기운이 쏠려 일이 크게 밀리는 대신, 끝에는 한 번 정리해야 해요.`;
     }
@@ -589,7 +589,7 @@ function crossNarrative(result, cr) {
         : strong && strong.main === 'hyeong'
             ? '말과 서류에서 트집이 잡히기 쉬우니 구두 약속을 문서로 남기고, 감정이 올라올 때는 하루를 두세요.'
             : cr.seunFit.key === 'gi'
-                ? '거스르는 기운이 들어오는 해예요(기신). 그래서 새로 벌이기보다 이미 가진 것을 정리하고 지키는 쪽이 남아요.'
+                ? '거스르는 기운이 들어오는 해예요(기신). 그래서 새로 벌이기보다 이미 가진 것을 정리하고 지키는 편이 이득이에요.'
                 : '기회가 보이는 일은 미루지 말고, 수익과 책임의 범위를 문서로 확정해 두세요.';
     paras.push(closeLine);
     return paras;
@@ -746,10 +746,10 @@ function johuWarmText(result, st) {
    ──────────────────────────────────────────────── */
 const SANG_SIN = {
     bigyeop: { need: ['재성', '관성'], text: '내 힘이 넘치는 구조예요. 돈이 되는 일로 방향을 주거나(재성) 책임 있는 자리로 세워야(관성) 힘이 성과로 바뀌어요.' },
-    siksang: { need: ['인성', '재성'], text: '재능이 밖으로 넘치는 구조예요. 배움과 문서로 다듬거나(인성) 결과를 돈으로 바꿔야(재성) 재능이 남아요.' },
+    siksang: { need: ['인성', '재성'], text: '재능이 밖으로 넘치는 구조예요. 배움과 문서로 다듬거나(인성) 결과를 돈으로 바꿔야(재성) 재능이 실제 성과로 남아요.' },
     jaeseong: { need: ['식상', '관성'], text: '돈과 일이 몸보다 많은 구조예요. 기술로 돈을 만들거나(식상) 규칙으로 지켜야(관성) 새지 않아요.' },
     gwansung: { need: ['인성', '재성'], text: '책임과 압박이 많은 구조예요. 문서와 자격으로 넘기거나(인성) 돈으로 받쳐야(재성) 버틸 수 있어요.' },
-    insung: { need: ['관성', '재성'], text: '배움과 생각이 많은 구조예요. 그 배움을 자리로 만들거나(관성) 결과로 바꿔야(재성) 세상에 남아요.' }
+    insung: { need: ['관성', '재성'], text: '배움과 생각이 많은 구조예요. 그 배움을 자리로 만들거나(관성) 결과로 바꿔야(재성) 오래 쓰이는 결과가 돼요.' }
 };
 
 function structures(result) {
@@ -840,7 +840,7 @@ const ILJIN_SIP = {
     '편관': '압박이 먼저 들어오는 날이에요. 급한 결정보다 순서를 정하는 쪽이 이겨요. 지시는 문서로 받으세요.',
     '정관': '서류와 절차가 힘을 발휘하는 날이에요. 제출과 신고는 오전에 끝내세요.',
     '편인': '혼자 정리하고 공부하기 좋은 날이에요. 확정되지 않은 제안은 오늘 답하지 마세요.',
-    '정인': '도움을 받기 좋은 날이에요. 배움·상담·서류 검토를 오늘 잡으세요.'
+    '정인': '도움을 받기 좋은 날이에요. 배움·상담·서류 검토 시간을 오늘 잡으세요.'
 };
 
 function parseDate(str) {
@@ -940,7 +940,7 @@ function crossHTML(result, year, options) {
             </div>
             <div class="v12-block">
                 <h4 class="v12-block-title">지지가 얽히는 자리</h4>
-                ${hits.length ? hits.map(h => `<p class="v12-hit"><b>${esc(layerShort(h.layer))} ${esc(jiLab(h.aJi))} × 사주 ${esc(h.partner)} ${esc(jiLab(h.bJi))}</b> <span class="v12-tag small">${h.types.map(t => REL_SHORT[t]).join('·')}</span><br>${esc(h.text)}</p>`).join('') : '<p class="v12-muted">지지에 합·충·형·파·해가 걸리지 않아요. 자리가 흔들리지 않는 해라서, 하던 일을 이어 가며 마감을 앞당기면 남아요.</p>'}
+                ${hits.length ? hits.map(h => `<p class="v12-hit"><b>${esc(layerShort(h.layer))} ${esc(jiLab(h.aJi))} × 사주 ${esc(h.partner)} ${esc(jiLab(h.bJi))}</b> <span class="v12-tag small">${h.types.map(t => REL_SHORT[t]).join('·')}</span><br>${esc(h.text)}</p>`).join('') : '<p class="v12-muted">지지에 합·충·형·파·해가 걸리지 않아요. 자리가 흔들리지 않는 해라서, 하던 일을 이어 가며 마감을 앞당기면 일이 밀리지 않고 끝나요.</p>'}
             </div>
         </div>
 
@@ -1096,7 +1096,7 @@ function detailBodyHTML(result, year) {
     if (branches.some(h => h.main === 'hap') || groups.length) pointList.push('합이 붙은 자리는 사람과 돈이 묶여요. 인연은 좋지만 정산 시점과 지분을 처음에 정해야 오래가요.');
     if (st.priority === '조후' && st.johu.need) pointList.push(`몸의 온도(조후)가 급한 사주라 ${OHN[st.johu.need]} 기운을 일상에 두세요. 방위·색·계절을 가까이하는 것만으로도 체감이 달라져요.`);
     if (cr.seunGm && cr.seunGm.hit) pointList.push('올해의 글자가 비어 있는 자리(공망)에 들어요. 그 자리의 일은 결과가 늦게 오니, 문서와 현금으로 확정해 두세요.');
-    if (!pointList.length) pointList.push('크게 부딪히는 자리가 없어요. 새 판을 벌이기보다 하던 일의 마무리에 쓰세요. 올해 끝낼 일 하나를 정해 마감일을 달력에 박으세요.');
+    if (!pointList.length) pointList.push('크게 부딪히는 자리가 없어요. 새 일을 벌이기보다 하던 일의 마무리에 쓰세요. 올해 끝낼 일 하나를 정해 마감일을 달력에 박으세요.');
 
     const yearChips = (cr.dw ? Array.from({ length: 10 }, (_, i) => cr.dw.startYear + i) : [year])
         .map(y => `<button type="button" class="v12-year-chip${y === year ? ' active' : ''}" data-detail-year="${y}">${y}</button>`).join('');

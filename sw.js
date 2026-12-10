@@ -1,8 +1,8 @@
 'use strict';
-/* ★ v12.4: 만세력 오행 5색을 명리학 전통 원색(목초록·화빨강·토노랑·금흰색·수검정)으로 통일 — 캐시 이름을 올린다
+/* ★ v12.5: 3줄 핵심 총평의 주어·동사를 명확하게 다시 썼다(잡으세요·남아요 → 직업과 사업 방향·통장에 쌓이게) — 캐시 이름을 올린다
    (v11.1 방식 유지: 모든 요청을 HTTP 캐시(max-age 600초)까지 건너뛰어 네트워크에서 새로 받는다).
    네트워크가 실패하면 마지막으로 저장된 사본으로 동작한다(오프라인 지원 유지). */
-const CACHE = 'saju-pwa-20261210-v19';
+const CACHE = 'saju-pwa-20261211-v20';
 const ASSETS = ['./', './index.html', './styles.css', './saju-pwa-share.css',
     './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './calendar.svg',
     './vendor-kor-lunar.min.js', './vendor-lunar-adapter.js', './pinch-zoom.js',
