@@ -186,7 +186,7 @@ jongCharts.forEach(x => {
     ok(/종격용신/.test(V.yongshin(x.r).labels.eokbu), `⑥${x.id} 카드에 종격용신 표기`);
     ok(V.yongshin(x.r).priority === '종격', `⑥${x.id} 우선순위 = 종격`);
     ok(x.text.includes('종격'), `⑥${x.id} 통변에 종격 설명`);
-    ok(x.text.indexOf('종격') < x.text.indexOf('지금 흐르는 대운과 세운'), `⑥${x.id} 종격 설명은 격국 흐름 안에 배치`);
+    ok(x.text.indexOf('종격') < x.text.indexOf('지금 흐르는 10년 흐름(대운)과 올해'), `⑥${x.id} 종격 설명은 격국 흐름 안에 배치`);
     ok(!x.r.yongshinData.gisinOhaeng.includes(x.r.yongshinData.yongshinOhaeng), `⑥${x.id} 용신이 기신과 다름`);
 });
 readings.filter(x => !x.r.yongshinData.jonggyeok).forEach(x => {
@@ -279,7 +279,7 @@ readings.forEach(x => {
     ok(html.indexOf('한눈에 보는 핵심 총평') < html.indexOf('master-reading-lead'), `⑨${x.id} 총평이 본문 맨 위`);
     GLANCE_TAGS.forEach(t => ok(html.indexOf('glance-tag">' + t) > 0, `⑨${x.id} 총평 ${t}`));
     ok((html.match(/class="glance-row"/g) || []).length === 3, `⑨${x.id} 총평 3줄`);
-    ok(html.indexOf('올해 행동 지침 — 할 것 1가지 · 멈출 것 1가지') > 0, `⑨${x.id} 행동 지침 있음`);
+    ok(html.indexOf('한 해 행동 지침 — 할 것 1가지 · 멈출 것 1가지') > 0, `⑨${x.id} 행동 지침 있음`);
     const doM = /action-do"><span class="action-tag">할 것<\/span><p>([^<]+)<\/p>/.exec(html);
     const stopM = /action-stop"><span class="action-tag">멈출 것<\/span><p>([^<]+)<\/p>/.exec(html);
     ok(doM && doM[1].length > 12, `⑨${x.id} 할 것 1가지`);
@@ -300,7 +300,7 @@ ok(doSet.size >= 6, `⑨ 할 것이 명식·세운별로 다름 (${doSet.size}�
 ok(stopSet.size >= 6, `⑨ 멈출 것이 명식·세운별로 다름 (${stopSet.size}종)`);
 ok(vagueHits.length === 0, `⑨ 모호 표현·용어 첫머리 0 (${vagueHits.length}${vagueHits.length ? ': ' + vagueHits.slice(0, 4).join(', ') : ''})`);
 const cnLine = V.crossNarrative(readings[0].r, V.cross(readings[0].r, 2026))[0];
-ok(/해예요\(/.test(cnLine) && !/^\d{4}년은 [가-힣]{2} 대운/.test(cnLine), '⑨ 교차 통변 첫 문장 생활어 우선');
+ok(/해이고, /.test(cnLine) && /기운이 들어오는 해예요/.test(cnLine) && !/^\d{4}년은 [가-힣]{2} 대운/.test(cnLine), '⑨ 교차 통변 첫 문장 생활어 우선');
 
 /* ⑧ 배포물 금칙어 · 버전 표기 */
 const SHIPPED = ['index.html', 'script.js', 'saju-engine.js', 'saju-voice.js', 'saju-v12.js',
@@ -319,11 +319,11 @@ ok(hits.length === 0, `⑧ 타사 앱 이름·개인정보 0 (${hits.join(',') |
 const indexSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const swSrc = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const voiceSrc = fs.readFileSync(path.join(root, 'saju-voice.js'), 'utf8');
-ok(indexSrc.includes('v12.6 Pro'), '⑧ 버전 배지 v12.6 Pro');
-ok(swSrc.includes('saju-pwa-20261211-v21'), '⑧ sw 캐시 v21');
-ok(indexSrc.includes('?v=12.6.0'), '⑧ 자산 쿼리 ?v=12.6.0');
-ok(voiceSrc.includes("SAJU_VOICE_VERSION = 'v12.6'"), '⑧ 통변 레이어 버전 v12.6');
-ok(fs.readFileSync(path.join(root, 'saju-v12.js'), 'utf8').includes("VERSION = 'v12.6'"), '⑧ v12 모듈 버전 v12.6');
+ok(indexSrc.includes('v12.7 Pro'), '⑧ 버전 배지 v12.7 Pro');
+ok(swSrc.includes('saju-pwa-20261211-v22'), '⑧ sw 캐시 v22');
+ok(indexSrc.includes('?v=12.7.0'), '⑧ 자산 쿼리 ?v=12.7.0');
+ok(voiceSrc.includes("SAJU_VOICE_VERSION = 'v12.7'"), '⑧ 통변 레이어 버전 v12.6');
+ok(fs.readFileSync(path.join(root, 'saju-v12.js'), 'utf8').includes("VERSION = 'v12.7'"), '⑧ v12 모듈 버전 v12.7');
 
 /* ── 결과 ── */
 console.log('─'.repeat(60));

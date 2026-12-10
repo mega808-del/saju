@@ -56,7 +56,7 @@ def main():
         ok(pg.eval_on_selector('#resultSection', 'e => getComputedStyle(e).display') != 'none', '결과 화면 표시')
 
         cross = texts(pg, '#v12CrossSection')
-        ok('3중 교차' in cross and '천간이 만나는 자리' in cross and '지지가 얽히는 자리' in cross, '3중 교차 카드 구성')
+        ok('3중 교차' in cross and '겉으로 드러나는 글자(천간)가 만나는 자리' in cross and '속에 깔린 글자(지지)가 얽히는 자리' in cross, '3중 교차 카드 구성')
         ok(pg.eval_on_selector_all('#v12CrossSection .v12-year-chip', 'a => a.length') >= 5, '대운 안 연도 칩 5개 이상')
         ok('용신' in cross or '기신' in cross or '희신' in cross, '3중 교차에 용신/기신 판정')
 
@@ -66,13 +66,13 @@ def main():
         ok('습니다' not in ys and '합니다' not in ys, '용신 카드 해요체')
 
         sal = texts(pg, '#v12SinsalSection')
-        ok('공망' in sal and '일주 기준' in sal and '년주 기준' in sal, '공망 일주·년주 기준')
-        ok('실전 길흉살' in sal and ('천을귀인' in sal or '문창귀인' in sal or '백호대살' in sal), '실전 신살 목록')
+        ok('비어 있는 자리(공망' in sal and '일주(나와 배우자) 기준' in sal and '년주(집안) 기준' in sal, '공망 일주·년주 기준')
+        ok('성격과 사건에 드러나는 살(신살)' in sal and ('천을귀인' in sal or '문창귀인' in sal or '백호대살' in sal), '실전 신살 목록')
         ok('12운성과 궁성' in sal and ('초년' in sal and '배우자' in sal), '12운성 × 궁성')
         ok('습니다' not in sal and '합니다' not in sal, '신살 카드 해요체')
 
         stc = texts(pg, '#v12StructureSection')
-        ok('격국 성패' in stc and ('성격' in stc or '파격' in stc), '격국 성패 판정')
+        ok('일의 틀(격국)이 서는지' in stc and ('성격' in stc or '파격' in stc), '격국 성패 판정')
 
         il = texts(pg, '#iljinBody')
         ok('일진' not in il and '12운성' in il and '세운' in il, '일진 카드 구성')
@@ -118,7 +118,7 @@ def main():
         pg.wait_for_timeout(400)
         ok(pg.eval_on_selector('#v12DetailOverlay', 'e => e.classList.contains("show")'), '대운 카드 클릭 → 상세 시트 열림')
         sheet = texts(pg, '#v12DetailBody')
-        ok('대운 × 세운 × 원국' in sheet and '상담 포인트' in sheet and '핵심 통변' in sheet, '상세 시트 구성')
+        ok('10년 흐름(대운) × 올해(세운) × 타고난 원국' in sheet and '상담 포인트' in sheet and '핵심 통변' in sheet, '상세 시트 구성')
         ok('습니다' not in sheet and '합니다' not in sheet, '상세 시트 해요체')
         # 연도 칩 전환
         pg.click('#v12DetailBody .v12-year-chip[data-detail-year="2029"]'); pg.wait_for_timeout(300)

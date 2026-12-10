@@ -81,10 +81,10 @@ ok(calc(1988, 6, 1, 23.5, 'male', 'solar', false, 'midnight').jasiRule === 'midn
 
 /* 8) 기준 표기 — 동경 127.5° 기준 −30분 · 균시차 미적용 */
 const tm = anchor.timeMeta;
-ok(tm.method === '동경 127.5° 기준 −30분 · 균시차 미적용', `timeMeta.method 동경 127.5° 기준 −30분 (${tm.method})`);
+ok(tm.method.indexOf('동경 127.5° 기준 −30분') === 0 && tm.method.includes('균시차'), `timeMeta.method 동경 127.5° 기준 −30분 (${tm.method})`);
 const manse = ctx.buildManseHTML(anchor, { hourKnown: true });
-ok(manse.includes('동경 127.5° 기준 −30분') && manse.includes('균시차 미적용'), '만세력 표 상단 기준 표기');
-ok(manse.includes('대운수 7.3세') && manse.includes('22일 ÷ 3'), '만세력 표 대운수 7.3세·22일 ÷ 3 표기');
+ok(manse.includes('동경 127.5° 기준 −30분') && manse.includes('균시차) 미적용'), '만세력 표 상단 기준 표기');
+ok(manse.includes('대운수) 7.3세') && manse.includes('22일을 3으로 나눠'), '만세력 표 대운수 7.3세·22일 ÷ 3 표기');
 ok(manse.includes('조자시분일'), '만세력 표 자시 규칙 표기(조자시분일)');
 
 /* 9) UI 기본값 — index.html 조자시 활성·3종 버튼 유지, script.js 기본 조자시, 버전·캐시 */
@@ -95,8 +95,8 @@ ok(/data-jasi="jojasi"[^>]*class="cal-btn active"|class="cal-btn active" data-ja
 ok(['yajasi', 'jojasi', 'midnight'].every(k => idx.includes(`data-jasi="${k}"`)), '자시 3종 버튼 모두 유지');
 ok(/let selectedJasi = 'jojasi'/.test(scr), 'script.js selectedJasi 기본 조자시');
 ok(/jasiRule \|\| 'jojasi'/.test(scr), 'script.js 계산 호출 기본 조자시');
-ok(idx.includes('?v=12.6') && !idx.includes('?v=11.8'), 'index.html 쿼리 ?v=12.6.x(v12.6 배포 반영)');
-ok(sw.includes("saju-pwa-20261211-v21"), 'sw.js 캐시 v21(v12.6 배포 반영)');
+ok(idx.includes('?v=12.7') && !idx.includes('?v=11.8'), 'index.html 쿼리 ?v=12.7.x(v12.7 배포 반영)');
+ok(sw.includes("saju-pwa-20261211-v22"), 'sw.js 캐시 v22(v12.7 배포 반영)');
 
 console.log(out.join('\n'));
 console.log(`\nFINAL: PASS ${pass} / FAIL ${fail}`);

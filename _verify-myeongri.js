@@ -88,9 +88,9 @@ cases.forEach(c => {
     const r = ctx.calculateSaju.apply(null, c.args);
     const html = ctx.buildMyeongriDeepReading(r);
     ok(html.length > 1500, `${c.label} 심화 풀이 생성 (${html.length}자)`);
-    ok(html.indexOf('원국 '+(r.hourKnown?8:6)+'자의 물상') >= 0, `${c.label} 원국 물상 블록`);
+    ok(html.indexOf('타고난 원국 '+(r.hourKnown===false?6:8)+'자의 모습') >= 0 || html.indexOf('원국 '+(r.hourKnown===false?6:8)+'자의 물상') >= 0, `${c.label} 원국 물상 블록`);
     ok(html.indexOf('오행 생극제화') >= 0, `${c.label} 오행 블록`);
-    ok(html.indexOf('십성(十星) 심화') >= 0, `${c.label} 십성 블록`);
+    ok(html.indexOf('성향 열 가지(십성) 심화') >= 0 || html.indexOf('십성(十星) 심화') >= 0, `${c.label} 십성 블록`);
     ok(html.indexOf('합·충·형·해·파') >= 0, `${c.label} 합충 블록`);
     ok(html.indexOf('12운성 · 신살') >= 0, `${c.label} 신살 블록`);
     ok(html.indexOf('대운 — 10년의 앞 5년과 뒤 5년') >= 0, `${c.label} 대운 블록`);

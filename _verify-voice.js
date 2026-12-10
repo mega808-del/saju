@@ -50,7 +50,7 @@ CASES.forEach(c => {
     const secs = (html.match(/<section class="master-block">/g) || []).length;
     ok(secs === 6, `${c.label} 통변 6개 항목 (${secs})`);
     ok(text.includes('공망'), `${c.label} 공망 반영`);
-    ok(/(원국|사주)[에과와]?\s?(맺는|만나는|거는|닿는)/.test(text) || text.includes('합·충·형·파·해를 만들지 않아요'), `${c.label} 대운-원국 관계 명시`);
+    ok(/(원국|사주|여덟 글자)[에과와]?\s?(맺는|만나는|거는|닿는)/.test(text) || text.includes('합·충·형·파·해를 만들지 않아요'), `${c.label} 대운-원국 관계 명시`);
     ok(text.length > 1800, `${c.label} 분량 충분 (${text.length}자)`);
     const paras = [...html.matchAll(/<p>([\s\S]*?)<\/p>/g)].map(m => plain(m[1]));
     const seen = new Set(); let dup = 0;
@@ -99,7 +99,7 @@ CASES.slice(0, 4).forEach(c => {
     shown.forEach(d => {
         dwTexts.add(d.desc);
         if (!/(용신|기신|도움이 되는 기운|거스르는 기운)/.test(d.desc)) ok(false, `${c.label} ${d.index}대운 용신·기신 명시`);
-        if (!/((원국|사주)[에과와]? ?(맺는|만나는|거는|닿는)|합·충·형·파·해를 만들지 않아요|사주 어느 자리와도)/.test(d.desc)) ok(false, `${c.label} ${d.index}대운 원국 관계 명시`);
+        if (!/((원국|사주|여덟 글자)[에과와]? ?(맺는|만나는|거는|닿는)|합·충·형·파·해를 만들지 않아요|사주 어느 자리와도)/.test(d.desc)) ok(false, `${c.label} ${d.index}대운 원국 관계 명시`);
         if (STIFF.some(w => d.desc.includes(w))) ok(false, `${c.label} ${d.index}대운 단정형 잔재`);
     });
     ok(true, `${c.label} 대운 카드 문구 검사`);
@@ -132,7 +132,7 @@ CASES.slice(0, 3).forEach(c => {
 /* ── 6. 성격 카드 · 십성 해설 · 상세 해설 ── */
 const rc = calc(...CASES[0].args);
 const cp = ctx.buildCharacterProfile(rc);
-ok(/① 일간|② 월지|③ 일지|④ 최다 십성/.test(cp.html), '성격 카드 4축 유지');
+ok(/① .*일간|② .*월지|③ .*일지|④ .*십성/.test(cp.html), '성격 카드 4축 유지');
 ok(!STIFF.some(w => plain(cp.html).includes(w)), '성격 카드 해요체');
 const sip = ctx.buildSipseongReading(rc, '편인');
 ok(sip && sip.items.length === 4, '십성 해설 4항목');

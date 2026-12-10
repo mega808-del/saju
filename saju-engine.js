@@ -70,6 +70,103 @@ function calcSipseong(myGanIdx, targetGanIdx) {
     return SIPSEONG_MAP[key] || '비견';
 }
 
+/* ═══════════════════════════════════════════════════════════════════
+   v12.7 — 명리 용어 눈높이 사전 (TERM127)
+   ─ 명리학을 모르는 사람도 읽을 수 있도록, 모든 화면 문장은
+     '일상어 설명(명리 용어)' 꼴로 쓴다. 용어는 괄호 안에 그대로 남긴다.
+   ─ 같은 설명이 기계적으로 반복되지 않도록 표현을 두세 가지로 돌려 쓴다.
+   ═══════════════════════════════════════════════════════════════════ */
+const TERM127_SIP = {
+    '비견': { type: '내 힘·독립형', what: ['내 몫과 내 이름을 스스로 챙기는 힘', '남이 정한 판보다 내 기준으로 서는 힘', '내 이름으로 서서 몫을 지키는 힘'] },
+    '겁재': { type: '경쟁·공유형', what: ['아는 사람과 돈을 나눠 쓰며 겨루는 힘', '인정과 돈이 뒤섞여 지출이 늘어나는 힘'] },
+    '식신': { type: '만들기·먹기형', what: ['손으로 만들어 먹고살 길을 여는 힘', '기술과 결과물로 생활을 지탱하는 힘', '만들고 돌봐 생활을 꾸리는 힘'] },
+    '상관': { type: '말·재주형', what: ['말과 재주로 나를 밖에 드러내는 힘', '재능을 밖으로 꺼내 평가받는 힘', '말과 솜씨로 이름을 알리는 힘'] },
+    '편재': { type: '큰 거래·사업형', what: ['큰돈과 바깥 거래를 보는 사업 수완', '기회를 잡아 일의 규모를 키우는 감각', '바깥에서 돈을 벌어오는 장사 감각'] },
+    '정재': { type: '고정수입·관리형', what: ['숫자와 계약을 정확히 관리해 지키는 힘', '들어온 돈을 새지 않게 지키는 힘', '정해진 수입을 알뜰히 쌓는 힘'] },
+    '편관': { type: '책임·압박형', what: ['압박과 책임을 끝까지 견디는 힘', '무거운 책임을 떠안고 버티는 힘', '압력을 이기고 맡은 일을 해내는 힘'] },
+    '정관': { type: '직책·절차형', what: ['직책과 절차를 지켜 신뢰를 쌓는 힘', '역할과 규칙을 지켜 자리를 굳히는 힘', '맡은 자리와 규칙을 지키는 힘'] },
+    '편인': { type: '연구·기술형', what: ['혼자 깊이 파고들어 기술과 문서로 값을 만드는 힘', '아무도 안 보는 틈을 파고들어 전문성을 만드는 힘', '혼자 오래 파서 전문성으로 바꾸는 힘'] },
+    '정인': { type: '배움·후원형', what: ['배움과 후원으로 뒤에서 받쳐 주는 힘', '자격과 문서가 나를 밀어 주는 힘', '학습과 자격이 삶을 받쳐 주는 힘', '배움과 문서가 뒤를 받쳐 주는 힘'] }
+};
+const TERM127_GROUP = {
+    '비겁': ['내 힘과 경쟁심으로 밀고 나가는 쪽', '내 몫을 지키려는 힘의 묶음'],
+    '식상': ['재능과 결과물을 밖으로 꺼내는 쪽', '만들고 말해 평가받는 힘의 묶음'],
+    '재성': ['돈과 수입을 숫자로 다루는 쪽', '현실의 돈과 계약을 보는 힘의 묶음'],
+    '관성': ['규율과 절차를 지키는 쪽', '조직과 규칙에 맞서는 힘의 묶음'],
+    '인성': ['배움과 문서, 후원으로 받쳐 주는 쪽', '준비와 보호를 맡는 힘의 묶음']
+};
+const TERM127_POS = {
+    '년지': ['집안·초년(년지)', '집안(년지)', '초년(년지)'],
+    '월지': ['직장·사회(월지)', '태어난 달(월지)', '사회(월지)'],
+    '일지': ['나·배우자(일지)', '배우자(일지)', '내면(일지)'],
+    '시지': ['자녀·말년(시지)', '노후(시지)', '자녀(시지)'],
+    '년간': ['집안 겉(년간)', '초년 겉(년간)'],
+    '월간': ['직장 겉(월간)', '사회 겉(월간)'],
+    '일간': ['나(일간)', '내 글자(일간)'],
+    '시간': ['자녀 겉(시간)', '노후 겉(시간)'],
+    '천간': ['겉(천간)', '바깥(천간)'],
+    '지지': ['속(지지)', '안(지지)']
+};
+const TERM127_REL = {
+    hap: ['서로 묶이는 합(六合)', '서로 붙는 합(六合)', '한데 묶이는 합(六合)', '이어지는 합(六合)', '붙는 합(六合)'],
+    chung: ['정면으로 부딪히는 충(沖)', '서로 밀어내는 충(沖)', '부딪히는 충(沖)', '맞서는 충(沖)', '정면 충(沖)'],
+    hyeong: ['서로 긁는 형(刑)', '틈이 생기는 형(刑)', '긁히는 형(刑)', '어긋나는 형(刑)', '마찰이 생기는 형(刑)'],
+    pa: ['정한 약속이 틀어지는 파(破)', '맺은 것이 어긋나는 파(破)', '틀어지는 파(破)'],
+    hae: ['은근히 새어 나가는 해(害)', '속으로 상하는 해(害)', '새는 해(害)'],
+    banhap: ['절반만 이어지는 반합(半合)', '반쯤만 맺어지는 반합(半合)', '조건이 맞아야 붙는 반합(半合)', '절반의 반합(半合)', '맞물림이 약한 반합(半合)'],
+    jahyeong: ['스스로를 긁는 자형(自刑)', '제 안에서 부딪히는 자형(自刑)'],
+    samhap: ['세 글자가 힘을 합치는 삼합(三合)', '셋이 모여 힘을 키우는 삼합(三合)'],
+    banghap: ['한쪽으로 뭉치는 방합(方合)', '같은 방향으로 모이는 방합(方合)']
+};
+const TERM127_FIT = {
+    yong: { label: '용신운', plain: '이 사주를 편하게 해 주는 운(용신)', tag: '용신(도움)' },
+    hee: { label: '희신운', plain: '도움을 옆에서 받쳐 주는 운(희신)', tag: '희신(받침)' },
+    gi: { label: '기신운', plain: '이 사주를 거스르는 운(기신)', tag: '기신(거슬림)' },
+    gi_weak: { label: '주의운', plain: '조심해서 지켜야 하는 운(주의)', tag: '주의(조심)' },
+    jung: { label: '중립운', plain: '어느 쪽도 아닌 중립 운', tag: '중립' }
+};
+const TERM127_GYEOK = {
+    '건록격': '내 이름으로 버는 유형', '비견격': '내 몫을 직접 챙기는 유형', '월겁격': '내 몫과 지분을 챙기는 유형',
+    '겁재격': '경쟁 속에서 몫을 키우는 유형', '식신격': '만들고 돌보는 유형', '상관격': '말과 재주로 평가받는 유형',
+    '편재격': '큰 거래와 큰돈을 보는 유형', '정재격': '숫자와 계약을 관리하는 유형', '편관격': '압박과 책임을 견디는 유형',
+    '칠살격': '압박과 책임을 견디는 유형', '정관격': '직책과 절차를 지키는 유형', '편인격': '연구·기술로 남이 안 보는 분야를 파는 유형',
+    '정인격': '배움과 후원으로 서는 유형', '양인격': '추진력이 칼날 같은 유형', '종격': '강한 세력을 따라가는 유형'
+};
+let _term127Seq = 0;
+function term127Pick(arr, seed) {
+    if (!arr || !arr.length) return '';
+    if (seed === undefined || seed === null) seed = _term127Seq++ * 7 + 3;
+    return arr[Math.abs(Number(seed) || 0) % arr.length];
+}
+function sipWhat(name, seed) { const e = TERM127_SIP[name]; return e ? term127Pick(e.what, seed) : ''; }
+function sipType(name) { const e = TERM127_SIP[name]; return e ? `${e.type}(${name})` : name; }
+function sipPlain(name, seed) { const e = TERM127_SIP[name]; return e ? `${term127Pick(e.what, seed)}(${name})` : name; }
+function groupPlain(g, seed) { const a = TERM127_GROUP[g]; return a ? `${term127Pick(a, seed)}(${g})` : g; }
+function posPlain(pos, seed) { const a = TERM127_POS[pos]; return a ? term127Pick(a, seed) : pos; }
+function relPlain(type, seed) { return term127Pick(TERM127_REL[type] || [], seed); }
+function fitPlain(key) { const f = TERM127_FIT[key]; return f ? f.plain : ''; }
+function fitTagText(key) { const f = TERM127_FIT[key]; return f ? f.tag : ''; }
+function gyeokPlain(gyeokguk) {
+    const name = String(gyeokguk || '');
+    const base = name.replace(/\(.*$/, '');
+    const plain = TERM127_GYEOK[base];
+    return plain ? `${plain}, 곧 ${name}` : name;
+}
+function strongPlain(isStrong) { return isStrong ? '타고난 힘이 센 사주(신강)' : '타고난 힘이 약한 사주(신약)'; }
+const TERM127_STRUCT = {
+    '상관패인': '말과 재주를 문서와 배움이 잡아 주는 구조', '살인상생': '압박을 문서와 자격으로 넘기는 구조',
+    '식신제살': '압박을 결과물로 눌러 이기는 구조', '비겁생식상': '내 힘과 경쟁심을 결과물로 돌려 성과를 남기는 구조',
+    '재다신약': '돈과 일이 몸보다 많은 구조', '상관견관': '규칙과 재주가 부딪히는 구조',
+    'jonggyeok': '한 세력이 절반을 넘어 그 방향을 따라가는 구조'
+};
+function structPlain(key) { return TERM127_STRUCT[key] || ''; }
+if (typeof window !== 'undefined') {
+    window.SAJU_TERM = {
+        SIP: TERM127_SIP, GROUP: TERM127_GROUP, POS: TERM127_POS, REL: TERM127_REL, FIT: TERM127_FIT, GYEOK: TERM127_GYEOK,
+        sipWhat, sipType, sipPlain, groupPlain, posPlain, relPlain, fitPlain, fitTagText, gyeokPlain, structPlain, strongPlain, pick: term127Pick
+    };
+}
+
 /* ═══════════════════════════════════════════
    음력 / 양력 정밀 상호 변환 (KoreanLunarCalendar)
    ═══════════════════════════════════════════ */
@@ -341,7 +438,7 @@ function resolveBirthTime(y, m, d, hourVal, options = {}) {
             equationOfTime: Math.round(eot * 10) / 10,
             solarCorrection: solarShift,
             precise,
-            method: precise ? (eot ? '정밀 태양시 보정(출생지 경도+균시차)' : '출생지 경도 보정') : '동경 127.5° 기준 −30분 · 균시차 미적용',
+            method: precise ? (eot ? '정밀 태양시 보정(출생지 경도+균시차)' : '출생지 경도 보정') : '동경 127.5° 기준 −30분 · 해의 위치 보정(균시차) 미적용',
             equationOfTimeApplied: !!eot
         }
     };
@@ -861,7 +958,7 @@ const MONTH_CLIMATE = {
 const JOHU_TEXT = {
     cold_tutu: '겨울 生인데 火가 천간에 떠 있어 조후가 살아 있다. 추위를 이기는 온기를 원국이 스스로 갖췄다는 뜻이라, 얼어붙은 자리에서도 말이 먼저 나오고 사람들이 이 사람 옆에서 먼저 풀린다.',
     cold_root: '겨울 生이고 火는 지지에만 깔려 있다. 겉은 무뚝뚝한데 속에 온기가 있어, 가까워진 사람만 그 온도를 안다.',
-    cold_hidden: '겨울 生이고 火는 지장간에만 숨어 있다. 온기가 밖으로 못 나와 좋다는 말을 아끼고, 상대가 눈치로 알아차려야 관계가 굴러간다.',
+    cold_hidden: '겨울에 태어났고 불(火)은 속에 숨은 글자(지장간)에만 있다. 온기가 밖으로 못 나와 좋다는 말을 아끼고, 상대가 눈치로 알아차려야 관계가 굴러간다.',
     cold_none: '겨울 生인데 火가 한 자도 없다. 몸이 늘 차서 결정을 미루는 게 성격이 아니라 체력 탓이 되고, 먼저 다가가기보다 기다리는 쪽에 선다.',
     hot_tutu: '여름 生인데 水가 천간에 떠 있다. 흥분한 판에서 혼자 목소리를 낮추고, 남들이 올라갈 때 뒤로 빠져 손실을 줄인다.',
     hot_root: '여름 生이고 水는 지지에 깔려 있다. 겉은 뜨거운데 속은 차분해서, 화를 내다가도 계산이 돌아오면 말을 바꾼다.',
@@ -1961,11 +2058,11 @@ function calculateCompatibility(person1, person2) {
 
     let desc = '';
     let grade = '';
-    if (totalScore >= 85) { desc = '매우 좋은 궁합입니다! 서로에게 큰 도움이 되는 인연입니다.'; grade = '최상'; }
-    else if (totalScore >= 70) { desc = '좋은 궁합입니다. 서로를 이해하고 보완해줄 수 있는 관계입니다.'; grade = '상'; }
-    else if (totalScore >= 55) { desc = '무난한 궁합입니다. 서로 노력하면 좋은 관계를 유지할 수 있습니다.'; grade = '중'; }
-    else if (totalScore >= 40) { desc = '다소 어려움이 있을 수 있습니다. 서로에 대한 이해와 배려가 필요합니다.'; grade = '중하'; }
-    else { desc = '충돌이 있을 수 있는 궁합입니다. 서로 다른 점을 인정하고 존중하는 태도가 중요합니다.'; grade = '하'; }
+    if (totalScore >= 85) { desc = '두 사람의 결이 아주 잘 맞아요. 서로에게 큰 도움이 되는 인연이에요.'; grade = '최상'; }
+    else if (totalScore >= 70) { desc = '두 사람의 결이 잘 맞는 편이에요. 서로 이해하고 채워 줄 수 있어요.'; grade = '상'; }
+    else if (totalScore >= 55) { desc = '무난한 편이에요. 서로 맞춰 가면 좋은 관계를 유지할 수 있어요.'; grade = '중'; }
+    else if (totalScore >= 40) { desc = '조금 어려울 수 있어요. 서로 이해하고 배려하는 마음이 필요해요.'; grade = '중하'; }
+    else { desc = '부딪히기 쉬운 편이에요. 다른 점을 인정하고 존중하는 태도가 중요해요.'; grade = '하'; }
 
     const sipseongDesc = getCompatSipseongDesc(sipseongCompat);
     const jiDetails = getJiCompatDetails(p1, p2);
@@ -2019,16 +2116,16 @@ function calculateElementCompat(oh1, oh2) {
 
 function getCompatSipseongDesc(sipseong) {
     const descs = {
-        '비견': '서로 비슷한 성향으로 이해는 빠르지만, 경쟁 관계가 될 수 있습니다. 서로를 인정하고 존중해야 합니다.',
-        '겁재': '강한 끌림이 있지만 다툼도 많을 수 있습니다. 서로에 대한 이해와 양보가 필요합니다.',
-        '식신': '상대방에게 편안함을 느끼고, 서로를 잘 챙겨주는 좋은 관계입니다. 안정적인 궁합입니다.',
-        '상관': '자유분방하고 열정적인 관계이나, 감정 기복이 있을 수 있습니다. 서로를 존중하는 태도가 중요합니다.',
-        '편재': '서로에게 매력을 느끼고 적극적으로 다가가는 관계입니다. 다만 자유로움을 존중해야 합니다.',
-        '정재': '안정적이고 신뢰할 수 있는 관계입니다. 서로에게 책임감을 느끼고 헌신하는 좋은 인연입니다.',
-        '편관': '강한 끌림과 동시에 갈등이 있을 수 있는 관계입니다. 카리스마 넘치는 궁합이지만 양보가 필요합니다.',
-        '정관': '서로에게 존중과 신뢰를 주는 좋은 관계입니다. 사회적으로도 조화로운 커플입니다.',
-        '편인': '깊은 이해와 교감이 가능한 관계입니다. 다만 감정 표현이 서툴러 오해가 있을 수 있습니다.',
-        '정인': '서로를 잘 보살피고 이해하는 좋은 관계입니다. 헌신적인 사랑을 나눌 수 있는 인연입니다.'
+        '비견': '서로 비슷한 성향이라 통하는 게 빠르지만, 같은 자리를 두고 경쟁하기도 해요. 서로를 인정하고 존중하면 오래가요.',
+        '겁재': '끌림이 강한 대신 다툼도 잦아요. 서로 이해하고 한 걸음씩 양보하면 관계가 깊어져요.',
+        '식신': '함께 있으면 편안하고 서로를 잘 챙겨요. 안정적으로 오래 가는 관계예요.',
+        '상관': '자유롭고 열정적인 대신 감정 기복이 있어요. 서로를 존중하는 태도가 관계를 지켜 줘요.',
+        '편재': '서로에게 매력을 느끼고 적극적으로 다가가는 관계예요. 다만 각자의 자유를 존중해야 해요.',
+        '정재': '안정되고 신뢰가 가는 관계예요. 서로에게 책임을 다하고 헌신하는 좋은 인연이에요.',
+        '편관': '끌림이 강한 만큼 갈등도 생겨요. 주도권을 두고 부딪히기 쉬우니 양보하는 연습이 필요해요.',
+        '정관': '서로에게 존중과 신뢰를 주는 관계예요. 사회적으로도 조화를 이루는 짝이에요.',
+        '편인': '깊이 이해하고 교감하는 관계예요. 다만 감정 표현이 서툴러 오해가 쌓일 수 있어요.',
+        '정인': '서로를 잘 보살피고 이해하는 관계예요. 헌신적인 사랑을 나눌 수 있는 인연이에요.'
     };
     return descs[sipseong] || '서로 노력에 따라 좋은 관계를 유지할 수 있습니다.';
 }
@@ -2040,9 +2137,9 @@ function getJiCompatDetails(pillars1, pillars2) {
         pillars2.forEach((p2, j) => {
             const rel = checkJiJiRelation(p1.jiIdx, p2.jiIdx);
             if (rel === 'hap') {
-                details.push(`${names[i]}주 ${p1.ji.hangul}(${p1.ji.zodiac})와 ${names[j]}주 ${p2.ji.hangul}(${p2.ji.zodiac})이(가) 합(合)합니다. 서로 잘 맞는 관계입니다.`);
+                details.push(`${names[i]}주 ${p1.ji.hangul}(${p1.ji.zodiac})와 ${names[j]}주 ${p2.ji.hangul}(${p2.ji.zodiac})이 서로 묶이는 합(合)을 이뤄요. 잘 맞는 관계예요.`);
             } else if (rel === 'chung') {
-                details.push(`${names[i]}주 ${p1.ji.hangul}(${p1.ji.zodiac})와 ${names[j]}주 ${p2.ji.hangul}(${p2.ji.zodiac})이(가) 충(沖)합니다. 서로 다른 부분이 많지만, 극복하면 강한 관계가 됩니다.`);
+                details.push(`${names[i]}주 ${p1.ji.hangul}(${p1.ji.zodiac})와 ${names[j]}주 ${p2.ji.hangul}(${p2.ji.zodiac})이 정면으로 부딪히는 충(沖)을 이뤄요. 다른 점이 많지만, 넘어서면 강한 관계가 돼요.`);
             }
         });
     });
@@ -2160,7 +2257,7 @@ function jonggyeokInfo(dayGan, pillars, hourKnown = true) {
         group: domGroup,
         yong, hee, gi,
         domCnt, secondCnt, total, root,
-        text: `나를 나타내는 글자(일간) ${dayGan.hangul}(${dayGan.name})에 뿌리가 거의 없고, ${domGroup} 세력이 사주 글자 ${total}자 가운데 ${domCnt}자를 차지해요. `
+        text: `나를 나타내는 글자(일간) ${dayGan.hangul}(${dayGan.name})에 뿌리가 거의 없고, ${groupPlain(domGroup)} 세력이 사주 글자 ${total}자 가운데 ${domCnt}자를 차지해요. `
             + `이렇게 한쪽으로 쏠린 구조는 부족한 기운을 억지로 채우기보다 큰 세력을 따라가는 쪽(종격)이 편해요. `
             + `그래서 ${OHAENG_KOR[yong]} 기운을 도움 기운(용신)으로, ${OHAENG_KOR[hee]} 기운을 받쳐 주는 기운(희신)으로 봐요.`
     };
@@ -2519,7 +2616,7 @@ function buildManseHTML(result, options = {}) {
         }</td>`;
 
     // 1. 천간 (한자 + 오행 색칩, 십성 표기)
-    html += '<tr><td class="manse-rl" scope="row">천간</td>';
+    html += '<tr><td class="manse-rl" scope="row">천간(겉으로 드러나는 글자)</td>';
     colPillars.forEach((p, i) => {
         html += cell(i, `<span class="manse-pack">${manseChar(p.gan.name, p.gan.ohaeng)}<span class="manse-sub">${calcSipseong(dayGanIdx, p.ganIdx)}</span></span>`);
     });
@@ -2527,7 +2624,7 @@ function buildManseHTML(result, options = {}) {
 
     // 2. 지지 (한자 + 오행 색칩 → 지지 십성 → 12운성 봉법·거법) — colPillars[i]는 원본 P[3-i] (시,일,월,년)
     //   ★ v11.2: 천간 아래 십성이 있듯 지지 바로 아래에도 지지 본기 십성을 둔다.
-    html += '<tr><td class="manse-rl" scope="row">지지</td>';
+    html += '<tr><td class="manse-rl" scope="row">지지(속에 깔린 글자)</td>';
     colPillars.forEach((p, i) => {
         const jiSip = (result.jiSipseongs && result.jiSipseongs[3 - i]) || calcSipseong(dayGanIdx, JI_BONGI[p.jiIdx]);
         //   ★ v11.5: 12운성은 '봉 ○○' / '거 ○○' 두 줄(.wun-line)로 각각 한 줄 — '거관대'·'거제왕'이 '거'/'관대'로 갈라지지 않는다.
@@ -2538,7 +2635,7 @@ function buildManseHTML(result, options = {}) {
     html += '</tr>';
 
     // 2-1. 납음오행
-    html += '<tr><td class="manse-rl" scope="row">납음</td>';
+    html += '<tr><td class="manse-rl" scope="row">납음(옛 소리로 보는 오행)</td>';
     colPillars.forEach((p, i) => {
         const nm = result.naeums[3 - i];
         html += cell(i, `<span class="manse-sub">${nm.ko}<br><em>${nm.hanja}</em></span>`);
@@ -2546,7 +2643,7 @@ function buildManseHTML(result, options = {}) {
     html += '</tr>';
 
     // 3. 지장간 (한자 + 오행 색칩, 십성 표기)
-    html += '<tr><td class="manse-rl" scope="row">지장간</td>';
+    html += '<tr><td class="manse-rl" scope="row">지장간(속에 숨은 글자)</td>';
     colPillars.forEach((p, i) => {
         if (i === 0 && !hourKnown) { html += cell(i, ''); return; }
         const hgs = p.ji.hiddenGans.map(g => {
@@ -2558,7 +2655,7 @@ function buildManseHTML(result, options = {}) {
     html += '</tr>';
 
     // 4. 12신살 (colPillars[i] = 원본 P[3-i])
-    html += '<tr><td class="manse-rl" scope="row">12신살</td>';
+    html += '<tr><td class="manse-rl" scope="row">12신살(기질이 드러나는 살)</td>';
     colPillars.forEach((p, i) => {
         html += cell(i, `<span class="manse-sub manse-sinsal">${result.sinsals[3 - i]}</span>`);
     });
@@ -2573,10 +2670,10 @@ function buildManseHTML(result, options = {}) {
         : (result.jasiRule === 'jojasi' ? '조자시분일(23시부터 다음날 일주·시주)' : '야자시분일(당일 일주·다음날 자시)');
     html += `
         <div class="manse-meta">
-            <span class="manse-meta-item">📐 대운수 ${typeof dw.startAgeLabel === 'string' ? dw.startAgeLabel : dw.startAge}세${typeof dw.diffDays === 'number' ? ` (기산 ${Math.round(dw.diffDays * 100) / 100}일 ÷ 3 = ${dw.startAgeExact.toFixed(2)}년 · 첫 대운 ${dw.startAgeLabel}세${dw.daewoons[1] ? ` · 2대운 ${dw.daewoons[1].startAge}세부터 10년 단위` : ''})` : ''} ${dirKor}${cdw ? ` · 현재 ${cdw.ganjiKor}운(${typeof cdw.startAgeLabel === 'string' ? cdw.startAgeLabel : cdw.startAge}~${cdw.endAge}세)` : ''}</span>
+            <span class="manse-meta-item">📐 첫 10년 흐름이 시작되는 나이(대운수) ${typeof dw.startAgeLabel === 'string' ? dw.startAgeLabel : dw.startAge}세${typeof dw.diffDays === 'number' ? ` — 기산 ${Math.round(dw.diffDays * 100) / 100}일을 3으로 나눠 ${dw.startAgeExact.toFixed(2)}년 · 첫 10년 흐름은 ${dw.startAgeLabel}세${dw.daewoons[1] ? ` · 두 번째 10년 흐름은 ${dw.daewoons[1].startAge}세부터` : ''}` : ''} ${dirKor === '역행' ? '뒤로 세는 방식(역행)' : '앞으로 세는 방식(순행)'}${cdw ? ` · 지금은 ${cdw.ganjiKor} 10년 흐름(대운)(${typeof cdw.startAgeLabel === 'string' ? cdw.startAgeLabel : cdw.startAge}~${cdw.endAge}세)` : ''}</span>
             <span class="manse-meta-item">🕐 ${jasiKor} · 정밀 절기 입절</span>
-            <span class="manse-meta-item">🌱 12운성 봉법(일간 기준)·거법(각 주 천간 기준) · 납음오행</span>
-            ${result.timeMeta ? `<span class="manse-meta-item">🌞 ${result.timeMeta.method}${result.timeMeta.precise ? ` · 경도 ${result.timeMeta.longitudeCorrection}분${result.timeMeta.equationOfTimeApplied ? ` · 균시차 ${result.timeMeta.equationOfTime}분` : ' · 균시차 미적용'}` : ''} · ${result.timeMeta.dstApplied ? '서머타임 적용' : '표준시'}</span>` : ''}
+            <span class="manse-meta-item">🌱 기운의 단계(12운성)는 나(일간) 기준으로 보는 봉법과 각 기둥의 겉(천간) 기준으로 보는 거법을 함께 적었어요 · 옛 소리로 보는 오행(납음)</span>
+            ${result.timeMeta ? `<span class="manse-meta-item">🌞 ${result.timeMeta.method}${result.timeMeta.precise ? ` · 출생지 경도 보정 ${result.timeMeta.longitudeCorrection}분${result.timeMeta.equationOfTimeApplied ? ` · 해의 위치 보정(균시차) ${result.timeMeta.equationOfTime}분` : ' · 해의 위치 보정(균시차) 미적용'}` : ''} · ${result.timeMeta.dstApplied ? '서머타임 적용' : '표준시'}</span>` : ''}
         </div>`;
 
     return html;

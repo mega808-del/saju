@@ -32,7 +32,7 @@ ok(r87.daewoon.daewoons.length === 10, `A1 대운 10구간(100년) 생성 (${r87
 ok(r87.daewoon.daewoons.some(d => d.isCurrent), 'A1 87세 명식에 현재 대운 존재');
 const t87 = plain(ctx.buildMasterReading(r87, { year: 2026 }));
 ok(!t87.includes('아직 첫 대운이 시작되기'), 'A1 87세에 "아직 첫 대운" 문장 없음');
-ok(t87.includes('이 대운은'), 'A1 87세 현재 대운 문장 표시');
+ok(t87.includes('이 10년은') || t87.includes('이 대운은'), 'A1 87세 현재 대운 문장 표시');
 const r127 = calc(1900, 1, 1, 12, 'male');
 ok(!r127.daewoon.daewoons.some(d => d.isCurrent), 'A1 100세 초과는 현재 대운 없음');
 const t127 = plain(ctx.buildMasterReading(r127, { year: 2026 }));
@@ -52,7 +52,7 @@ const cdwIdx = X(`currentDaewoonForYear(__a2.daewoon.daewoons, ${my}).index`);
 const curA2 = rA2.daewoon.daewoons.find(d => d.isCurrent);
 ok(curA2 && cdwIdx === curA2.index, 'A2 currentDaewoonForYear = 표 강조 카드');
 const manseA2 = ctx.buildManseHTML(rA2, { hourKnown: true });
-ok(curA2 && manseA2.includes(`현재 ${curA2.ganjiKor}운`), 'A2 만세력 표의 현재 대운 표기 일치');
+ok(curA2 && manseA2.includes(`지금은 ${curA2.ganjiKor} 10년 흐름(대운)`), 'A2 만세력 표의 현재 대운 표기 일치');
 ok(curA2 && curA2.desc.includes(`${curA2.startYear}~${curA2.endYear}년`), 'A2 통변 대운 카드 연도 일치');
 
 /* ══════════ A3. 시간 모름 시 12운성·12신살 시주 카드 제거 (UI) ══════════ */
@@ -93,7 +93,7 @@ ok(scriptSrc.includes('if (d2) selectedHour2 = String((parseInt(d2[1]'), 'A6 상
 /* ══════════ A7. 절입일 diffDays === 0 ══════════ */
 const zero = calc(2024, 2, 4, 20, 'female');
 ok(zero.daewoon.diffDays === 0 && zero.daewoon.startAge === 1, 'A7 절입 당일 0일 · 최소 1세');
-ok(ctx.buildManseHTML(zero, { hourKnown: true }).includes('0일 ÷ 3'), 'A7 만세력 표에 0일 ÷ 3 표기');
+ok(ctx.buildManseHTML(zero, { hourKnown: true }).includes('0일을 3으로 나눠'), 'A7 만세력 표에 0일 ÷ 3 표기');
 ok(engineSrc.includes("typeof dw.diffDays === 'number'"), 'A7 엔진 0을 유효값으로 처리');
 ok(scriptSrc.includes("typeof daewoon.diffDays === 'number'"), 'A7 결과 대운 설명 0을 유효값으로 처리');
 
@@ -128,7 +128,7 @@ ok(curA4 && !curA4.desc.includes('세운과 원국의 관계는'), 'B4 대운 �
 
 /* ══════════ B5. 같은 십성 두 궁위 반복 ══════════ */
 const deepF = ctx.buildMyeongriDeepReading(rF);
-ok(deepF.includes('같은 정관 기운이'), 'B5 같은 십성 두 궁위는 다른 문장으로 설명');
+ok(deepF.includes('같은 직책·절차형(정관)') || deepF.includes('같은 정관 기운이'), 'B5 같은 십성 두 궁위는 다른 문장으로 설명');
 const deepU = ctx.buildMyeongriDeepReading(rU);
 ok(!/undefined|NaN/.test(deepU), 'B5 명리 심화 무결성');
 

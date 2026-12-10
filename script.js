@@ -104,7 +104,7 @@ function updateMansePreview() {
         const leap = !!(selectedCal === 'lunar' && $('#saju_val_2') && $('#saju_val_2').checked);
         const c = computeSaju(date.y, date.m, date.d, selectedHour, selectedGender, selectedCal, leap, selectedJasi);
         if (!c.ok) { wrap.style.display = 'none'; return; }
-        table.innerHTML = window.buildManseHTML(c.result, { hourKnown: String(selectedHour) !== '' });
+        table.innerHTML = window.buildManseHTML(c.result, { hourKnown: String(selectedHour) !== '' }) + '<p class="manse-help">표 읽는 법 — 천간은 겉으로 드러나는 글자, 지지는 속에 깔린 글자, 지장간은 속에 숨은 글자예요. 성향 열 가지(십성)는 비견·겁재·식신·상관·편재·정재·편관·정관·편인·정인이고, 12운성은 기운의 열두 단계, 12신살은 기질이 드러나는 살이에요.</p>';
         wrap.style.display = 'block';
     }, 200);
 }
@@ -652,7 +652,7 @@ function displayResults(name, year, month, day, result) {
     renderMonthly(result, now.getMonth() === 0 && now < window.findSolarTermTime(now.getFullYear(), 285) ? now.getFullYear() - 1 : now.getFullYear());
     const manseEl = $('#manseResultSection');
     if (manseEl && window.buildManseHTML) {
-        manseEl.innerHTML = window.buildManseHTML(result, { hourKnown: String(selectedHour) !== '' });
+        manseEl.innerHTML = window.buildManseHTML(result, { hourKnown: String(selectedHour) !== '' }) + '<p class="manse-help">표 읽는 법 — 천간은 겉으로 드러나는 글자, 지지는 속에 깔린 글자, 지장간은 속에 숨은 글자예요. 성향 열 가지(십성)는 비견·겁재·식신·상관·편재·정재·편관·정관·편인·정인이고, 12운성은 기운의 열두 단계, 12신살은 기질이 드러나는 살이에요.</p>';
     }
 
     // ★ v12.0: 3중 교차·용신 입체·공망·신살·격국 성패·일진 카드 (계산값은 엔진 그대로)
@@ -694,15 +694,15 @@ function renderDaewoon(daewoon) {
     // ★ v11.1: 절입일과 출생일의 날짜 수(시각 제외) ÷ 3, 첫 대운은 소수점 표기
     const firstAgeLabel = (daewoon.startAgeLabel !== undefined) ? daewoon.startAgeLabel : daewoon.startAge;
     const calcDetail = typeof daewoon.diffDays === 'number'
-        ? `기산 ${firstAgeLabel}세 · ${Math.round(daewoon.diffDays * 100) / 100}일 ÷ 3 = ${daewoon.startAgeExact.toFixed(2)}년 → 첫 대운 ${firstAgeLabel}세${daewoon.daewoons[1] ? ` · 2대운 ${daewoon.daewoons[1].startAge}세부터 10년 단위` : ''}`
-        : '절입 시각 산출 불가 → 최소 대운수 1세 적용';
+        ? `첫 10년 흐름(대운)은 ${firstAgeLabel}세에 시작 · ${Math.round(daewoon.diffDays * 100) / 100}일을 3으로 나눠 ${daewoon.startAgeExact.toFixed(2)}년${daewoon.daewoons[1] ? ` · 두 번째 10년 흐름은 ${daewoon.daewoons[1].startAge}세부터` : ''}`
+        : '절입 시각을 낼 수 없어 첫 10년 흐름을 1세로 잡았어요';
     let html = `
         <div class="daewoon-header">
             <div class="daewoon-info">
-                <span class="daewoon-direction">${daewoon.direction}</span>
+                <span class="daewoon-direction">${daewoon.direction.indexOf('역') >= 0 ? '역행(뒤로 세는 방식)' : '순행(앞으로 세는 방식)'}</span>
                 <span class="daewoon-start">${Math.min(Math.max(first.startYear, nowYear), last.endYear)}년 ~ ${last.endYear}년</span>
             </div>
-            <div class="daewoon-calc">${dirKor} · ${calcDetail}</div>
+            <div class="daewoon-calc">${dirKor === '역행' ? '뒤로 세는 방식(역행)' : '앞으로 세는 방식(순행)'} · ${calcDetail}</div>
         </div>
         <div class="daewoon-timeline">
     `;
@@ -723,11 +723,11 @@ function renderDaewoon(daewoon) {
                         <span class="daewoon-ganji">${dw.ganjiKor} (${dw.ganji})</span>
                         <span class="daewoon-range">${dw.startYear}년 ~ ${dw.endYear}년</span>
                     </div>
-                    <div class="daewoon-title">${dw.index}대운 · ${dw.title} · ${dw.sipseong} · ${dw.wunseong} · ${dw.sinsal}</div>
-                    ${v12fit ? `<div class="v12-fit-row"><span class="v12-fit ${v12fit.key}">${v12fit.label}</span><span class="v12-tap-hint">눌러서 상세 통변 보기 ›</span></div>` : ''}
+                    <div class="daewoon-title">${dw.index}대운 · ${dw.title} · ${typeof sipType === 'function' ? sipType(dw.sipseong) : dw.sipseong} · ${dw.wunseong} · ${dw.sinsal}</div>
+                    ${v12fit ? `<div class="v12-fit-row"><span class="v12-fit ${v12fit.key}">${typeof fitTagText === 'function' ? fitTagText(v12fit.key) : v12fit.label}</span><span class="v12-tap-hint">눌러서 상세 통변 보기 ›</span></div>` : ''}
                     <div class="daewoon-desc">${dw.desc}</div>
                     <div class="daewoon-years">
-                        ${(dw.years || []).filter(y => y.year >= nowYear).map(y => `<span class="daewoon-year${y.isCurrent ? ' now' : ''}"><em>${y.year}</em><b>${y.ganjiKor}</b><i>${y.sipseong} · ${y.wunseong}</i></span>`).join('')}
+                        ${(dw.years || []).filter(y => y.year >= nowYear).map(y => `<span class="daewoon-year${y.isCurrent ? ' now' : ''}"><em>${y.year}</em><b>${y.ganjiKor}</b><i>${typeof sipType === 'function' ? sipType(y.sipseong) : y.sipseong} · ${y.wunseong}</i></span>`).join('')}
                     </div>
                 </div>
             </div>
@@ -810,7 +810,7 @@ function renderExtraAnalysis(result) {
     // 12운성 의미 해설
     if (result.wunseongDetails) {
         html += '<div class="sipseong-detail-box" style="margin-top:14px;">';
-        html += '<div class="sipseong-detail-title">🌱 12운성 해설</div>';
+        html += '<div class="sipseong-detail-title">🌱 기운의 열두 단계(12운성) 해설</div>';
         html += '<div class="sipseong-detail-grid">';
         result.wunseongDetails.forEach((w, i) => {
             if (i === 3 && !hourKnown) return;
@@ -827,7 +827,7 @@ function renderExtraAnalysis(result) {
     // 12신살 의미 해설
     if (result.sinsalDetails) {
         html += '<div class="sipseong-detail-box" style="margin-top:14px;">';
-        html += '<div class="sipseong-detail-title">⚡ 12신살 해설</div>';
+        html += '<div class="sipseong-detail-title">⚡ 기질이 드러나는 살(12신살) 해설</div>';
         html += '<div class="sipseong-detail-grid">';
         result.sinsalDetails.forEach((s, i) => {
             if (i === 3 && !hourKnown) return;
@@ -844,7 +844,7 @@ function renderExtraAnalysis(result) {
     // ★ v5.2: 12신살 전체표 (년지 기준 12지지)
     if (result.allSinsal) {
         html += '<div class="sipseong-detail-box" style="margin-top:14px;">';
-        html += '<div class="sipseong-detail-title">🗺️ 12신살 전체표 (년지 기준)</div>';
+        html += '<div class="sipseong-detail-title">🗺️ 살(12신살) 전체표 — 집안·초년 자리(년지) 기준</div>';
         html += '<div class="sinsal-full-grid">';
         result.allSinsal.forEach(s => {
             html += `
@@ -861,26 +861,26 @@ function renderExtraAnalysis(result) {
     // ★ v5.2: 형·충·파·해·합 상세
     if (result.hyeongchungDetails && result.hyeongchungDetails.length > 0) {
         html += '<div class="sipseong-detail-box" style="margin-top:14px;">';
-        html += '<div class="sipseong-detail-title">⚔️ 형·충·파·해·합</div>';
+        html += '<div class="sipseong-detail-title">⚔️ 서로 맺고 부딪히는 관계(합·충·형·파·해)</div>';
         result.hyeongchungDetails.forEach(d => {
             html += `<div class="sipseong-detail-item" style="margin-top:8px;"><span class="sipseong-detail-label">${d.a} ↔ ${d.b}</span><span class="sipseong-detail-text">${(window.warmHyeongchung && window.warmHyeongchung(d)) || d.text}</span></div>`;
         });
         html += '</div>';
     } else {
         html += '<div class="sipseong-detail-box" style="margin-top:14px;">';
-        html += '<div class="sipseong-detail-title">⚔️ 형·충·파·해·합</div>';
-        html += '<div class="sipseong-detail-text">원국 안에 특별한 합·충·형·파·해가 없어요. 흔들림이 적은 대신, 새 판을 만들 때 스스로 움직여야 일이 열려요.</div></div>';
+        html += '<div class="sipseong-detail-title">⚔️ 서로 맺고 부딪히는 관계(합·충·형·파·해)</div>';
+        html += '<div class="sipseong-detail-text">타고난 원국 안에 특별한 합·충·형·파·해가 없어요. 흔들림이 적은 대신, 새 판을 만들 때 스스로 움직여야 일이 열려요.</div></div>';
     }
 
     // ★ v5.2: 육친관계
     if (result.yukchinDetails) {
         html += '<div class="sipseong-detail-box" style="margin-top:14px;">';
-        html += '<div class="sipseong-detail-title">👨‍👩‍👧‍👦 육친관계</div>';
+        html += '<div class="sipseong-detail-title">👨‍👩‍👧‍👦 가족과 인연의 자리(육친)</div>';
         html += '<div class="sipseong-detail-grid">';
         result.yukchinDetails.forEach((y, i) => {
             html += `
                 <div class="sipseong-detail-item">
-                    <span class="sipseong-detail-label">${pillarNames[i]} · ${y.sipseong}</span>
+                    <span class="sipseong-detail-label">${pillarNames[i]} · ${typeof sipType === 'function' ? sipType(y.sipseong) : y.sipseong}</span>
                     <span class="sipseong-detail-text"><strong>${y.yukchin}</strong> — ${(window.warmYukchin && window.warmYukchin(y)) || y.desc}</span>
                 </div>
             `;
@@ -915,39 +915,39 @@ function renderCompatibility(name1, result1, name2, result2, compat) {
     section.innerHTML = `
         <div class="compatibility-header">
             <div class="compatibility-score">${compat.totalScore}</div>
-            <div class="compatibility-score-label">${compat.grade} · 100점 만점</div>
+            <div class="compatibility-score-label">${compat.grade} 궁합 · 두 사람의 결 맞춤 100점 만점</div>
             <div class="compatibility-score-desc">${compat.desc}</div>
         </div>
 
         <div class="compatibility-compare">
             <div class="compared-person">
                 <div class="compared-name" style="color: #8fc3f5;">${escHtml(name1)}</div>
-                <div class="compared-title">일간: ${result1.dayGan.hangul}(${result1.dayGan.name}) · ${window.OHAENG_KOR[result1.dayGan.ohaeng]}</div>
+                <div class="compared-title">나를 뜻하는 글자(일간): ${result1.dayGan.hangul}(${result1.dayGan.name}) · ${window.OHAENG_KOR[result1.dayGan.ohaeng]}</div>
             </div>
             <div class="compared-vs">♥</div>
             <div class="compared-person">
                 <div class="compared-name" style="color: #f9a8d4;">${escHtml(name2)}</div>
-                <div class="compared-title">일간: ${result2.dayGan.hangul}(${result2.dayGan.name}) · ${window.OHAENG_KOR[result2.dayGan.ohaeng]}</div>
+                <div class="compared-title">나를 뜻하는 글자(일간): ${result2.dayGan.hangul}(${result2.dayGan.name}) · ${window.OHAENG_KOR[result2.dayGan.ohaeng]}</div>
             </div>
         </div>
 
         <div class="compatibility-bars">
             <div class="compatibility-bar-row">
-                <span class="compatibility-bar-label">오행 조화</span>
+                <span class="compatibility-bar-label">오행(나무·불·흙·쇠·물) 조화</span>
                 <div class="compatibility-bar-track">
                     <div class="compatibility-bar-fill" style="width: ${compat.ohaengScore}%"></div>
                 </div>
                 <span class="compatibility-bar-score">${compat.ohaengScore}</span>
             </div>
             <div class="compatibility-bar-row">
-                <span class="compatibility-bar-label">지지 관계</span>
+                <span class="compatibility-bar-label">속 글자(지지)의 관계</span>
                 <div class="compatibility-bar-track">
                     <div class="compatibility-bar-fill" style="width: ${compat.jiRelationScore}%"></div>
                 </div>
                 <span class="compatibility-bar-score">${compat.jiRelationScore}</span>
             </div>
             <div class="compatibility-bar-row">
-                <span class="compatibility-bar-label">오행 상생</span>
+                <span class="compatibility-bar-label">오행이 서로 살려 주는 정도</span>
                 <div class="compatibility-bar-track">
                     <div class="compatibility-bar-fill" style="width: ${compat.elementCompat}%"></div>
                 </div>
@@ -957,7 +957,7 @@ function renderCompatibility(name1, result1, name2, result2, compat) {
 
         <div class="compatibility-items" style="margin-top: 16px;">
             <div class="compatibility-item" style="border-left-color: #ec4899;">
-                <div class="compatibility-item-label">💕 일간 관계 (${compat.sipseongCompat})</div>
+                <div class="compatibility-item-label">💕 두 사람의 글자 관계 — ${typeof sipType === 'function' ? sipType(compat.sipseongCompat) : compat.sipseongCompat}</div>
                 <div class="compatibility-item-text">${compat.sipseongDesc}</div>
             </div>
             ${jiDetailsHtml}
@@ -1187,7 +1187,7 @@ function renderMonthlyGrid() {
 
     const note = $('#monthlyNote');
     if (note) {
-        note.textContent = `※ ${year}년 양력 1월~12월을 절기(節氣) 월주 기준으로 본 것이에요. 합·충·형·파·해는 원국(년지·월지·일지·시지)과의 관계예요.`;
+        note.textContent = `※ ${year}년 양력 1월~12월을 절기(節氣) 월주 기준으로 본 것이에요. 합·충·형·파·해는 타고난 여덟 글자(원국) 안에서 자리끼리 맺는 관계예요. 년지는 집안·초년, 월지는 직장·사회, 일지는 나·배우자, 시지는 자녀·말년을 봐요.`;
     }
 }
 
