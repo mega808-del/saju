@@ -1042,8 +1042,8 @@ function renderYearlyFortune(fortunes) {
                 <div class="fortune-year-header" role="button" tabindex="0" aria-label="${f.year}년 ${f.ganjiKor} 상세 보기">
                     <div class="fortune-year-title">
                         <span class="fortune-year-num">${f.year}년</span>
-                        <span class="fortune-year-ganji">${f.ganjiKor}(${f.ganji}) · ${f.sipseong} · ${f.wunseong} · ${f.sinsal}</span>
-                        ${v12yf ? `<span class="v12-fit ${v12yf.key}">${v12yf.label}</span><span class="v12-tap-hint">상세 ›</span>` : ''}
+                        <span class="fortune-year-ganji">${f.ganjiKor}(${f.ganji}) · ${typeof sipType === 'function' ? sipType(f.sipseong) : f.sipseong} · ${f.wunseong} · ${f.sinsal}</span>
+                        ${v12yf ? `<span class="v12-fit ${v12yf.key}">${typeof fitTagText === 'function' ? fitTagText(v12yf.key) : v12yf.label}</span><span class="v12-tap-hint">상세 ›</span>` : ''}
                     </div>
                     <span class="fortune-age">세는나이 ${f.age}세</span>
                 </div>
@@ -1177,11 +1177,11 @@ function renderMonthlyGrid() {
                 <span class="month-ganji">${m.ganjiKor}<em>${m.ganji}</em></span>
             </div>
             <div class="month-card-meta">
-                <span>${m.sipseong}</span>
+                <span>${typeof sipType === 'function' ? sipType(m.sipseong) : m.sipseong}</span>
                 <span>${m.wunseong}</span>
-                <span class="month-fit ${m.fit === '용신' ? 'yong' : (m.fit === '기신' ? 'gi' : '')}">${m.fit}</span>
+                <span class="month-fit ${m.fit === '용신' ? 'yong' : (m.fit === '기신' ? 'gi' : '')}">${m.fit === '용신' ? '용신(도움)' : m.fit === '기신' ? '기신(거슬림)' : m.fit === '희신' ? '희신(받침)' : m.fit}</span>
             </div>
-            <div class="month-card-ipjeol">절입 ${m.ipjeol || '—'} · 지지 ${m.jiSipseong}</div>
+            <div class="month-card-ipjeol">절기 시작 ${m.ipjeol || '—'} · 속(지지) ${typeof sipType === 'function' ? sipType(m.jiSipseong) : m.jiSipseong}</div>
             <p class="month-card-text">${m.text}</p>
         </div>`).join('');
 
