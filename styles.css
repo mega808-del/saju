@@ -1213,6 +1213,108 @@ select.form-input option {
     color: var(--text-secondary);
 }
 
+/* ★ v12.2: 한눈에 보는 핵심 총평 — 통변 맨 위 3줄 */
+.master-glance {
+    margin-bottom: 14px;
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(241, 196, 15, 0.36);
+    background: linear-gradient(180deg, rgba(241, 196, 15, 0.12), rgba(241, 196, 15, 0.04));
+}
+.master-glance .glance-title {
+    margin: 0 0 8px;
+    font-size: 0.98rem;
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    color: var(--gold-bright);
+}
+.master-glance .glance-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 0;
+    border-top: 1px dashed rgba(241, 196, 15, 0.22);
+}
+.master-glance .glance-row:first-of-type { border-top: none; padding-top: 0; }
+.master-glance .glance-tag {
+    flex: 0 0 auto;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(241, 196, 15, 0.20);
+    color: var(--gold-bright);
+    font-size: 0.74rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+.master-glance .glance-row p {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.75;
+    color: var(--text-primary, #f5f2e8);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+
+/* ★ v12.2: 올해 행동 지침 — 할 것 1 · 멈출 것 1 */
+.master-action {
+    margin-top: 16px;
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(241, 196, 15, 0.30);
+    background: rgba(255, 255, 255, 0.03);
+}
+.master-action .action-title {
+    margin: 0 0 4px;
+    font-size: 0.98rem;
+    font-weight: 900;
+    color: var(--gold-bright);
+    word-break: keep-all;
+    overflow-wrap: normal;
+    line-height: 1.45;
+}
+.master-action .action-when {
+    margin: 0 0 8px;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+}
+.master-action .action-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 9px 0;
+    border-top: 1px dashed rgba(255, 255, 255, 0.10);
+}
+.master-action .action-row p {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.7;
+    color: var(--text-primary, #f5f2e8);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+.master-action .action-tag {
+    flex: 0 0 auto;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+.master-action .action-do .action-tag { background: rgba(46, 204, 113, 0.20); color: #7ce8ae; }
+.master-action .action-stop .action-tag { background: rgba(231, 76, 60, 0.20); color: #ffa79c; }
+
+@media (max-width: 400px) {
+    .master-glance, .master-action { padding: 12px; }
+    .master-glance .glance-row,
+    .master-action .action-row { flex-direction: column; gap: 4px; }
+    .master-glance .glance-row p,
+    .master-action .action-row p { font-size: 0.92rem; line-height: 1.72; }
+}
+@media print {
+    .pr-glance { break-inside: avoid; }
+    .pr-glance p { margin: 0 0 4px; }
+}
+
 .monthly-nav {
     display: flex;
     align-items: center;

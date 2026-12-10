@@ -601,7 +601,7 @@ function displayResults(name, year, month, day, result) {
             ${yd.strengthText} (${yd.score}점)
         </div>
         <div style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.6; margin-bottom: 12px;">
-            일간 <strong>${dayGan.hangul}(${dayGan.name})</strong>의 기운을 종합해 고른 처방 오행이에요.
+            나를 나타내는 글자 <strong>${dayGan.hangul}(${dayGan.name})</strong>의 힘을 종합해 고른 도움 기운이에요.
         </div>
         <div class="sipseong-detail-grid">
             ${result.gyeokguk ? `<div class="sipseong-detail-item">
@@ -609,11 +609,11 @@ function displayResults(name, year, month, day, result) {
                 <span class="sipseong-detail-text">${result.gyeokguk}</span>
             </div>` : ''}
             <div class="sipseong-detail-item">
-                <span class="sipseong-detail-label">🔑 용신</span>
+                <span class="sipseong-detail-label">🔑 도움 기운(용신)</span>
                 <span class="sipseong-detail-text">${yd.yongshin}</span>
             </div>
             <div class="sipseong-detail-item">
-                <span class="sipseong-detail-label">✨ 희신</span>
+                <span class="sipseong-detail-label">✨ 받쳐 주는 기운(희신)</span>
                 <span class="sipseong-detail-text">${yd.heeshin}</span>
             </div>
         </div>

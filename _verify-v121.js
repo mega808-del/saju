@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════════════
-   명리안 v12.1 심층 감사 — 프로덕션 코드 아님
+   명리안 v12.2 심층 감사 — 프로덕션 코드 아님
    ----------------------------------------------------------------------
    실행: node _verify-v121.js
    ① 26개 다양한 명식(신강·신약·여름·겨울·종격·시간모름·절입일·자시 3종·남녀)
@@ -10,7 +10,7 @@
    ⑤ 두려움·단정 표현 금지어
    ⑥ 종격(從格) 판정과 처방
    ⑦ 시간모름·자시 3종·절입일 경계·궁합
-   ⑧ 배포물에 타사 앱 이름·개인정보 0 + v12.1 배포 표기
+   ⑧ 배포물에 타사 앱 이름·개인정보 0 + v12.2 배포 표기
    ══════════════════════════════════════════════════════════════════════ */
 'use strict';
 const fs = require('fs');
@@ -267,6 +267,41 @@ for (let i = 0; i < 120; i++) {
 ok(sweepN >= 110, `⑦ 전수 스윕 표본 (${sweepN})`);
 ok(sweepBad === 0, `⑦ 전수 스윕 무결성·용신 일치 (문제 ${sweepBad})`);
 
+/* ⑨ v12.2 — 3줄 핵심 총평 · 올해 행동 지침 · 모호 표현 0 */
+const GLANCE_TAGS = ['타고난 강점', '일·돈 방향', '지금 시기'];
+const doSet = new Set(), stopSet = new Set();
+const vagueHits = [];
+const VAGUE = ['여기만 조심', '큰 사건 없이', '조건이 맞을 때만', '좋기도 하고 나쁘기도', '잔잔하게 지나', '대부분 넘어가요'];
+const JARGON_OPEN = ['일간', '일지', '월지', '격국', '상신', '공망', '지장간', '원국', '억부', '조후', '통관'];
+readings.forEach(x => {
+    const html = x.html;
+    ok(html.indexOf('한눈에 보는 핵심 총평') > 0, `⑨${x.id} 핵심 총평 있음`);
+    ok(html.indexOf('한눈에 보는 핵심 총평') < html.indexOf('master-reading-lead'), `⑨${x.id} 총평이 본문 맨 위`);
+    GLANCE_TAGS.forEach(t => ok(html.indexOf('glance-tag">' + t) > 0, `⑨${x.id} 총평 ${t}`));
+    ok((html.match(/class="glance-row"/g) || []).length === 3, `⑨${x.id} 총평 3줄`);
+    ok(html.indexOf('올해 행동 지침 — 할 것 1가지 · 멈출 것 1가지') > 0, `⑨${x.id} 행동 지침 있음`);
+    const doM = /action-do"><span class="action-tag">할 것<\/span><p>([^<]+)<\/p>/.exec(html);
+    const stopM = /action-stop"><span class="action-tag">멈출 것<\/span><p>([^<]+)<\/p>/.exec(html);
+    ok(doM && doM[1].length > 12, `⑨${x.id} 할 것 1가지`);
+    ok(stopM && stopM[1].length > 12, `⑨${x.id} 멈출 것 1가지`);
+    if (doM) doSet.add(doM[1]);
+    if (stopM) stopSet.add(stopM[1]);
+    ok(html.indexOf('행동 지침') < html.indexOf('copyPromptBtn'), `⑨${x.id} 행동 지침은 복사 버튼 앞`);
+    const gl = ctx.buildGlanceSummary(x.r, { year: 2026 });
+    ok(gl.lines.length === 3 && gl.lines.every(t => t && !/undefined|NaN/.test(t)), `⑨${x.id} 총평 문장 무결성`);
+    ok(!/습니다|합니다|입니다/.test(gl.lines.join(' ')), `⑨${x.id} 총평 해요체`);
+    VAGUE.forEach(w => { if (x.text.includes(w)) vagueHits.push(`${x.id}:${w}`); });
+    x.text.split(/(?<=[.!?])\s+/).forEach(sent => {
+        const t = sent.trim();
+        JARGON_OPEN.forEach(w => { if (t.indexOf(w) === 0) vagueHits.push(`${x.id}:용어첫머리(${w})`); });
+    });
+});
+ok(doSet.size >= 6, `⑨ 할 것이 명식·세운별로 다름 (${doSet.size}종)`);
+ok(stopSet.size >= 6, `⑨ 멈출 것이 명식·세운별로 다름 (${stopSet.size}종)`);
+ok(vagueHits.length === 0, `⑨ 모호 표현·용어 첫머리 0 (${vagueHits.length}${vagueHits.length ? ': ' + vagueHits.slice(0, 4).join(', ') : ''})`);
+const cnLine = V.crossNarrative(readings[0].r, V.cross(readings[0].r, 2026))[0];
+ok(/해예요\(/.test(cnLine) && !/^\d{4}년은 [가-힣]{2} 대운/.test(cnLine), '⑨ 교차 통변 첫 문장 생활어 우선');
+
 /* ⑧ 배포물 금칙어 · 버전 표기 */
 const SHIPPED = ['index.html', 'script.js', 'saju-engine.js', 'saju-voice.js', 'saju-v12.js',
     'saju-settings.js', 'saju-insight-data.js', 'styles.css', 'sw.js', 'manifest.json',
@@ -284,11 +319,11 @@ ok(hits.length === 0, `⑧ 타사 앱 이름·개인정보 0 (${hits.join(',') |
 const indexSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const swSrc = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const voiceSrc = fs.readFileSync(path.join(root, 'saju-voice.js'), 'utf8');
-ok(indexSrc.includes('v12.1 Pro'), '⑧ 버전 배지 v12.1 Pro');
-ok(swSrc.includes('saju-pwa-20261210-v16'), '⑧ sw 캐시 v16');
-ok(indexSrc.includes('?v=12.1.0'), '⑧ 자산 쿼리 ?v=12.1.0');
-ok(voiceSrc.includes("SAJU_VOICE_VERSION = 'v12.1'"), '⑧ 통변 레이어 버전 v12.1');
-ok(fs.readFileSync(path.join(root, 'saju-v12.js'), 'utf8').includes("VERSION = 'v12.1'"), '⑧ v12 모듈 버전 v12.1');
+ok(indexSrc.includes('v12.2 Pro'), '⑧ 버전 배지 v12.2 Pro');
+ok(swSrc.includes('saju-pwa-20261210-v17'), '⑧ sw 캐시 v17');
+ok(indexSrc.includes('?v=12.2.0'), '⑧ 자산 쿼리 ?v=12.2.0');
+ok(voiceSrc.includes("SAJU_VOICE_VERSION = 'v12.2'"), '⑧ 통변 레이어 버전 v12.2');
+ok(fs.readFileSync(path.join(root, 'saju-v12.js'), 'utf8').includes("VERSION = 'v12.2'"), '⑧ v12 모듈 버전 v12.2');
 
 /* ── 결과 ── */
 console.log('─'.repeat(60));

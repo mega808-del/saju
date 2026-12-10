@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   명리안 — v12.1 Pro 「통변·실무 확장」 모듈
+   명리안 — v12.2 Pro 「통변·실무 확장」 모듈
    -------------------------------------------------------------------
    기존 saju-engine.js 의 계산값(원국·대운·세운·12운성·십성·조후 등)은
    그대로 쓰고, 그 위에 통변 층만 얹는다. 계산 기준과 표·설정·
@@ -16,7 +16,7 @@
 (function (global) {
 'use strict';
 
-const VERSION = 'v12.1';
+const VERSION = 'v12.2';
 const DOC = global.document || null;
 
 /* ────────────────────────────────────────────────
@@ -102,8 +102,8 @@ const EVENT_BY_REL = {
         '말하지 않은 것이 오해로 커져요'
     ],
     banhap: [
-        '기운이 절반만 모여 조건이 맞아야 판이 커져요',
-        '반쯤 붙은 인연이라 확정을 서두르면 흔들려요'
+        '조건이 문서로 확정돼야 일이 커지고, 구두 약속만으로는 중간에 힘이 빠져요',
+        '반쯤 붙은 인연이라 확정을 서두르면 중간에 흔들려요'
     ],
     jahyeong: [
         '같은 자리에서 스스로를 긁어 고민이 길어져요',
@@ -112,25 +112,31 @@ const EVENT_BY_REL = {
 };
 
 /* 해요체 세운 십성 문장 (엔진의 습니다체 표를 그대로 쓰지 않는다) */
+const V12_YEAR_PLAIN = {
+    '비견': '내 이름이 앞서는', '겁재': '돈과 사람이 뒤섞이는', '식신': '기술로 결과물이 남는',
+    '상관': '말과 재주가 드러나는', '편재': '큰돈이 드나드는', '정재': '계약과 고정수입이 굳는',
+    '편관': '책임이 무겁게 얹히는', '정관': '자격과 직책이 확정되는', '편인': '문서와 기술이 값을 갖는',
+    '정인': '배움과 후원이 붙는'
+};
 const V12_YEAR_SIP = {
-    '비견': '내 몫과 이름이 앞에 서는 해예요. 같이 쓰는 돈과 지분을 먼저 정해 두면 편해요.',
-    '겁재': '돈과 사람이 같은 통로로 오가는 해예요. 지인 부탁과 보증은 한 번 미루는 편이 좋아요.',
-    '식신': '기술과 생산으로 결과물을 남기는 해예요. 몸의 리듬과 식사 시간을 함께 챙기세요.',
-    '상관': '말과 재주가 밖으로 드러나는 해예요. 발언과 계약 문구가 평가를 갈라요.',
-    '편재': '밖에서 들어오는 돈과 거래가 커지는 해예요. 담보와 확장은 숫자를 확인하고 움직이세요.',
-    '정재': '고정수입과 계약이 중심이 되는 해예요. 확정된 일을 오래 끌고 가는 쪽이 남아요.',
-    '편관': '책임과 압박이 먼저 들어오는 해예요. 인사이동과 건강 검진을 함께 챙기세요.',
-    '정관': '직책과 자격이 문서로 확정되는 해예요. 절차와 기록을 갖춘 사람이 인정을 받아요.',
-    '편인': '문서와 기술이 수입의 통로가 되는 해예요. 확정되지 않은 제안은 시간을 잡아먹어요.',
-    '정인': '배움과 후원이 뒤를 받치는 해예요. 도움은 받되 결정과 서명은 직접 하세요.'
+    '비견': '같이 쓰는 돈과 지분은 시작 전에 정하고, 내 이름으로 남는 일 하나를 끝내세요.',
+    '겁재': '지인 부탁과 보증은 "일주일 뒤에 답한다"로 미루세요. 그 한 주가 손실을 막아요.',
+    '식신': '만들던 것 하나를 끝내 수입으로 바꾸고, 식사 시간은 고정하세요.',
+    '상관': '발언이 문서로 남으니 계약 문구를 직접 읽고, 회의 발언은 절반으로 줄이세요.',
+    '편재': '확장은 숫자를 확인한 뒤 절반만 하고, 담보는 늘리지 마세요.',
+    '정재': '확정된 일을 오래 끌고 가고, 수입은 자동이체로 묶으세요.',
+    '편관': '업무 범위를 문서로 정하고, 검진 날짜를 먼저 잡으세요.',
+    '정관': '절차와 기록을 갖춘 사람이 인정을 받으니, 제출 서류는 마감 사흘 전에 끝내세요.',
+    '편인': '확정되지 않은 제안은 답장하지 말고 하나만 깊게 파세요.',
+    '정인': '도움은 받되 결정과 서명은 직접 하고, 배운 것을 자격으로 바꾸세요.'
 };
 
 const V12_YONG_TEXT = {
-    yong: '용신을 보태는 운이라 막혔던 일이 풀리는 쪽으로 힘이 실려요.',
-    hee: '희신이 받쳐 주는 운이라 무리하지 않으면 이득이 남아요.',
-    gi: '기신이 들어오는 운이라 확장보다 정리와 점검이 먼저예요.',
-    gi_weak: '기신이 살짝 섞여 있어 한 번 더 확인하고 움직이는 편이 좋아요.',
-    jung: '어느 쪽도 세게 밀지 않는 운이라 하던 일을 이어 가기 좋아요.'
+    yong: '도움이 되는 기운이 들어오는 운이에요. 막혀 있던 일은 지금 풀고, 미뤄 둔 계약은 이 안에 체결하세요.',
+    hee: '받쳐 주는 기운이 들어오는 운이에요. 무리하지 않으면 이득이 남으니, 하던 일은 넓히되 지출은 그대로 두세요.',
+    gi: '거스르는 기운이 들어오는 운이에요. 새 계약·보증·투자를 멈추고 정리와 점검부터 하세요.',
+    gi_weak: '거스르는 기운이 살짝 섞인 운이에요. 결정 전에 금액과 조건을 한 번 더 확인하고 움직이세요.',
+    jung: '어느 쪽도 세게 밀지 않는 운이에요. 새로 벌이지 말고 하던 일의 마감을 앞당겨 끝내세요.'
 };
 
 /* ────────────────────────────────────────────────
@@ -402,6 +408,15 @@ function seunOf(year) {
     return { year, ganIdx: sp.ganIdx, jiIdx: sp.jiIdx, ganji: `${ganName(sp.ganIdx)}${jiName(sp.jiIdx)}`, ganjiKor: `${(global.GANS[sp.ganIdx] || {}).hangul || ''}${(global.JIJIS[sp.jiIdx] || {}).hangul || ''}` };
 }
 
+function layerShort(layer) { return String(layer == null ? '' : layer).replace('세운', '올해').replace('대운', '10년'); }
+
+function layerWord(layer) {
+    const a = String(layer).indexOf('세운') >= 0, b = String(layer).indexOf('대운') >= 0;
+    if (a && b) return '올해와 10년 흐름에서 들어오는';
+    if (a) return '올해 들어오는';
+    return '10년 흐름에서 들어오는';
+}
+
 function stemHitText(layer, ganA, partnerPos, ganB, palace, type, hwa, fitKey, st) {
     const bGanName = ganName(ganB);
     const A = ganLab(ganA), B = ganLab(ganB);
@@ -410,17 +425,17 @@ function stemHitText(layer, ganA, partnerPos, ganB, palace, type, hwa, fitKey, s
         const hwaFit = hwa && st ? fitOfOhaeng(st, hwa) : 'jung';
         const hwaNote = hwa && hwaFit === 'gi' ? ` 합해서 생긴 ${OHN[hwa]} 기운이 기신이라, 묶인 일이 편하기보다 부담으로 남아요.`
             : hwa && (hwaFit === 'yong' || hwaFit === 'hee') ? ` 합해서 생긴 ${OHN[hwa]} 기운이 이 사주에 도움이 되어, 묶인 만큼 이득이 남아요.` : '';
-        return `${layer} 천간 ${A}${J(A, '이')} 원국 ${partnerPos} ${B}${J((ganOf(bGanName) || {}).hangul || '', '과')} 합해${hwaTxt}로 묶여요. ${palace.domain} 자리에서 사람과 일이 붙어, 끊으려 해도 인연이 남아요.${hwaNote}`;
+        return `${layerWord(layer)} 글자 ${A}${J(A, '이')} 사주 글자 중 ${B}${J((ganOf(bGanName) || {}).hangul || '', '과')} 합해${hwaTxt}로 묶여요. ${palace.domain} 자리에서 사람과 일이 붙어, 끊으려 해도 인연이 남아요.${hwaNote}`;
     }
     const ev = pick(EVENT_BY_REL.chung, seedOf(layer, ganA, ganB));
-    return `${layer} 천간 ${A}${J(A, '이')} 원국 ${partnerPos} ${B}${J((ganOf(bGanName) || {}).hangul || '', '과')} 정면으로 부딪쳐요. ${palace.domain} 자리에서 ${ev}.`;
+    return `${layerWord(layer)} 글자 ${A}${J(A, '이')} 사주 글자 중 ${B}${J((ganOf(bGanName) || {}).hangul || '', '과')} 정면으로 부딪쳐요. ${palace.domain} 자리에서 ${ev}.`;
 }
 
 function branchHitText(layer, partnerPos, jiA, jiB, types, palace, fitKey) {
     const rel = types.map(t => REL_SHORT[t]).join('·');
     const main = types[0] || 'hap';
     const ev = pick(EVENT_BY_REL[main] || EVENT_BY_REL.hap, seedOf(layer, partnerPos, jiA, jiB, rel));
-    return `${layer} 지지 ${jiLab(jiA)}${J(jiLab(jiA), '이')} 원국 ${partnerPos} ${jiLab(jiB)}${J((global.JIJIS[jiB] || {}).hangul || '', '과')} ${rel}${J(rel, '으로')} 얽혀요. ${palace.domain} 자리에서 ${ev}.`;
+    return `${layerWord(layer)} 글자 ${jiLab(jiA)}${J(jiLab(jiA), '이')} 사주 글자 중 ${jiLab(jiB)}${J((global.JIJIS[jiB] || {}).hangul || '', '과')} ${rel}${J(rel, '으로')} 얽혀요. ${palace.domain} 자리에서 ${ev}.`;
 }
 
 function groupScan(entries) {
@@ -443,14 +458,14 @@ function groupScan(entries) {
 
 function groupText(g) {
     const oh = `${OHN[g.ohaeng]}(${OHH[g.ohaeng]})`;
-    const layerWords = [...new Set(g.layers.map(l => l.split(':')[0]))].join('·');
+    const layerWords = [...new Set(g.layers.map(l => l.split(':')[0]).map(l => l === '원국' ? '사주' : l))].join('·');
     const members = g.members.map(n => `${n}(${(jiOf(n) || {}).hangul || ''})`).join('·');
     const onlyNatal = g.layers.every(l => l.indexOf('원국:') === 0);
     if (g.complete) {
         if (onlyNatal) {
             return g.kind === '삼합'
-                ? `원국 안에서 ${members} 세 글자가 모두 모여 ${oh} 삼합이 이미 완성돼 있어요. 태어날 때부터 ${OHN[g.ohaeng]} 기운이 한 덩어리로 서 있어, 그 분야의 일이 크게 벌어지고 크게 마무리되는 사람이에요.`
-                : `원국 안에서 ${members} 세 글자가 다 모여 ${oh} 방합이 이미 완성돼 있어요. 한 방향으로 힘이 쏠리는 사주라, 밀어붙이는 힘이 센 대신 끝에 정리하는 습관이 필요해요.`;
+                ? `사주 글자 안에서 ${members} 세 글자가 모두 모여 ${oh} 삼합이 이미 완성돼 있어요. 태어날 때부터 ${OHN[g.ohaeng]} 기운이 한 덩어리로 서 있어, 그 분야의 일이 크게 벌어지고 크게 마무리되는 사람이에요.`
+                : `사주 글자 안에서 ${members} 세 글자가 다 모여 ${oh} 방합이 이미 완성돼 있어요. 한 방향으로 힘이 쏠리는 사주라, 밀어붙이는 힘이 센 대신 끝에 정리하는 습관이 필요해요.`;
         }
         if (g.kind === '삼합') {
             return `${layerWords}에서 ${members} 세 글자가 모두 모여 ${oh} 삼합이 완성돼요. 그동안 따로 놀던 일이 하나로 붙어 ${OHN[g.ohaeng]} 기운의 판이 제대로 열려요. 이 흐름 동안 그 분야에서 크게 움직일 자리가 생겨요.`;
@@ -520,11 +535,11 @@ function cross(result, year) {
     if (dw) {
         const srel = stemRelation(ganName(seun.ganIdx), ganName(dw.ganIdx));
         if (srel) {
-            dwSeun.stem = { type: srel.type, hwa: srel.hwa, text: `세운 천간 ${ganLab(seun.ganIdx)}${J(ganLab(seun.ganIdx), '이')} 대운 천간 ${ganLab(dw.ganIdx)}${J((ganOf(ganName(dw.ganIdx)) || {}).hangul || '', '과')} ${srel.type === 'hap' ? '합으로 묶여요' : '정면으로 부딪쳐요'}. 10년의 큰 흐름과 올해의 색이 ${srel.type === 'hap' ? '같은 방향으로 겹쳐요' : '서로 당겨요'}.` };
+            dwSeun.stem = { type: srel.type, hwa: srel.hwa, text: `올해의 글자 ${ganLab(seun.ganIdx)}${J(ganLab(seun.ganIdx), '이')} 10년 흐름의 글자 ${ganLab(dw.ganIdx)}${J((ganOf(ganName(dw.ganIdx)) || {}).hangul || '', '과')} ${srel.type === 'hap' ? '합으로 묶여요' : '정면으로 부딪쳐요'}. 10년의 큰 흐름과 올해의 색이 ${srel.type === 'hap' ? '같은 방향으로 겹쳐요' : '서로 당겨요'}.` };
         }
         const rels = branchRelations(seun.jiIdx, dw.jiIdx);
         if (rels.length) {
-            dwSeun.branch = { types: rels.map(r => r.type), text: `세운 지지 ${jiLab(seun.jiIdx)}${J(jiLab(seun.jiIdx), '이')} 대운 지지 ${jiLab(dw.jiIdx)}${J((jiOf(jiName(dw.jiIdx)) || {}).hangul || '', '과')} ${rels.map(r => REL_SHORT[r.type]).join('·')}${J(rels.map(r => REL_SHORT[r.type]).join('·'), '으로')} 얽혀요. 10년의 판과 올해의 사건이 같은 자리에서 만나요.` };
+            dwSeun.branch = { types: rels.map(r => r.type), text: `올해의 글자 ${jiLab(seun.jiIdx)}${J(jiLab(seun.jiIdx), '이')} 10년 흐름의 글자 ${jiLab(dw.jiIdx)}${J((jiOf(jiName(dw.jiIdx)) || {}).hangul || '', '과')} ${rels.map(r => REL_SHORT[r.type]).join('·')}${J(rels.map(r => REL_SHORT[r.type]).join('·'), '으로')} 얽혀요. 10년의 판과 올해의 사건이 같은 자리에서 만나요.` };
         }
     }
 
@@ -556,8 +571,8 @@ function cross(result, year) {
 function crossNarrative(result, cr) {
     const paras = [];
     const sip = cr.seunSipseong;
-    let s1 = `${cr.year}년은 ${cr.seun.ganjiKor}(${cr.seun.ganji}) ${sip}의 해예요. ${V12_YEAR_SIP[sip] || ''}`;
-    if (cr.dw) s1 += ` 지금은 ${cr.dw.index}대운 ${cr.dw.ganjiKor} 안이고, 이 대운은 ${cr.dwFit.label}이에요. ${cr.dwFit.text}`;
+    let s1 = `${cr.year}년은 ${V12_YEAR_PLAIN[sip] || sip} 해예요(${cr.seun.ganjiKor} · ${sip}). ${V12_YEAR_SIP[sip] || ''}`;
+    if (cr.dw) s1 += ` 지금은 ${cr.dw.ganjiKor} 10년(${cr.dw.startYear}~${cr.dw.endYear}년) 안이고, 이 흐름은 ${cr.dwFit.label}이에요. ${cr.dwFit.text}`;
     paras.push(s1);
 
     const strong = cr.branchHits.find(h => h.main === 'chung' || h.main === 'hyeong' || h.main === 'pa' || h.main === 'hae') ||
@@ -574,7 +589,7 @@ function crossNarrative(result, cr) {
         : strong && strong.main === 'hyeong'
             ? '말과 서류에서 트집이 잡히기 쉬우니 구두 약속을 문서로 남기고, 감정이 올라올 때는 하루를 두세요.'
             : cr.seunFit.key === 'gi'
-                ? '기신이 들어오는 해예요. 그래서 새로 벌이기보다 이미 가진 것을 정리하고 지키는 쪽이 남아요.'
+                ? '거스르는 기운이 들어오는 해예요(기신). 그래서 새로 벌이기보다 이미 가진 것을 정리하고 지키는 쪽이 남아요.'
                 : '기회가 보이는 일은 미루지 말고, 수익과 책임의 범위를 문서로 확정해 두세요.';
     paras.push(closeLine);
     return paras;
@@ -584,14 +599,14 @@ function crossNarrative(result, cr) {
    6. 실전 길흉살 · 12운성 궁성
    ──────────────────────────────────────────────── */
 const V12_SINSAL = {
-    '천을귀인': { hanja: '天乙貴人', kind: '길', text: '막힌 일이 사람의 손에서 풀려요. 서류·소개·연결로 위기를 넘기는 자리예요.' },
-    '문창귀인': { hanja: '文昌貴人', kind: '길', text: '글과 말로 인정받아요. 시험·기획·강의에서 결과가 남아요.' },
-    '학당귀인': { hanja: '學堂貴人', kind: '길', text: '배우고 가르치는 자리에서 힘이 나요. 자격과 연구로 신분이 바뀌어요.' },
-    '백호대살': { hanja: '白虎大殺', kind: '주의', text: '힘이 한꺼번에 터지는 자리예요. 몸을 다치거나 수술할 일이 생기는 대신, 위기에서 남이 못 하는 일을 해내요. 급한 성질을 다스리면 큰 힘이 돼요.' },
-    '괴강살': { hanja: '魁罡殺', kind: '주의', text: '결단이 빠르고 카리스마가 있어요. 혼자 밀어붙이면 조직에서 부딪히니, 결정 전에 한 사람의 검토를 거치세요.' },
-    '양인살': { hanja: '陽刃殺', kind: '주의', text: '추진력이 칼날처럼 서 있어요. 기술과 전문성으로 쓰면 권력이 되고, 감정으로 쓰면 관재와 수술이 돼요.' },
-    '원진살': { hanja: '怨嗔殺', kind: '주의', text: '이유 없이 서로 서운해하고 말이 꼬여요. 가까운 사이일수록 거리와 돈을 분명히 하세요.' },
-    '귀문관살': { hanja: '鬼門關殺', kind: '주의', text: '신경이 예민하고 직관이 강해요. 확인하지 않은 의심이 관계를 먼저 끊으니, 물어보고 넘기세요.' }
+    '천을귀인': { hanja: '天乙貴人', kind: '길', text: '막힌 일이 사람의 손에서 풀리는 살이에요. 서류·소개·연결로 위기를 넘기니, 막히면 혼자 풀지 말고 아는 사람에게 먼저 물어보세요.' },
+    '문창귀인': { hanja: '文昌貴人', kind: '길', text: '글과 말로 인정받는 살이에요. 시험·기획·강의에서 결과가 남으니, 배운 것을 글로 남기세요.' },
+    '학당귀인': { hanja: '學堂貴人', kind: '길', text: '배우고 가르치는 자리에서 힘이 나는 살이에요. 자격과 연구로 신분이 바뀌니, 올해 안에 자격 하나를 따 두세요.' },
+    '백호대살': { hanja: '白虎大殺', kind: '주의', text: '힘이 한꺼번에 터지는 살이에요. 급한 성질을 다스리면 위기에서 남이 못 하는 일을 해내요. 대신 운전과 운동은 천천히 하고, 몸에 이상이 느껴지면 미루지 말고 검진하세요.' },
+    '괴강살': { hanja: '魁罡殺', kind: '주의', text: '결단이 빠르고 사람을 끄는 힘이 센 살이에요. 혼자 밀어붙이면 조직에서 부딪히니, 결정 전에 한 사람 검토를 거치세요.' },
+    '양인살': { hanja: '陽刃殺', kind: '주의', text: '추진력이 칼날처럼 서 있는 살이에요. 기술과 전문성에 쓰면 권한이 되고, 감정에 쓰면 충돌이 돼요. 화가 날 때는 결정을 하루 미루세요.' },
+    '원진살': { hanja: '怨嗔殺', kind: '주의', text: '이유 없이 서로 서운해하는 살이에요. 가까운 사이일수록 거리와 돈을 분명히 하세요. 서운한 말은 그 자리에서 짧게 꺼내세요.' },
+    '귀문관살': { hanja: '鬼門關殺', kind: '주의', text: '신경이 예민하고 직관이 강한 살이에요. 확인하지 않은 의심이 관계를 먼저 끊으니, 묻고 넘기세요.' }
 };
 const CHEONEUL = { '甲': ['丑', '未'], '戊': ['丑', '未'], '庚': ['丑', '未'], '乙': ['子', '申'], '己': ['子', '申'], '丙': ['亥', '酉'], '丁': ['亥', '酉'], '辛': ['寅', '午'], '壬': ['卯', '巳'], '癸': ['卯', '巳'] };
 const MUNCHANG = { '甲': ['巳'], '乙': ['午'], '丙': ['申'], '丁': ['酉'], '戊': ['申'], '己': ['酉'], '庚': ['亥'], '辛': ['子'], '壬': ['寅'], '癸': ['卯'] };
@@ -664,18 +679,18 @@ function sinsal(result) {
 
 /* 12운성 — 엔진 계산값(calc12Wunseong)은 그대로 쓰고, 화면 문장만 해요체로 새로 쓴다. */
 const V12_WUN = {
-    '장생': '새로 태어나 자라나는 자리예요. 배우고 시작하는 힘이 살아 있어요.',
-    '목욕': '몸을 씻고 단장하는 자리예요. 감정과 인상이 앞서 사람을 끌어요.',
-    '관대': '옷을 갖춰 입고 나서는 자리예요. 사회에 이름을 걸고 나갈 힘이 있어요.',
-    '건록': '제 몫의 땅을 받은 자리예요. 스스로 벌어 자립하는 힘이 단단해요.',
-    '제왕': '기운이 가장 높은 자리예요. 밀어붙이는 힘이 세고 자존심도 함께 세져요.',
-    '쇠': '기운이 줄어드는 자리예요. 속도를 낮추고 지키는 쪽이 편해요.',
-    '병': '기운이 시드는 자리예요. 몸과 마음을 쉬게 해야 다음이 보여요.',
-    '사': '기운이 멈춘 자리예요. 욕심을 비우면 오히려 판이 넓어져요.',
-    '묘': '기운을 창고에 넣은 자리예요. 드러내기보다 모으는 쪽이 맞아요.',
-    '절': '기운이 끊겼다가 다시 이어지는 자리예요. 끝과 시작이 한 자리에 있어요.',
-    '태': '새 생명이 배어 있는 자리예요. 아직 겉으로 드러나지 않지만 가능성이 커요.',
-    '양': '낳을 준비를 마친 자리예요. 받쳐 주는 사람과 환경에서 힘이 나와요.'
+    '장생': '새로 시작하는 힘이 붙는 단계예요. 새 일은 첫 달에 작게라도 시작하면 살아나요.',
+    '목욕': '몸을 씻고 단장하는 단계예요. 새 사람을 만나기 전에 보이는 것부터 정리하세요.',
+    '관대': '옷을 갖춰 입고 나서는 단계예요. 맡을 일이 생기면 범위를 문서로 확인하고 시작하세요.',
+    '건록': '제 몫의 땅을 받은 단계예요. 내 힘으로 버는 구조라, 맡긴 일은 중간 점검 날짜를 정하세요.',
+    '제왕': '기운이 가장 높은 단계예요. 밀어붙이는 힘이 세니, 결정 전에 한 사람 검토를 거치세요.',
+    '쇠': '기운이 줄어드는 단계예요. 새 일은 하나만 남기고 나머지는 정리 목록에 올리세요.',
+    '병': '기운이 시드는 단계예요. 일정을 20% 줄이고 잠을 먼저 채우세요.',
+    '사': '기운이 멈춘 단계예요. 끝낼 일 목록을 만들고 이번 주에 하나씩 지우세요.',
+    '묘': '기운을 창고에 넣은 단계예요. 해지·정산·취소 서류를 이번 달 안에 끝내세요.',
+    '절': '기운이 끊겼다가 다시 이어지는 단계예요. 이전 방식을 그대로 쓰면 막히니, 순서를 바꿔 보세요.',
+    '태': '새 생명이 배어 있는 단계예요. 계획을 밖에 말하지 말고 준비물부터 채우세요.',
+    '양': '낳을 준비를 마친 단계예요. 도움은 받되 결정과 서명은 직접 하세요.'
 };
 
 const PALACE_WUN_TEXT = {
@@ -730,11 +745,11 @@ function johuWarmText(result, st) {
    7. 격국 성패 · 제화 구조
    ──────────────────────────────────────────────── */
 const SANG_SIN = {
-    bigyeop: { need: ['재성', '관성'], text: '비겁이 넘치는 격은 재성으로 힘을 쓸 곳을 주거나 관성으로 세워야 해요.' },
-    siksang: { need: ['인성', '재성'], text: '식상이 강한 격은 인성으로 재주를 다듬거나 재성으로 결과를 돈으로 바꿔야 해요.' },
-    jaeseong: { need: ['식상', '관성'], text: '재성이 강한 격은 식상으로 재원을 만들거나 관성으로 재물을 지켜야 해요.' },
-    gwansung: { need: ['인성', '재성'], text: '관성이 강한 격은 인성으로 압박을 문서로 넘기거나 재성으로 관을 받쳐야 해요.' },
-    insung: { need: ['관성', '재성'], text: '인성이 강한 격은 관성으로 배움을 자리로 만들거나 재성으로 생각을 결과로 바꿔야 해요.' }
+    bigyeop: { need: ['재성', '관성'], text: '내 힘이 넘치는 구조예요. 돈이 되는 일로 방향을 주거나(재성) 책임 있는 자리로 세워야(관성) 힘이 성과로 바뀌어요.' },
+    siksang: { need: ['인성', '재성'], text: '재능이 밖으로 넘치는 구조예요. 배움과 문서로 다듬거나(인성) 결과를 돈으로 바꿔야(재성) 재능이 남아요.' },
+    jaeseong: { need: ['식상', '관성'], text: '돈과 일이 몸보다 많은 구조예요. 기술로 돈을 만들거나(식상) 규칙으로 지켜야(관성) 새지 않아요.' },
+    gwansung: { need: ['인성', '재성'], text: '책임과 압박이 많은 구조예요. 문서와 자격으로 넘기거나(인성) 돈으로 받쳐야(재성) 버틸 수 있어요.' },
+    insung: { need: ['관성', '재성'], text: '배움과 생각이 많은 구조예요. 그 배움을 자리로 만들거나(관성) 결과로 바꿔야(재성) 세상에 남아요.' }
 };
 
 function structures(result) {
@@ -750,23 +765,23 @@ function structures(result) {
     const out = [];
 
     if (n('상관') >= 1 && inn >= 1) {
-        out.push({ key: '상관패인', name: '상관패인(傷官佩印)', state: '성립', text: `상관 ${n('상관')}자에 인성 ${inn}자가 붙어 재주를 다듬는 구조예요. 말과 기술이 앞서 나가려는 것을 배움과 문서가 붙잡아 줘요. 자격·연구·강의처럼 '정리된 전문성'으로 쓰면 강하고, 감정으로 쓰면 구설이 돼요.` });
+        out.push({ key: '상관패인', name: '상관패인(傷官佩印)', state: '성립', text: `말과 재주가 앞서는 사람에게 배움과 문서가 브레이크를 걸어 주는 구조예요(상관패인). 상관 ${n('상관')}자에 인성 ${inn}자가 붙어, 말이 먼저 나가려는 것을 기록과 자격이 붙잡아 줘요. 자격·연구·강의처럼 정리된 전문성으로 쓰면 강하고, 감정으로 쓰면 구설이 돼요.` });
     }
     if (gwan >= 1 && inn >= 1) {
-        out.push({ key: '살인상생', name: '살인상생(殺印相生)', state: '성립', text: `관성 ${gwan}자에 인성 ${inn}자가 붙어, 그 압박을 문서와 자격으로 바꿔요. 윗사람의 요구가 셀수록 자격증·계약서·보고서가 방패가 돼요. 편관이 있으면 이 구조가 특히 또렷해요.` });
+        out.push({ key: '살인상생', name: '살인상생(殺印相生)', state: '성립', text: `압박을 문서와 자격으로 바꿔 버티는 구조예요(살인상생). 관성 ${gwan}자에 인성 ${inn}자가 붙어, 윗사람의 요구가 셀수록 자격증·계약서·보고서가 방패가 돼요. 편관이 있으면 이 구조가 더 또렷해요.` });
     }
     if (n('식신') >= 1 && n('편관') >= 1) {
-        out.push({ key: '식신제살', name: '식신제살(食神制殺)', state: '성립', text: `편관 ${n('편관')}자에 식신 ${n('식신')}자가 붙어, 그 압박을 기술과 결과물로 눌러요. 맞서 싸우기보다 '잘 만든 결과'로 이기는 방식이라, 실력이 곧 협상력이 돼요.` });
+        out.push({ key: '식신제살', name: '식신제살(食神制殺)', state: '성립', text: `압박을 결과물로 눌러 이기는 구조예요(식신제살). 편관 ${n('편관')}자에 식신 ${n('식신')}자가 붙어, 맞서 싸우기보다 잘 만든 결과로 이겨요. 실력이 곧 협상력이 돼요.` });
     }
     if (big >= 2 && sik >= 1) {
-        out.push({ key: '비겁생식상', name: '비겁생식상(比劫生食傷)', state: '성립', text: `비겁 ${big}자의 힘이 식상 ${sik}자로 빠져나가는 구조예요. 사람을 모아 일을 만들고 결과물로 남기는 쪽이 맞아요. 힘을 안으로만 쓰면 고집으로 남고, 밖으로 쓰면 성과가 돼요.` });
+        out.push({ key: '비겁생식상', name: '비겁생식상(比劫生食傷)', state: '성립', text: `사람을 모아 결과물로 남기는 구조예요(비겁생식상). 비겁 ${big}자의 힘이 식상 ${sik}자로 빠져나가요. 힘을 안으로만 쓰면 고집이 되고, 밖으로 쓰면 성과가 돼요.` });
     }
     if (jae >= 3 && !isStrong) {
-        out.push({ key: '재다신약', name: '재다신약(財多身弱)', state: big >= 1 ? '보완됨' : '주의', text: `돈과 일이 몸보다 많아요. 비겁이 ${big}자 ${big >= 1 ? '있어 동업·가족·동료의 힘으로 감당할 수 있어요. 혼자 다 떠안지 말고 몫을 나누세요.' : '거의 없어 혼자 감당하면 몸과 돈이 같이 상해요. 일의 양과 지출 상한을 먼저 정하세요.'}` });
+        out.push({ key: '재다신약', name: '재다신약(財多身弱)', state: big >= 1 ? '보완됨' : '주의', text: `돈과 일이 몸보다 많은 구조예요(재다신약). 비겁이 ${big}자 ${big >= 1 ? '있어 동업·가족·동료의 힘으로 감당할 수 있어요. 혼자 다 떠안지 말고 몫을 나누세요.' : '거의 없어 혼자 감당하면 몸과 돈이 같이 상해요. 일의 양과 지출 상한을 먼저 정하세요.'}` });
     }
     if (n('상관') >= 1 && n('정관') >= 1) {
         const resolved = inn >= 1;
-        out.push({ key: '상관견관', name: '상관견관(傷官見官)', state: resolved ? '제화됨' : '주의', text: resolved ? `상관 ${n('상관')}자와 정관 ${n('정관')}자가 같이 떴지만 인성 ${inn}자가 사이를 정리해요. 규칙과 재주가 부딪히는 자리에서 문서와 자격으로 풀어요.` : `상관 ${n('상관')}자와 정관 ${n('정관')}자가 같이 떠 규칙과 재주가 부딪혀요. 윗사람·관청과 정면충돌하기 쉬우니, 말과 서류를 한 번 더 확인하세요.` });
+        out.push({ key: '상관견관', name: '상관견관(傷官見官)', state: resolved ? '제화됨' : '주의', text: resolved ? `규칙과 재주가 부딪히는 구조인데 배움이 사이를 정리해 줘요(상관견관). 상관 ${n('상관')}자와 정관 ${n('정관')}자가 같이 떴지만 인성 ${inn}자가 중간에서 풀어요. 규칙과 재주가 부딪히는 자리에서는 문서와 자격으로 말하세요.` : `규칙과 재주가 부딪히는 구조예요(상관견관). 상관 ${n('상관')}자와 정관 ${n('정관')}자가 같이 떠서 윗사람·관청과 정면충돌하기 쉬워요. 말과 서류를 한 번 더 확인하세요.` });
     }
 
     /* 격국 성패 */
@@ -792,21 +807,21 @@ function structures(result) {
     if (jong) {
         out.unshift({
             key: 'jonggyeok', name: jong.name, state: '성립',
-            text: `${jong.text} 이 구조에서는 세력을 눌러 보는 처방(기신 ${jong.gi.map(o => OHN[o]).join('·')})을 줄이고, 같은 방향으로 힘을 실어 주는 쪽이 격을 살려요.`
+            text: `한 세력이 사주의 절반을 넘어 그 방향을 따라가는 구조예요(종격). ${jong.text} 이 구조에서는 세력을 눌러 보는 처방(기신 ${jong.gi.map(o => OHN[o]).join('·')})을 줄이고, 같은 방향으로 힘을 실어 주는 쪽이 격을 살려요.`
         });
     }
     let seongpae;
     if (jong) {
         seongpae = {
-            state: '성격(成格) · 종격',
-            text: `격국은 ${result.gyeokguk}이지만 일간의 뿌리가 약하고 ${jong.group} 세력이 원국의 절반을 넘는 ${jong.label}이에요. 상신을 따로 찾기보다 그 세력이 흐르는 방향을 그대로 쓰는 쪽이 격을 살려요.`
+            state: '세력을 따라 격이 서는 구조(성격·종격)',
+            text: `격은 ${result.gyeokguk}이지만 나를 받쳐 주는 뿌리가 약하고 ${jong.group} 세력이 사주의 절반을 넘어요(${jong.label}). 그래서 격을 살리는 힘을 따로 찾기보다 그 세력이 흐르는 방향을 그대로 쓰는 쪽이 맞아요.`
         };
     } else if (present.length) {
-        seongpae = { state: '성격(成格)', text: `격국은 ${result.gyeokguk}이고, 상신인 ${present.join('·')}${J(present.join('·'), '이')} 있어 격이 서요. ${need.text}` };
+        seongpae = { state: '격이 서는 구조(성격)', text: `격이 서는 구조예요(성격). 격은 ${result.gyeokguk}이고, 격을 살려 주는 힘(상신)인 ${present.join('·')}${J(present.join('·'), '이')} 있어요. ${need.text}` };
     } else if (hiddenHave.length) {
-        seongpae = { state: '성격(成格) · 지장간 보완', text: `격국은 ${result.gyeokguk}이고, 상신인 ${hiddenHave.join('·')}이 겉으로는 안 보이지만 지장간에 깔려 있어요. ${need.text} 이 힘을 습관과 환경으로 끌어올리면 격이 살아나요.` };
+        seongpae = { state: '속에 힘이 깔려 격이 서는 구조(성격)', text: `겉으로는 안 보여도 속에 힘이 깔려 격이 서는 구조예요(성격). 격은 ${result.gyeokguk}이고, 격을 살려 주는 힘(상신)인 ${hiddenHave.join('·')}이 사주 글자 속(지장간)에 있어요. ${need.text} 이 힘을 습관과 환경으로 끌어올리면 격이 살아나요.` };
     } else {
-        seongpae = { state: '파격(破格) 보완', text: `격국은 ${result.gyeokguk}인데 상신인 ${need.need.join('·')}이 드러나지 않아요. ${need.text} 없는 상신은 습관과 환경으로 채워야 해요.` };
+        seongpae = { state: '격을 살릴 힘을 채워야 하는 구조(파격 보완)', text: `격은 잡혔지만 그 격을 살려 줄 힘이 겉에 없는 구조예요(파격 보완). 격은 ${result.gyeokguk}인데 격을 살려 주는 힘(상신)인 ${need.need.join('·')}이 드러나지 않아요. ${need.text} 없는 힘은 습관과 환경으로 채워야 해요.` };
     }
 
     return { list: out, seongpae, group };
@@ -816,16 +831,16 @@ function structures(result) {
    8. 일진(日辰)
    ──────────────────────────────────────────────── */
 const ILJIN_SIP = {
-    '비견': '내 몫과 이름이 앞서는 날이에요. 공동 비용은 먼저 나눠 두면 편해요.',
+    '비견': '내 몫과 이름이 앞서는 날이에요. 공동 비용은 오늘 안에 나눠 두세요.',
     '겁재': '돈과 사람이 같이 움직이는 날이에요. 지인 부탁은 오늘만 미뤄도 손실을 줄여요.',
-    '식신': '먹고 즐기는 자리가 잘 맞는 날이에요. 결과물 하나를 끝내기에 좋아요.',
-    '상관': '말이 잘 나오는 날이라 발언이 약이 되기도 하고 독이 되기도 해요.',
-    '편재': '밖으로 나가 사람을 만날수록 기회가 생기는 날이에요. 씀씀이는 미리 정해 두세요.',
-    '정재': '숫자를 맞추기 좋은 날이에요. 계약서와 영수증을 정리해 보세요.',
-    '편관': '압박이 먼저 들어오는 날이에요. 급한 결정보다 순서를 정하는 쪽이 이겨요.',
-    '정관': '서류와 절차가 힘을 발휘하는 날이에요. 제출과 신고에 좋아요.',
-    '편인': '혼자 정리하고 공부하기 좋은 날이에요. 확정되지 않은 제안은 미루세요.',
-    '정인': '도움을 받기 좋은 날이에요. 배움과 상담, 서류 검토에 힘이 실려요.'
+    '식신': '먹고 즐기는 자리가 잘 맞는 날이에요. 미뤄 둔 결과물 하나를 오늘 끝내세요.',
+    '상관': '말이 잘 나오는 날이에요. 중요한 말은 오전에 하고, 감정이 실린 말은 하루 묵혔다가 다시 하세요.',
+    '편재': '밖으로 나가 사람을 만날수록 기회가 생기는 날이에요. 쓸 돈은 나가기 전에 정해 두세요.',
+    '정재': '숫자를 맞추기 좋은 날이에요. 계약서와 영수증을 오늘 정리하세요.',
+    '편관': '압박이 먼저 들어오는 날이에요. 급한 결정보다 순서를 정하는 쪽이 이겨요. 지시는 문서로 받으세요.',
+    '정관': '서류와 절차가 힘을 발휘하는 날이에요. 제출과 신고는 오전에 끝내세요.',
+    '편인': '혼자 정리하고 공부하기 좋은 날이에요. 확정되지 않은 제안은 오늘 답하지 마세요.',
+    '정인': '도움을 받기 좋은 날이에요. 배움·상담·서류 검토를 오늘 잡으세요.'
 };
 
 function parseDate(str) {
@@ -866,8 +881,8 @@ function iljin(result, dateStr) {
     const good = rels.find(r => r.type === 'hap' || r.type === 'banhap');
 
     const lines = [ILJIN_SIP[sipseong] || ''];
-    if (good) lines.push(`${good.where === '대운' || good.where === '세운' ? good.where : '원국 ' + good.where} ${jiOf(good.ji) ? jiLab(global.JIJIS.findIndex(j => j.name === good.ji)) : good.ji}${josaJi(good.ji, '과')} 합이 걸려 사람과 일이 묶이는 날이에요. 약속과 계약을 잡기 좋아요.`);
-    if (caution) lines.push(`${caution.where === '대운' || caution.where === '세운' ? caution.where : '원국 ' + caution.where} ${jiOf(caution.ji) ? jiLab(global.JIJIS.findIndex(j => j.name === caution.ji)) : caution.ji}${josaJi(caution.ji, '과')} ${REL_SHORT[caution.type]}${J(REL_SHORT[caution.type], '이')} 걸려 그 자리에 마찰이 생겨요. 이동과 약속 시간을 여유 있게 잡으세요.`);
+    if (good) lines.push(`${good.where === '대운' ? '10년 흐름' : good.where === '세운' ? '올해' : '사주 ' + good.where} ${jiOf(good.ji) ? jiLab(global.JIJIS.findIndex(j => j.name === good.ji)) : good.ji}${josaJi(good.ji, '과')} 합이 걸려 사람과 일이 묶이는 날이에요. 약속과 계약을 잡기 좋아요.`);
+    if (caution) lines.push(`${caution.where === '대운' ? '10년 흐름' : caution.where === '세운' ? '올해' : '사주 ' + caution.where} ${jiOf(caution.ji) ? jiLab(global.JIJIS.findIndex(j => j.name === caution.ji)) : caution.ji}${josaJi(caution.ji, '과')} ${REL_SHORT[caution.type]}${J(REL_SHORT[caution.type], '이')} 걸려 그 자리에 마찰이 생겨요. 이동과 약속 시간을 여유 있게 잡으세요.`);
     if (gm.hit) lines.push(gm.text);
     lines.push(`이날의 기운은 ${fit.label}이에요. ${fit.text}`);
 
@@ -905,7 +920,8 @@ function crossHTML(result, year, options) {
             <div>
                 <p class="v12-kicker">3중 교차</p>
                 <h3 class="v12-title">${year}년 ${cr.seun.ganjiKor} <span class="v12-sub">(${cr.seun.ganji})</span></h3>
-                <p class="v12-line">${cr.dw ? `대운 ${cr.dw.index}대운 ${cr.dw.ganjiKor} ${cr.dw.startYear}~${cr.dw.endYear}년` : (year < (result.daewoon.daewoons[0] || {}).startYear ? '아직 첫 대운이 시작되기 전' : '대운 계산 범위 밖')}</p>
+                <p class="v12-line">${cr.dw ? `10년 흐름 ${cr.dw.ganjiKor} · ${cr.dw.startYear}~${cr.dw.endYear}년` : (year < (result.daewoon.daewoons[0] || {}).startYear ? '아직 첫 10년 흐름이 시작되기 전' : '10년 흐름 계산 범위 밖')}</p>
+                <p class="v12-line v12-help">올해 들어오는 두 글자가 10년 흐름과 사주 글자에 어떻게 붙고 부딪히는지 봅니다.</p>
             </div>
             <div class="v12-badges">${fitTag(cr.seunFit)}${cr.dw ? fitTag(cr.dwFit) : ''}</div>
         </div>
@@ -920,11 +936,11 @@ function crossHTML(result, year, options) {
         <div class="v12-grid">
             <div class="v12-block">
                 <h4 class="v12-block-title">천간이 만나는 자리</h4>
-                ${stems.length ? stems.map(h => `<p class="v12-hit"><b>${esc(h.layer)} ${esc(ganLab(h.aGan))} × 원국 ${esc(h.partner)} ${esc(ganLab(h.bGan))}</b><span class="v12-tag small">${h.type === 'hap' ? '천간합' : '천간충'}</span><br>${esc(h.text)}</p>`).join('') : '<p class="v12-muted">천간에 합이나 충이 걸리지 않아요. 겉으로 드러나는 일은 잔잔하게 지나가요.</p>'}
+                ${stems.length ? stems.map(h => `<p class="v12-hit"><b>${esc(layerShort(h.layer))} ${esc(ganLab(h.aGan))} × 사주 ${esc(h.partner)} ${esc(ganLab(h.bGan))}</b><span class="v12-tag small">${h.type === 'hap' ? '천간합' : '천간충'}</span><br>${esc(h.text)}</p>`).join('') : '<p class="v12-muted">천간에 합이나 충이 걸리지 않아요. 겉으로 드러나는 일은 작게 지나가니, 서류와 약속의 기본만 지키면 돼요.</p>'}
             </div>
             <div class="v12-block">
                 <h4 class="v12-block-title">지지가 얽히는 자리</h4>
-                ${hits.length ? hits.map(h => `<p class="v12-hit"><b>${esc(h.layer)} ${esc(jiLab(h.aJi))} × 원국 ${esc(h.partner)} ${esc(jiLab(h.bJi))}</b> <span class="v12-tag small">${h.types.map(t => REL_SHORT[t]).join('·')}</span><br>${esc(h.text)}</p>`).join('') : '<p class="v12-muted">지지에 합·충·형·파·해가 걸리지 않아요. 원국의 자리가 그대로 유지돼요.</p>'}
+                ${hits.length ? hits.map(h => `<p class="v12-hit"><b>${esc(layerShort(h.layer))} ${esc(jiLab(h.aJi))} × 사주 ${esc(h.partner)} ${esc(jiLab(h.bJi))}</b> <span class="v12-tag small">${h.types.map(t => REL_SHORT[t]).join('·')}</span><br>${esc(h.text)}</p>`).join('') : '<p class="v12-muted">지지에 합·충·형·파·해가 걸리지 않아요. 자리가 흔들리지 않는 해라서, 하던 일을 이어 가며 마감을 앞당기면 남아요.</p>'}
             </div>
         </div>
 
@@ -943,22 +959,24 @@ function yongshinHTML(result) {
     const st = yongshin(result);
     const yd = result.yongshinData || {};
     const row = (label, value, note) => `<div class="v12-ys-row"><span class="v12-ys-label">${esc(label)}</span><span class="v12-ys-value">${esc(value)}</span><p class="v12-ys-note">${esc(note)}</p></div>`;
+    const PRIO_PLAIN = { '억부': '힘의 균형', '조후': '몸의 온도', '통관': '막힌 다리', '종격': '세력 따라가기' };
     return `
     <div class="v12-card">
         <div class="v12-card-head">
             <div>
                 <p class="v12-kicker">용신 입체 판정</p>
                 <h3 class="v12-title">${esc(yd.strengthText || '')} ${yd.score != null ? `<span class="v12-sub">${yd.score}점</span>` : ''}</h3>
+                <p class="v12-line v12-help">나를 나타내는 글자의 힘이 센지 약한지부터 보고, 이 사주를 편하게 해 주는 기운을 고릅니다.</p>
             </div>
-            <div class="v12-badges">${tag('우선 ' + st.priority, 'prio')}${tag('용신 ' + OHN[st.eokbu], 'fit-yong')}</div>
+            <div class="v12-badges">${tag('우선 ' + (PRIO_PLAIN[st.priority] || st.priority), 'prio')}${tag('도움 기운 ' + OHN[st.eokbu], 'fit-yong')}</div>
         </div>
-        ${row(st.jong ? '종격용신' : '억부용신', `${OHN[st.eokbu]}(${OHH[st.eokbu]})`, st.jong
+        ${row(st.jong ? '세력을 따르는 처방(종격용신)' : '힘의 균형 처방(억부용신)', `${OHN[st.eokbu]}(${OHH[st.eokbu]})`, st.jong
             ? '뿌리가 약하고 한 세력이 원국의 절반을 넘어, 그 세력을 따라가는 처방을 먼저 봐요.'
-            : `일간의 힘을 고르는 처방이에요. ${st.priority === '억부' ? '이 사주에서는 억부가 먼저예요.' : '조후를 푼 뒤에 힘을 싣는 처방이에요.'}`)}
-        ${row('조후용신', st.johu.need ? `${OHN[st.johu.need]}(${OHH[st.johu.need]})` : '—', johuWarmText(result, st))}
-        ${row('통관용신', st.tonggwan ? `${OHN[st.tonggwan]}(${OHH[st.tonggwan]})` : '—', st.tonggwanText)}
-        ${row('희신', st.heeshin ? OHN[st.heeshin] : '—', '용신을 옆에서 받쳐 주는 기운이에요. 결정을 굳히는 자리에 두면 좋아요.')}
-        ${row('기신', st.gisin.map(o => OHN[o]).join('·') || '—', '이 기운이 강한 시기에는 확장·투기·과음을 먼저 줄이세요.')}
+            : `나를 나타내는 글자의 힘을 고르는 처방이에요. ${st.priority === '억부' ? '이 사주에서는 힘의 균형(억부)을 먼저 봐요.' : '몸의 온도를 먼저 맞춘 뒤에 힘을 싣는 처방이에요.'}`)}
+        ${row('계절의 한난 처방(조후용신)', st.johu.need ? `${OHN[st.johu.need]}(${OHH[st.johu.need]})` : '—', johuWarmText(result, st))}
+        ${row('막힌 다리 처방(통관용신)', st.tonggwan ? `${OHN[st.tonggwan]}(${OHH[st.tonggwan]})` : '—', st.tonggwanText)}
+        ${row('받쳐 주는 기운(희신)', st.heeshin ? OHN[st.heeshin] : '—', '도움 기운을 옆에서 받쳐 주는 기운이에요. 결정을 굳히는 자리에 두면 좋아요.')}
+        ${row('줄일 기운(기신)', st.gisin.map(o => OHN[o]).join('·') || '—', '이 기운이 강한 시기에는 확장·투기·과음을 먼저 줄이세요.')}
         <div class="v12-priority">
             <h4 class="v12-block-title">우선순위 판단</h4>
             <p>${esc(st.priorityText)}</p>
@@ -970,8 +988,9 @@ function gongmangSinsalHTML(result) {
     const gm = gongmang(result);
     const list = sinsal(result);
     const wun = wunseongPalaces(result);
+    const POS_PLAIN = { '년지': '년 자리(집안·초년)', '월지': '월 자리(직장·사회)', '일지': '일 자리(나·배우자)', '시지': '시 자리(자녀·말년)' };
     const palaceText = gm.natalHits.length
-        ? gm.natalHits.map(h => `<p class="v12-hit"><b>${esc(h.pos)} ${esc(jiLab(global.JIJIS.findIndex(j => j.name === h.ji)))}</b> <span class="v12-tag small">${esc(h.basis)} 기준 공망</span><br>${esc(h.palace)} 자리에 공망이 걸려, 그 자리의 인연과 재산은 문서와 현금으로 확정해 두는 쪽이 좋아요.</p>`).join('')
+        ? gm.natalHits.map(h => `<p class="v12-hit"><b>${esc(POS_PLAIN[h.pos] || h.pos)} ${esc(jiLab(global.JIJIS.findIndex(j => j.name === h.ji)))}</b> <span class="v12-tag small">${esc(h.basis)} 기준 공망</span><br>${esc(h.palace)} 자리에 공망이 걸려, 그 자리의 인연과 재산은 문서와 현금으로 확정해 두는 쪽이 좋아요.</p>`).join('')
         : `<p class="v12-muted">원국 네 자리에는 공망이 걸리지 않았어요. 비어 있는 자리 없이 기본은 갖춰져 있어요.</p>`;
     const resolveText = gm.resolved.length
         ? `<p class="v12-resolve">합으로 풀린 자리 — ${gm.resolved.map(r => `${r.ji}(${r.with.join('·')})`).join(', ')}. 비어 있던 자리에 사람과 돈이 붙어 실제 일이 돼요(해공).</p>` : '';
@@ -984,6 +1003,7 @@ function gongmangSinsalHTML(result) {
             <div>
                 <p class="v12-kicker">공망 · 실전 신살 · 12운성</p>
                 <h3 class="v12-title">비어 있는 자리와 실제로 작동하는 살</h3>
+                <p class="v12-line v12-help">사주에서 힘이 비어 결과가 늦게 오는 자리(공망)와, 성격과 사건에 또렷하게 드러나는 살(신살)을 봅니다.</p>
             </div>
         </div>
 
@@ -1001,6 +1021,7 @@ function gongmangSinsalHTML(result) {
 
         <div class="v12-block">
             <h4 class="v12-block-title">12운성과 궁성</h4>
+            <p class="v12-line v12-help">기운이 자라고, 절정을 지나 쉬는 흐름을 열두 단계로 나눈 것이 12운성이고, 그것이 어느 자리(초년·사회·배우자·말년)에 놓였는지 봅니다.</p>
             <div class="v12-wun-grid">
                 ${wun.map(w => `<div class="v12-wun-item"><span class="v12-wun-pillar">${esc(w.pillar)} · ${esc(w.palace)}</span><b>${esc(w.name)}</b><p>${esc(w.text)}</p></div>`).join('')}
             </div>
@@ -1073,9 +1094,9 @@ function detailBodyHTML(result, year) {
     if (branches.some(h => h.main === 'chung')) pointList.push('충이 걸린 자리는 옮기고 바꾸는 일이 생겨요. 순서를 정해 하나씩 처리하고, 이사·이직은 서류와 날짜를 먼저 확정하세요.');
     if (branches.some(h => h.main === 'hyeong')) pointList.push('형은 말과 서류에서 트집이 잡혀요. 구두 약속을 문서로 남기고 계약서 문구를 직접 확인하세요.');
     if (branches.some(h => h.main === 'hap') || groups.length) pointList.push('합이 붙은 자리는 사람과 돈이 묶여요. 인연은 좋지만 정산 시점과 지분을 처음에 정해야 오래가요.');
-    if (st.priority === '조후' && st.johu.need) pointList.push(`조후가 급한 사주라 ${OHN[st.johu.need]} 기운을 일상에 두세요. 방위·색·계절을 가까이하는 것만으로도 체감이 달라져요.`);
-    if (cr.seunGm && cr.seunGm.hit) pointList.push('세운 지지가 공망에 들어요. 그 자리의 일은 결과가 늦게 오니, 문서와 현금으로 확정해 두세요.');
-    if (!pointList.length) pointList.push('크게 부딪히는 자리가 없어요. 지금 하는 일을 이어 가며 실력을 쌓기 좋은 해예요.');
+    if (st.priority === '조후' && st.johu.need) pointList.push(`몸의 온도(조후)가 급한 사주라 ${OHN[st.johu.need]} 기운을 일상에 두세요. 방위·색·계절을 가까이하는 것만으로도 체감이 달라져요.`);
+    if (cr.seunGm && cr.seunGm.hit) pointList.push('올해의 글자가 비어 있는 자리(공망)에 들어요. 그 자리의 일은 결과가 늦게 오니, 문서와 현금으로 확정해 두세요.');
+    if (!pointList.length) pointList.push('크게 부딪히는 자리가 없어요. 새 판을 벌이기보다 하던 일의 마무리에 쓰세요. 올해 끝낼 일 하나를 정해 마감일을 달력에 박으세요.');
 
     const yearChips = (cr.dw ? Array.from({ length: 10 }, (_, i) => cr.dw.startYear + i) : [year])
         .map(y => `<button type="button" class="v12-year-chip${y === year ? ' active' : ''}" data-detail-year="${y}">${y}</button>`).join('');
@@ -1085,7 +1106,7 @@ function detailBodyHTML(result, year) {
             <div>
                 <p class="v12-kicker">대운 × 세운 × 원국</p>
                 <h2 class="v12-sheet-title">${year}년 ${esc(cr.seun.ganjiKor)} <span class="v12-sub">(${esc(cr.seun.ganji)})</span></h2>
-                <p class="v12-line">${cr.dw ? `${cr.dw.index}대운 ${esc(cr.dw.ganjiKor)} · ${cr.dw.startYear}~${cr.dw.endYear}년 · ${cr.dw.startAgeLabel || cr.dw.startAge}~${cr.dw.endAge}세` : (year < (result.daewoon.daewoons[0] || {}).startYear ? '아직 첫 대운이 시작되기 전' : '대운 계산 범위 밖')}</p>
+                <p class="v12-line">${cr.dw ? `10년 흐름 ${esc(cr.dw.ganjiKor)} · ${cr.dw.startYear}~${cr.dw.endYear}년 · ${cr.dw.startAgeLabel || cr.dw.startAge}~${cr.dw.endAge}세` : (year < (result.daewoon.daewoons[0] || {}).startYear ? '아직 첫 10년 흐름이 시작되기 전' : '10년 흐름 계산 범위 밖')}</p>
                 <p class="v12-line v12-won">원국 ${activePillars(result).map((p, i) => `<span class="v12-won-item">${PALACES[i].key} ${p.gan.name}${p.ji.name}</span>`).join('<span class="v12-won-dot">·</span>')}</p>
             </div>
             <button type="button" class="v12-sheet-close" data-close-detail aria-label="닫기">✕</button>
@@ -1097,13 +1118,13 @@ function detailBodyHTML(result, year) {
 
         <section class="v12-sheet-block">
             <h3 class="v12-block-title">천간</h3>
-            ${stems.length ? stems.map(h => `<p class="v12-hit"><b>${esc(h.layer)} ${esc(ganLab(h.aGan))} × ${esc(h.partner)} ${esc(ganLab(h.bGan))}</b> <span class="v12-tag small">${h.type === 'hap' ? '천간합' : '천간충'}</span><br>${esc(h.text)}</p>`).join('') : '<p class="v12-muted">천간에 합·충이 없어요.</p>'}
+            ${stems.length ? stems.map(h => `<p class="v12-hit"><b>${esc(layerShort(h.layer))} ${esc(ganLab(h.aGan))} × 사주 ${esc(h.partner)} ${esc(ganLab(h.bGan))}</b> <span class="v12-tag small">${h.type === 'hap' ? '천간합' : '천간충'}</span><br>${esc(h.text)}</p>`).join('') : '<p class="v12-muted">천간에 합·충이 없어요.</p>'}
         </section>
         <section class="v12-sheet-block">
             <h3 class="v12-block-title">지지</h3>
-            ${branches.length ? branches.map(h => `<p class="v12-hit"><b>${esc(h.layer)} ${esc(jiLab(h.aJi))} × ${esc(h.partner)} ${esc(jiLab(h.bJi))}</b> <span class="v12-tag small">${h.types.map(t => REL_SHORT[t]).join('·')}</span><br>${esc(h.text)}</p>`).join('') : '<p class="v12-muted">지지에 얽힘이 없어요.</p>'}
+            ${branches.length ? branches.map(h => `<p class="v12-hit"><b>${esc(layerShort(h.layer))} ${esc(jiLab(h.aJi))} × 사주 ${esc(h.partner)} ${esc(jiLab(h.bJi))}</b> <span class="v12-tag small">${h.types.map(t => REL_SHORT[t]).join('·')}</span><br>${esc(h.text)}</p>`).join('') : '<p class="v12-muted">지지에 얽힘이 없어요.</p>'}
         </section>
-        ${cr.dwSeun.stem || cr.dwSeun.branch ? `<section class="v12-sheet-block"><h3 class="v12-block-title">대운과 세운 사이</h3>
+        ${cr.dwSeun.stem || cr.dwSeun.branch ? `<section class="v12-sheet-block"><h3 class="v12-block-title">10년 흐름과 올해 사이</h3>
             ${cr.dwSeun.stem ? `<p class="v12-hit">${esc(cr.dwSeun.stem.text)}</p>` : ''}
             ${cr.dwSeun.branch ? `<p class="v12-hit">${esc(cr.dwSeun.branch.text)}</p>` : ''}</section>` : ''}
         <section class="v12-sheet-block">
@@ -1324,6 +1345,16 @@ function memoOfState() {
 }
 
 /* ── A4 리포트 ── */
+/* A4 리포트 맨 앞 — 통변과 같은 3줄 총평을 그대로 싣는다 */
+function printGlanceHTML(r, year) {
+    if (!global.buildGlanceSummary) return '';
+    try {
+        const g = global.buildGlanceSummary(r, { year });
+        const labels = ['타고난 강점', '일·돈 방향', '지금 시기'];
+        return `<section class="pr-block pr-glance"><h2>한눈에 보는 핵심 총평</h2>${g.lines.map((t, i) => `<p><b>${labels[i]}</b> — ${esc(t)}</p>`).join('')}</section>`;
+    } catch (e) { return ''; }
+}
+
 function buildPrintHTML() {
     if (!STATE) return '';
     const r = STATE.result;
@@ -1357,6 +1388,8 @@ function buildPrintHTML() {
             <h2>사주팔자 · 만세력</h2>
             ${manse}
         </section>
+
+        ${printGlanceHTML(r, year)}
 
         <section class="pr-block">
             <h2>핵심 요약</h2>

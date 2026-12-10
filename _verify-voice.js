@@ -50,7 +50,7 @@ CASES.forEach(c => {
     const secs = (html.match(/<section class="master-block">/g) || []).length;
     ok(secs === 6, `${c.label} 통변 6개 항목 (${secs})`);
     ok(text.includes('공망은'), `${c.label} 공망 반영`);
-    ok(text.includes('원국의 관계는') || text.includes('합·충·형·파·해를 만들지 않아요'), `${c.label} 대운-원국 관계 명시`);
+    ok(text.includes('사주 여덟 글자와 맺는 관계는') || text.includes('합·충·형·파·해를 만들지 않아요'), `${c.label} 대운-원국 관계 명시`);
     ok(text.length > 1800, `${c.label} 분량 충분 (${text.length}자)`);
     const paras = [...html.matchAll(/<p>([\s\S]*?)<\/p>/g)].map(m => plain(m[1]));
     const seen = new Set(); let dup = 0;
@@ -98,8 +98,8 @@ CASES.slice(0, 4).forEach(c => {
     ok(shown.length >= 2, `${c.label} 대운 카드 ${shown.length}개`);
     shown.forEach(d => {
         dwTexts.add(d.desc);
-        if (!/(용신|기신)/.test(d.desc)) ok(false, `${c.label} ${d.index}대운 용신·기신 명시`);
-        if (!/(원국의 관계는|합·충·형·파·해를 만들지 않아요|원국 네 자리 어디와도)/.test(d.desc)) ok(false, `${c.label} ${d.index}대운 원국 관계 명시`);
+        if (!/(용신|기신|도움이 되는 기운|거스르는 기운)/.test(d.desc)) ok(false, `${c.label} ${d.index}대운 용신·기신 명시`);
+        if (!/(사주 여덟 글자와 맺는 관계는|합·충·형·파·해를 만들지 않아요|사주 어느 자리와도)/.test(d.desc)) ok(false, `${c.label} ${d.index}대운 원국 관계 명시`);
         if (STIFF.some(w => d.desc.includes(w))) ok(false, `${c.label} ${d.index}대운 단정형 잔재`);
     });
     ok(true, `${c.label} 대운 카드 문구 검사`);

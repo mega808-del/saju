@@ -1,8 +1,8 @@
 'use strict';
-/* ★ v12.1: 종격 판정·통변 문체 정리·용신 일원화 배포 — 캐시 이름을 올린다
+/* ★ v12.2: 모호한 풀이·용어 전면 개편(3줄 핵심 총평·행동 지침) — 캐시 이름을 올린다
    (v11.1 방식 유지: 모든 요청을 HTTP 캐시(max-age 600초)까지 건너뛰어 네트워크에서 새로 받는다).
    네트워크가 실패하면 마지막으로 저장된 사본으로 동작한다(오프라인 지원 유지). */
-const CACHE = 'saju-pwa-20261210-v16';
+const CACHE = 'saju-pwa-20261210-v17';
 const ASSETS = ['./', './index.html', './styles.css', './saju-pwa-share.css',
     './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './calendar.svg',
     './vendor-kor-lunar.min.js', './vendor-lunar-adapter.js', './pinch-zoom.js',

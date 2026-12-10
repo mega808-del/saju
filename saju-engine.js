@@ -2160,9 +2160,9 @@ function jonggyeokInfo(dayGan, pillars, hourKnown = true) {
         group: domGroup,
         yong, hee, gi,
         domCnt, secondCnt, total, root,
-        text: `일간 ${dayGan.hangul}(${dayGan.name})에 뿌리가 거의 없고 ${domGroup} 세력이 원국 ${total}자 가운데 ${domCnt}자를 차지해요. `
-            + `이렇게 한쪽으로 쏠린 구조는 부족한 기운을 억지로 채우기보다 큰 세력을 따라가는 쪽(종격·從格)이 편해요. `
-            + `그래서 ${OHAENG_KOR[yong]} 기운을 용신으로, ${OHAENG_KOR[hee]} 기운을 희신으로 봐요.`
+        text: `나를 나타내는 글자(일간) ${dayGan.hangul}(${dayGan.name})에 뿌리가 거의 없고, ${domGroup} 세력이 사주 글자 ${total}자 가운데 ${domCnt}자를 차지해요. `
+            + `이렇게 한쪽으로 쏠린 구조는 부족한 기운을 억지로 채우기보다 큰 세력을 따라가는 쪽(종격)이 편해요. `
+            + `그래서 ${OHAENG_KOR[yong]} 기운을 도움 기운(용신)으로, ${OHAENG_KOR[hee]} 기운을 받쳐 주는 기운(희신)으로 봐요.`
     };
 }
 
