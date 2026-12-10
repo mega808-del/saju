@@ -1983,7 +1983,7 @@ body.settings-open { overflow: hidden; }
 .v12-sheet-overlay {
     position: fixed;
     inset: 0;
-    z-index: 2400;
+    z-index: 12000;   /* 줌 툴바(9999)·토스트(10000)보다 위 — 시트 머리가 가려지지 않게 */
     display: none;
     align-items: flex-end;
     justify-content: center;
