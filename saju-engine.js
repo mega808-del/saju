@@ -340,7 +340,8 @@ function resolveBirthTime(y, m, d, hourVal, options = {}) {
             longitudeCorrection: Math.round(lonCorr * 10) / 10,
             equationOfTime: Math.round(eot * 10) / 10,
             solarCorrection: solarShift,
-            method: precise ? (eot ? '정밀 진태양시(출생지 경도+균시차)' : '출생지 경도 보정(균시차 미적용)') : '원광만세력 기준 (동경 127.5° −30분 · 균시차 미적용)',
+            precise,
+            method: precise ? (eot ? '정밀 태양시 보정(출생지 경도+균시차)' : '출생지 경도 보정') : '동경 127.5° 기준 −30분 · 균시차 미적용',
             equationOfTimeApplied: !!eot
         }
     };
@@ -399,11 +400,11 @@ function generateDaewoonDesc(ganIdx, jiIdx, dayGanIdx, decadeIdx) {
 }
 
 /* ═══════════════════════════════════════════
-   ★ v6.0 대운(大運) 엔진 — 원광만세력 기준
+   ★ v6.0 대운(大運) 엔진
    1) 기산: 실제 12월절 절입 '날짜'와 출생 '날짜'의 차이 (시각 제외)
       - 순행(양남·음녀): 다음 절입일 - 출생일
       - 역행(음남·양녀): 출생일 - 이전 절입일
-      - ★ v11.1: 원광만세력처럼 연·월·일의 달력 날짜 수 차이만 센다(같은 날이면 0일).
+      - ★ v11.1: 연·월·일의 달력 날짜 수 차이만 센다(같은 날이면 0일).
         시각(분)은 startAge 판정에 쓰지 않고 참고값(diffMinutes)으로만 남긴다.
    2) 대운수: 3일 = 1년 — 날짜 수 ÷ 3.
       첫 번째 대운은 소수점 첫째 자리까지 버림 표기(예: 7.3), 두 번째 대운부터는 반올림 정수 + 10×순번.
@@ -431,7 +432,7 @@ function findAdjacentJeolgi(birthDate, isForward) {
     return best;
 }
 
-/* 대운수 산출 — 원광만세력: 절입일과 출생일의 '날짜 수' 차이(시각 제외) ÷ 3 = 대운수
+/* 대운수 산출 — 절입일과 출생일의 '날짜 수' 차이(시각 제외) ÷ 3 = 대운수
    - 첫 대운은 소수점 첫째 자리까지 버림(startAgeDecimal, 예: 7.3), 두 번째 대운부터는 반올림 정수 + 10×순번
    - startAge(정수)는 대운 시작 연도(출생연도+대운수-1) 계산에 쓰는 값이라 반올림 정수로 유지한다. */
 function calcDaewoonStartAge(birthDate, isForward, dateBasis) {
@@ -441,7 +442,7 @@ function calcDaewoonStartAge(birthDate, isForward, dateBasis) {
     }
     // 참고용 분 단위 차이(표시·검증용). 대운수 판정에는 쓰지 않는다.
     const diffMinutes = Math.abs(Math.round((jeolgi.getTime() - birthDate.getTime()) / 60000));
-    // ★ v11.1: 원광만세력과 같이 시각을 빼고 연·월·일 날짜 수만 센다.
+    // ★ v11.1: 시각을 빼고 연·월·일 날짜 수만 센다.
     //   기준 날짜 = 보정된 출생일(solarDate, 자시로 옮긴 날짜가 아님)의 Y-M-D.
     const basis = (dateBasis instanceof Date && !isNaN(dateBasis.getTime())) ? dateBasis : birthDate;
     const by = basis.getFullYear(), bm = basis.getMonth() + 1, bd = basis.getDate();
@@ -451,8 +452,8 @@ function calcDaewoonStartAge(birthDate, isForward, dateBasis) {
     const quotient = Math.floor(startAgeExact);
     const remainderDays = diffDays - quotient * 3;
     const startAgeMonths = Math.round(remainderDays * 4);          // 1일 = 4개월
-    const startAgeDecimal = Math.max(1, Math.floor(startAgeExact * 10) / 10);   // 원광만세력 첫 대운 표기(소수점 버림 · 최소 1세, v11.6 A7)
-    let startAge = Math.round(startAgeExact);                       // 원광만세력: 두 번째 대운부터 반올림값
+    const startAgeDecimal = Math.max(1, Math.floor(startAgeExact * 10) / 10);   // 첫 대운 표기(소수점 버림 · 최소 1세, v11.6 A7)
+    let startAge = Math.round(startAgeExact);                       // 두 번째 대운부터 반올림값
     if (!isFinite(startAge) || startAge < 1) startAge = 1;
     return { startAge, startAgeExact, startAgeDecimal, startAgeMonths, diffMinutes, diffDays, quotient, remainderDays, jeolgiDate: jeolgi, dateBasis: basis };
 }
@@ -511,7 +512,7 @@ function calcDaewoon(birthYear, birthMonth, birthDay, hour, gender, yearGanIdx, 
     for (let i = 0; i < 10; i++) {   // ★ v11.6(A1): 100년(10대운)까지 생성 — 85~100세도 현재 대운이 끊기지 않는다
         const startAge = daewoonStartAge + i * 10;
         const endAge = startAge + 9;                        // 한국 나이 10년
-        // ★ v11.1: 원광만세력 표기 — 1대운만 소수점 대운수(7.3), 2대운부터 반올림 정수(17, 27…)
+        // ★ v11.1: 대운 표기 — 1대운만 소수점 대운수(7.3), 2대운부터 반올림 정수(17, 27…)
         const startAgeLabel = i === 0 ? start.startAgeDecimal.toFixed(1) : String(startAge);
         const startAgeDisplay = i === 0 ? start.startAgeDecimal : startAge;
         const startYear = birthYear + startAge - 1;         // 출생연도 = 1세 → 대운수 4면 3년 뒤 시작
@@ -2074,7 +2075,7 @@ function calc12Sinsal(baseJiIdx, targetJiIdx) {
     return SINSAL_12_LIST[offset];
 }
 
-/* ★ v8.1: 천을귀인만세력 대조 — 60갑자 납음오행(納音五行).
+/* ★ v8.1: 60갑자 납음오행(納音五行) 표.
    한 쌍(2갑자)마다 하나의 납음이 붙는다. 30쌍을 순서대로 둔다. */
 const NAEUM_60 = [
     { ko: '해중금', hanja: '海中金', ohaeng: 'metal' }, { ko: '노중화', hanja: '爐中火', ohaeng: 'fire' },
@@ -2199,8 +2200,8 @@ function calculateSaju(inputYear, inputMonth, inputDay, hour, gender, calType = 
     // ★ v7.6: 입력 벽시계 → 표준시(서머타임·역사 표준시) → 진태양시(경도·균시차)를 분리한다.
     const timeInfo = resolveBirthTime(solarYear, solarMonth, solarDay, hourKnown ? hourVal : null, options);
     const stdDate = timeInfo.stdDate;
-    // ★ v11.1: 자시 규칙 3종 — 원광만세력 기본(조자시)
-    //   jojasi  : 23:00부터 다음날 일주·시주 (조자시) — 원광만세력 기본값
+    // ★ v11.1: 자시 규칙 3종 — 기본은 조자시
+    //   jojasi  : 23:00부터 다음날 일주·시주 (조자시) — 기본값
     //   yajasi  : 23:00~24:00은 그날 일주 유지, 시주만 다음날 일간의 자시 (일주 당일)
     //   midnight: 00:00에 일주가 바뀌고, 23:00~24:00 시주는 그날 일간 기준 (자정분일)
     const jasiKind = (jasiRule === 'midnight' || jasiRule === 'yajasi') ? jasiRule : 'jojasi';
@@ -2223,13 +2224,13 @@ function calculateSaju(inputYear, inputMonth, inputDay, hour, gender, calType = 
     const pillars = [yearPillar, monthPillar, dayPillar, hourPillar];
     const ohaengCount = countOhaeng(pillars, hourKnown);
     const sipseongs = pillars.map((p,i) => i===3&&!hourKnown?'미상':calcSipseong(dayPillar.ganIdx, p.ganIdx));
-    // ★ v11.2: 지지 십성 — 각 지지의 본기(정기) 천간을 일간과 대조한다(원광만세력 표기와 동일).
+    // ★ v11.2: 지지 십성 — 각 지지의 본기(정기) 천간을 일간과 대조한다.
     //   예) 癸 일간 · 戌(戊)→정관, 丑(己)→편관, 亥(壬)→겁재, 午(丁)→편재
     const jiSipseongs = pillars.map((p,i) => i===3&&!hourKnown?'미상':calcSipseong(dayPillar.ganIdx, JI_BONGI[p.jiIdx]));
     pillars.forEach((p,i) => { p.jiSipseong = jiSipseongs[i]; });
 
     // ★ v7.6: 대운 기산은 야자시로 옮긴 날짜가 아니라 실제 출생 순간(stdDate)을 쓴다.
-    // ★ v11.1: 날짜 수 계산은 보정된 출생일(solarDate)의 Y-M-D를 쓴다(원광만세력 기준).
+    // ★ v11.1: 날짜 수 계산은 보정된 출생일(solarDate)의 Y-M-D를 쓴다.
     const daewoon = calcDaewoon(solarYear, solarMonth, solarDay, hour, gender, yearPillar.ganIdx, monthPillar, dayPillar.ganIdx, timeInfo.stdDate, yearPillar.jiIdx, timeInfo.solarDate);
 
     const wunseongs = pillars.map(p => calc12Wunseong(dayPillar.ganIdx, p.jiIdx));
@@ -2417,7 +2418,7 @@ function buildFortuneJSON(result, inputMeta) {
 }
 
 /* ═══════════════════════════════════════════
-   ★ v5.5: 자동 만세력 (천을귀인·원광만세력 동일 시각 규칙 기준)
+   ★ v5.5: 자동 만세력 (동경 127.5° −30분 · 정밀 절기 · 조자시 기준)
    - calculateSaju와 동일 파이프라인 사용: 동경 135° 표준시(KST) ·
      정밀 절기 입절(황경 315° 입춘 연주 판정) · 야자시분일/자정분일 · 12월절 대운 기산
    - 만세력 표 구성: 천간(+십성) / 지지(+12운성) / 지장간(+십성) / 12신살 + 대운수
@@ -2458,7 +2459,7 @@ function buildManseHTML(result, options = {}) {
     html += '</tr>';
 
     // 2. 지지 (한자 + 오행 색칩 → 지지 십성 → 12운성 봉법·거법) — colPillars[i]는 원본 P[3-i] (시,일,월,년)
-    //   ★ v11.2: 천간 아래 십성이 있듯 지지 바로 아래에도 지지 본기 십성을 둔다(원광만세력 배열).
+    //   ★ v11.2: 천간 아래 십성이 있듯 지지 바로 아래에도 지지 본기 십성을 둔다.
     html += '<tr><td class="manse-rl" scope="row">지지</td>';
     colPillars.forEach((p, i) => {
         const jiSip = (result.jiSipseongs && result.jiSipseongs[3 - i]) || calcSipseong(dayGanIdx, JI_BONGI[p.jiIdx]);
@@ -2469,7 +2470,7 @@ function buildManseHTML(result, options = {}) {
     });
     html += '</tr>';
 
-    // 2-1. 납음오행 (천을귀인만세력 대조 항목)
+    // 2-1. 납음오행
     html += '<tr><td class="manse-rl" scope="row">납음</td>';
     colPillars.forEach((p, i) => {
         const nm = result.naeums[3 - i];
@@ -2508,7 +2509,7 @@ function buildManseHTML(result, options = {}) {
             <span class="manse-meta-item">📐 대운수 ${typeof dw.startAgeLabel === 'string' ? dw.startAgeLabel : dw.startAge}세${typeof dw.diffDays === 'number' ? ` (기산 ${Math.round(dw.diffDays * 100) / 100}일 ÷ 3 = ${dw.startAgeExact.toFixed(2)}년 · 첫 대운 ${dw.startAgeLabel}세${dw.daewoons[1] ? ` · 2대운 ${dw.daewoons[1].startAge}세부터 10년 단위` : ''})` : ''} ${dirKor}${cdw ? ` · 현재 ${cdw.ganjiKor}운(${typeof cdw.startAgeLabel === 'string' ? cdw.startAgeLabel : cdw.startAge}~${cdw.endAge}세)` : ''}</span>
             <span class="manse-meta-item">🕐 ${jasiKor} · 정밀 절기 입절</span>
             <span class="manse-meta-item">🌱 12운성 봉법(일간 기준)·거법(각 주 천간 기준) · 납음오행</span>
-            ${result.timeMeta ? `<span class="manse-meta-item">🌞 ${result.timeMeta.method} · 경도 ${result.timeMeta.longitudeCorrection}분 · ${result.timeMeta.equationOfTimeApplied ? `균시차 ${result.timeMeta.equationOfTime}분` : '균시차 미적용'} · ${result.timeMeta.dstApplied ? '서머타임 적용' : '표준시'}</span>` : ''}
+            ${result.timeMeta ? `<span class="manse-meta-item">🌞 ${result.timeMeta.method}${result.timeMeta.precise ? ` · 경도 ${result.timeMeta.longitudeCorrection}분${result.timeMeta.equationOfTimeApplied ? ` · 균시차 ${result.timeMeta.equationOfTime}분` : ' · 균시차 미적용'}` : ''} · ${result.timeMeta.dstApplied ? '서머타임 적용' : '표준시'}</span>` : ''}
         </div>`;
 
     return html;
@@ -4201,7 +4202,7 @@ const MASTER_READING_SYSTEM_PROMPT = [
     '당신은 50년 동안 임상과 고전을 함께 다뤄 온 명리 상담가입니다. 앱이 계산해 둔 원국·십성·십이운성·오행 분포·대운·세운·월운 값을 그대로 인용해서, 사람이 바로 읽고 쓸 수 있는 말로 풀어 줍니다.',
     '',
     '[데이터 처리]',
-    '1. 원광만세력·천을귀인과 같은 정밀 로직으로 산출된 값을 그대로 씁니다.',
+    '1. 정밀 만세력 로직으로 산출된 값을 그대로 씁니다.',
     '2. 주어진 사주 정보는 검증된 기준값이므로 재계산하거나 간지를 바꾸지 않습니다.',
     '3. 첫 문단에서 원국 간지와 일간, 신강약·용신을 한 번만 짚습니다.',
     '',
@@ -4865,7 +4866,7 @@ window.calcDaewoonStartAge = calcDaewoonStartAge;
 window.OHAENG_KOR = OHAENG_KOR;
 window.OHAENG_NAMES = OHAENG_NAMES;
 /* ★ v12.0: 확장 모듈(saju-v12.js)이 같은 계산값을 그대로 쓰도록 기본 자료·헬퍼를 노출한다.
-   계산 로직은 한 줄도 바꾸지 않는다(원광만세력 기준 유지). */
+   계산 로직은 한 줄도 바꾸지 않는다. */
 window.GANS = GANS;
 window.JIJIS = JIJIS;
 window.JI_BONGI = JI_BONGI;

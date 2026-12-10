@@ -1,4 +1,4 @@
-/* v8.2 — 3개 표본 × 3회 + 천을귀인 대조·대운/세운 모순 자체 테스트
+/* v8.2 — 3개 표본 × 3회 + 만세력 대조·대운/세운 모순 자체 테스트
    1차: 앞뒤 모순 / 2차: 비유·중복·상투어 / 3차: 차별성·경계값·출력 무결성 */
 'use strict';
 const fs = require('fs');
@@ -165,7 +165,7 @@ ok(prompt.system.includes('재물 판정은') && prompt.system.includes('유머�
 ok(prompt.system.includes('공망') && prompt.payload['공망'], '3차 프롬프트 공망 계약');
 ok(prompt.payload['구조_지장간'] && prompt.payload['구조_대운'].현재, '3차 프롬프트 구조 페이로드');
 
-/* ── 4차: 천을귀인만세력 대조 + 대운·세운 앞뒤 모순 ── */
+/* ── 4차: 만세력 대조 + 대운·세운 앞뒤 모순 ── */
 const rT = ctx.calculateSaju(1990, 6, 7, 10.5, 'male', 'solar');
 ok(rT.wunseongsGeo.length === 4 && rT.wunseongsGeo.join('|') === '목욕|태|장생|제왕', '4차 12운성 거법(각 주 천간 기준)');
 ok(rT.naeums.map(x => x.ko).join('|') === '노방토|양류목|금박금|사중토', '4차 60갑자 납음오행');

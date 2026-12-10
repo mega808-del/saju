@@ -1,4 +1,4 @@
-/* v11.1 검증 — 원광만세력 100% 일치 (대운수 날짜 수 기준·첫 대운 소수점 / 조자시 기본 / 기준 표기 / UI·PWA)
+/* v11.1 검증 — 계산 기준 일치 (대운수 날짜 수 기준·첫 대운 소수점 / 조자시 기본 / 기준 표기 / UI·PWA)
    프로덕션 코드 아님. node _verify-v111.js */
 'use strict';
 const fs = require('fs');
@@ -15,20 +15,20 @@ const out = [];
 function ok(c, label) { c ? (pass++, out.push('PASS ' + label)) : (fail++, out.push('FAIL ' + label)); }
 const calc = (...a) => ctx.calculateSaju(...a);
 
-/* 1) 원광만세력 공개 검증 사례: 1990-06-15 남 (역학동 원광만세력 대조)
+/* 1) 공개 검증 사례: 1990-06-15 남
       - 다음 절기 소서까지 날짜 수 22일 → 22 ÷ 3 = 7.3 (첫 대운 소수점)
       - 첫 대운 1996년 7세(경오년 1세 기준) · 2대운 17세 2006년 · 3대운 27세 2016년 */
 const anchor = calc(1990, 6, 15, 12, 'male', 'solar');
 const adw = anchor.daewoon;
-ok(adw.diffDays === 22, `원광 사례 날짜 수 22일 (실제 ${adw.diffDays}일)`);
-ok(adw.startAgeLabel === '7.3' && adw.startAgeDecimal === 7.3, `원광 사례 첫 대운수 7.3 (실제 ${adw.startAgeLabel})`);
-ok(adw.startAge === 7 && adw.startAgeExact === 22 / 3, '원광 사례 2대운 기준 정수 7·소수 7.33');
+ok(adw.diffDays === 22, `검증 사례 날짜 수 22일 (실제 ${adw.diffDays}일)`);
+ok(adw.startAgeLabel === '7.3' && adw.startAgeDecimal === 7.3, `검증 사례 첫 대운수 7.3 (실제 ${adw.startAgeLabel})`);
+ok(adw.startAge === 7 && adw.startAgeExact === 22 / 3, '검증 사례 2대운 기준 정수 7·소수 7.33');
 ok(adw.daewoons[0].startAgeLabel === '7.3' && adw.daewoons[0].startAge === 7 && adw.daewoons[0].startYear === 1996,
-    `원광 사례 첫 대운 7.3세·1996년 (실제 ${adw.daewoons[0].startYear}년)`);
+    `검증 사례 첫 대운 7.3세·1996년 (실제 ${adw.daewoons[0].startYear}년)`);
 ok(adw.daewoons[1].startAgeLabel === '17' && adw.daewoons[1].startYear === 2006,
-    `원광 사례 2대운 17세·2006년 (실제 ${adw.daewoons[1].startYear}년)`);
+    `검증 사례 2대운 17세·2006년 (실제 ${adw.daewoons[1].startYear}년)`);
 ok(adw.daewoons[2].startAgeLabel === '27' && adw.daewoons[2].startYear === 2016,
-    `원광 사례 3대운 27세·2016년 (실제 ${adw.daewoons[2].startYear}년)`);
+    `검증 사례 3대운 27세·2016년 (실제 ${adw.daewoons[2].startYear}년)`);
 
 /* 2) 시각 제외 — 같은 날짜의 이른 시각·늦은 시각은 대운수가 같다 (분 차이는 다르다) */
 const early = calc(1975, 8, 20, 6, 'male', 'solar').daewoon;
@@ -72,18 +72,18 @@ const legacy = ['startAge', 'startAgeExact', 'startAgeMonths', 'diffMinutes', 'd
 ok(legacy.every(k => k in adw) && ['startAge', 'endAge', 'startYear', 'endYear', 'startAgeLabel'].every(k => k in adw.daewoons[0]),
     'daewoon 기존 필드 + 신규 표기 필드 유지');
 
-/* 7) 기본 자시 = 조자시 (원광만세력) — 23:30 출생은 다음날 일주·시주 */
+/* 7) 기본 자시 = 조자시 — 23:30 출생은 다음날 일주·시주 */
 const jj = calc(1988, 6, 1, 23.5, 'male', 'solar');
 ok(jj.jasiRule === 'jojasi' && jj.isJoJasi === true && jj.dayPillar.gan.name === '戊' && jj.dayPillar.ji.name === '子',
     `자시 기본값 조자시·다음날 일주 (${jj.jasiRule} ${jj.dayPillar.gan.name}${jj.dayPillar.ji.name})`);
 ok(calc(1988, 6, 1, 23.5, 'male', 'solar', false, 'yajasi').jasiRule === 'yajasi', '야자시 선택은 그대로 동작');
 ok(calc(1988, 6, 1, 23.5, 'male', 'solar', false, 'midnight').jasiRule === 'midnight', '자정분일 선택은 그대로 동작');
 
-/* 8) 기준 표기 — 원광만세력 기준 (동경 127.5° −30분 · 균시차 미적용) */
+/* 8) 기준 표기 — 동경 127.5° 기준 −30분 · 균시차 미적용 */
 const tm = anchor.timeMeta;
-ok(tm.method === '원광만세력 기준 (동경 127.5° −30분 · 균시차 미적용)', `timeMeta.method 원광만세력 기준 (${tm.method})`);
+ok(tm.method === '동경 127.5° 기준 −30분 · 균시차 미적용', `timeMeta.method 동경 127.5° 기준 −30분 (${tm.method})`);
 const manse = ctx.buildManseHTML(anchor, { hourKnown: true });
-ok(manse.includes('원광만세력 기준') && manse.includes('균시차 미적용'), '만세력 표 상단 기준 표기');
+ok(manse.includes('동경 127.5° 기준 −30분') && manse.includes('균시차 미적용'), '만세력 표 상단 기준 표기');
 ok(manse.includes('대운수 7.3세') && manse.includes('22일 ÷ 3'), '만세력 표 대운수 7.3세·22일 ÷ 3 표기');
 ok(manse.includes('조자시분일'), '만세력 표 자시 규칙 표기(조자시분일)');
 
@@ -96,7 +96,7 @@ ok(['yajasi', 'jojasi', 'midnight'].every(k => idx.includes(`data-jasi="${k}"`))
 ok(/let selectedJasi = 'jojasi'/.test(scr), 'script.js selectedJasi 기본 조자시');
 ok(/jasiRule \|\| 'jojasi'/.test(scr), 'script.js 계산 호출 기본 조자시');
 ok(idx.includes('?v=12.0') && !idx.includes('?v=11.8'), 'index.html 쿼리 ?v=12.0.x(v12.0 배포 반영)');
-ok(sw.includes("saju-pwa-20261210-v13"), 'sw.js 캐시 v13(v12.0 배포 반영)');
+ok(sw.includes("saju-pwa-20261210-v14"), 'sw.js 캐시 v14(명칭 정리 배포 반영)');
 
 console.log(out.join('\n'));
 console.log(`\nFINAL: PASS ${pass} / FAIL ${fail}`);

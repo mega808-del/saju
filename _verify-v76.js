@@ -24,7 +24,7 @@ ok(r1.yearPillar.gan.name === '甲' && r1.monthPillar.ji.name === '寅', '2024-0
 const r1b = calc(2024, 2, 4, 17 + 10 / 60, 'male', 'solar');
 ok(r1b.yearPillar.gan.name === '癸', '2024-02-04 17:10 입춘 전 癸卯年');
 
-/* 2) 자시 규칙 3종 실제 분기 — v11.1부터 원광만세력 기본(조자시) */
+/* 2) 자시 규칙 3종 실제 분기 — v11.1부터 기본은 조자시 */
 const ry = calc(1988, 6, 1, 23.5, 'male', 'solar', false, 'yajasi');
 const rj = calc(1988, 6, 1, 23.5, 'male', 'solar', false, 'jojasi');
 const rm = calc(1988, 6, 1, 23.5, 'male', 'solar', false, 'midnight');
@@ -41,7 +41,7 @@ const gM = calc(2024, 3, 10, 23.5, 'male', 'solar', false, 'midnight');
 ok(gY.dayPillar.gan.name === '癸' && gY.hourPillar.gan.name === '甲', '표준 사례 야자시 癸酉일 甲子시');
 ok(gJ.dayPillar.gan.name === '甲' && gJ.hourPillar.gan.name === '甲', '표준 사례 조자시 甲戌일 甲子시');
 ok(gM.dayPillar.gan.name === '癸' && gM.hourPillar.gan.name === '壬', '표준 사례 자정분일 癸酉일 壬子시');
-ok(calc(2024, 3, 10, 23.5, 'male', 'solar').jasiRule === 'jojasi', '자시 규칙 기본값은 조자시(원광만세력)');
+ok(calc(2024, 3, 10, 23.5, 'male', 'solar').jasiRule === 'jojasi', '자시 규칙 기본값은 조자시');
 
 /* 3) 시간 미상 6자 처리 */
 const ru = calc(1990, 6, 7, '', 'male', 'solar');

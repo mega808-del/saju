@@ -165,7 +165,7 @@ const workSrc = fs.readFileSync(path.join(root, 'work.md'), 'utf8');
 ok(workSrc.includes('시간 미상 癸卯일') && !workSrc.includes('시간 미상 1990-06-07'), 'B14 work.md 날짜 표기 = 癸卯일');
 ok(engineSrc.includes('2024 입춘=2/4 17:27 KST'), 'B14 엔진 주석 2024 입춘 17:27');
 
-/* ══════════ 회귀: v11.1 원광 정렬 · v11.5 표 레이아웃 ══════════ */
+/* ══════════ 회귀: v11.1 만세력 배열 · v11.5 표 레이아웃 ══════════ */
 const anchor = calc(1990, 5, 20, 10, 'male');
 ok(anchor.daewoon.daewoons[0].startYear === 1990 + anchor.daewoon.startAge - 1, 'v11.1 대운 시작연도 = 출생연도+대운수-1');
 const oldManse = ctx.buildManseHTML(anchor, { hourKnown: true });

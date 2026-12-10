@@ -2,7 +2,7 @@
 /* ★ v12.0: 3중 교차·용신 입체·공망·일진·상담 메모·A4 리포트 모듈(saju-v12.js) 추가 — 캐시 이름을 올린다
    (v11.1 방식 유지: 모든 요청을 HTTP 캐시(max-age 600초)까지 건너뛰어 네트워크에서 새로 받는다).
    네트워크가 실패하면 마지막으로 저장된 사본으로 동작한다(오프라인 지원 유지). */
-const CACHE = 'saju-pwa-20261210-v13';
+const CACHE = 'saju-pwa-20261210-v14';
 const ASSETS = ['./', './index.html', './styles.css', './saju-pwa-share.css',
     './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './calendar.svg',
     './vendor-kor-lunar.min.js', './vendor-lunar-adapter.js', './pinch-zoom.js',

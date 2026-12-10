@@ -26,7 +26,7 @@ chk((() => { const r = window.calculateSaju(1988, 6, 1, '23', 'male', 'solar', f
 const html2 = window.buildManseHTML(r2, { hourKnown: true });
 chk(html2.includes('야자시분일'), '규칙 문구: 야자시분일 표기');
 
-// [2-1] ★ v11.1 기본값: 조자시(원광만세력) — 23:30이면 다음날 일주·시주
+// [2-1] ★ v11.1 기본값: 조자시 — 23:30이면 다음날 일주·시주
 const r2j = window.calculateSaju(1988, 6, 1, '23.5', 'male', 'solar');
 chk(r2j.jasiRule === 'jojasi' && r2j.isJoJasi === true, '기본 자시 규칙 = 조자시');
 chk(window.buildManseHTML(r2j, { hourKnown: true }).includes('조자시분일'), '규칙 문구: 조자시분일(기본) 표기');
@@ -60,7 +60,7 @@ chk(anchor.pillars[2].gan.name + anchor.pillars[2].ji.hangul === '戊오', '일�
 const m2024 = window.calculateSaju(2024, 2, 4, '17', 'male', 'solar');
 chk(m2024.yearPillar.gan.name === '癸', '입춘 경계: 2024-02-04 17시(입춘 전) → 癸卯년');
 
-// [7] ★ v11.2: 지지 십성 — 지지 바로 아래에 본기 십성, 그 아래 12운성 봉·거 (원광만세력 배열)
+// [7] ★ v11.2: 지지 십성 — 지지 바로 아래에 본기 십성, 그 아래 12운성 봉·거 (만세력 표 배열)
 const rJ = window.calculateSaju(2026, 12, 5, '20', 'male', 'solar');
 chk(rJ.jiSipseongs.join('|') === '편재|겁재|편관|정관', '지지 십성 계산(년·월·일·시) = 편재·겁재·편관·정관');
 chk(rJ.pillars.every(p => typeof p.jiSipseong === 'string' && p.jiSipseong.length > 0), '각 주에 jiSipseong 노출');
