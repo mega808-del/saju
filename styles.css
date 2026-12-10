@@ -697,7 +697,7 @@ body {
 
 .profile-name { font-size: 1.25rem; font-weight: 800; color: var(--gold-bright); text-shadow: var(--gold-text-glow); }
 .profile-birth { font-size: 0.82rem; color: var(--text-secondary); }
-.profile-gender { font-size: 0.75rem; color: var(--text-muted); }
+.profile-gender { font-size: 0.75rem; color: var(--text-muted); word-break: keep-all; }
 .profile-stamp { border: 2px solid var(--red); padding: 4px 8px; transform: rotate(-5deg); margin-left: auto; }
 .stamp-text { color: var(--red-light); font-weight: 800; font-size: 0.88rem; }
 
