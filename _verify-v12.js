@@ -111,7 +111,7 @@ const cr90 = run("(()=>{const r=calculateSaju(1990,6,15,9.5,'male','solar');retu
 ok(cr90.seun.ganji === '丁未' && cr90.seun.ganjiKor === '정미', '2027 세운 정미(丁未)');
 ok(!!cr90.dw && cr90.dw.startYear <= 2027 && cr90.dw.endYear >= 2027, '2027년의 대운 찾기');
 ok(cr90.branchHits.every(h => ['년주', '월주', '일주', '시주'].includes(h.palace)), '모든 지지 타격에 궁성 매핑');
-ok(cr90.branchHits.every(h => h.text.indexOf('자리에서') > 0), '궁성별 실생활 문장');
+ok(cr90.branchHits.every(h => /(자리|몫|쪽|안)에서/.test(h.text)), '궁성별 실생활 문장');
 ok(cr90.seunFit && ['yong', 'hee', 'gi', 'gi_weak', 'jung'].includes(cr90.seunFit.key), '세운 용신/기신 판정');
 ok(['yong', 'hee', 'gi', 'gi_weak', 'jung'].includes(V.dwFit(r90, cr90.dw).key), '대운 용신/기신 판정');
 ok(V.dwFit(r90, cr90.dw).label.indexOf('운') >= 0, '대운 판정 라벨');
@@ -194,8 +194,8 @@ const keys = ['v12버전', '3중교차', '용신입체', '공망', '실전신살
 ok(keys.every(k => Object.prototype.hasOwnProperty.call(prompt.payload, k)), '복사 payload에 v12 항목 9종');
 ok(prompt.user.indexOf('3중교차') >= 0 && prompt.user.indexOf('대운세운교차표') >= 0, '복사 텍스트에 v12 데이터');
 const mr = run("buildMasterReading(calculateSaju(1990,6,15,9.5,'male','solar'),{year:2027})");
-ok(mr.indexOf('(격의 성패)를 보면') >= 0 && mr.indexOf('v12-master-block') < 0 && mr.indexOf('격국과 제화') >= 0, '통변 본문에 구조·제화 단락(본문 안에 통합)');
-ok(mr.indexOf('(격의 성패)를 보면') > 0 && mr.indexOf('(격의 성패)를 보면') < mr.indexOf('<h4>지금 흐르는'), '구조·제화는 격국·직업 흐름 안에 배치');
+ok(mr.indexOf('격이 살아 있는지부터 보면') >= 0 && mr.indexOf('v12-master-block') < 0 && mr.indexOf('격국과 제화') >= 0, '통변 본문에 구조·제화 단락(본문 안에 통합)');
+ok(mr.indexOf('격이 살아 있는지부터 보면') > 0 && mr.indexOf('격이 살아 있는지부터 보면') < mr.indexOf('<h4>지금 흐르는'), '구조·제화는 격국·직업 흐름 안에 배치');
 ok(!/<h4>\s*\d+[.)]/.test(mr), '통변 번호 목차 없음');
 ok(mr.indexOf('undefined') < 0 && mr.indexOf('NaN') < 0, '통변 본문 무결성');
 
@@ -205,15 +205,15 @@ const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
 const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const script = fs.readFileSync(path.join(root, 'script.js'), 'utf8');
 const settings = fs.readFileSync(path.join(root, 'saju-settings.js'), 'utf8');
-ok(html.indexOf('saju-v12.js?v=12.5') >= 0, 'index.html: saju-v12.js?v=12.4.x 로드');
-ok(html.indexOf('styles.css?v=12.5') >= 0 && html.indexOf('script.js?v=12.5') >= 0, 'index.html: v12.4.x 쿼리 갱신');
+ok(html.indexOf('saju-v12.js?v=12.6') >= 0, 'index.html: saju-v12.js?v=12.6.0 로드');
+ok(html.indexOf('styles.css?v=12.6') >= 0 && html.indexOf('script.js?v=12.6') >= 0, 'index.html: v12.6.0 쿼리 갱신');
 ['v12CrossSection', 'v12YongshinSection', 'v12SinsalSection', 'v12StructureSection', 'iljinBody'].forEach(id => {
     ok(html.indexOf('id="' + id + '"') >= 0, 'index.html: ' + id + ' 컨테이너');
 });
 ok(html.indexOf('id="btnMemo"') >= 0 && html.indexOf('📝 메모') >= 0, 'index.html: 상담 메모 버튼');
 ok(html.indexOf('🖨️ 리포트') >= 0, 'index.html: A4 리포트 버튼');
-ok(html.indexOf('v12.5 Pro') >= 0, 'index.html: 버전 배지 v12.4');
-ok(sw.indexOf("saju-pwa-20261211-v20") >= 0 && sw.indexOf("'./saju-v12.js'") >= 0, 'sw.js: 캐시 v19 + saju-v12.js');
+ok(html.indexOf('v12.6 Pro') >= 0, 'index.html: 버전 배지 v12.6');
+ok(sw.indexOf("saju-pwa-20261211-v21") >= 0 && sw.indexOf("'./saju-v12.js'") >= 0, 'sw.js: 캐시 v21 + saju-v12.js');
 ok(script.indexOf('SajuV12.renderAll') >= 0, 'script.js: v12 렌더 호출');
 ok(script.indexOf('data-dw="') >= 0 && script.indexOf('data-year="') >= 0, 'script.js: 대운·세운 카드 데이터 속성');
 ok(script.indexOf('SajuV12.dwFit') >= 0 && script.indexOf('SajuV12.yearFit') >= 0, 'script.js: 카드마다 용신 판정 배지');

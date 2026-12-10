@@ -123,7 +123,7 @@ ok(warn && warn.text.endsWith('가장 큰 걸림돌이에요.'), 'B3 주의 문�
 
 /* ══════════ B4. 대운 관계 문장 주어 ══════════ */
 const curA4 = rA2.daewoon.daewoons.find(d => d.endYear >= my);
-ok(curA4 && curA4.desc.includes('사주 여덟 글자와 맺는 관계는'), 'B4 대운 설명 = "10년 글자와 사주 글자의 관계"');
+ok(curA4 && /(원국|사주)[에과와]? ?(맺는|만나는|거는|닿는)/.test(curA4.desc), 'B4 대운 설명 = "10년 글자와 사주 글자의 관계"');
 ok(curA4 && !curA4.desc.includes('세운과 원국의 관계는'), 'B4 대운 설명에 세운 주어 없음');
 
 /* ══════════ B5. 같은 십성 두 궁위 반복 ══════════ */

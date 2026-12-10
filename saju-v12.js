@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   명리안 — v12.5 Pro 「통변·실무 확장」 모듈
+   명리안 — v12.6 Pro 「통변·실무 확장」 모듈
    -------------------------------------------------------------------
    기존 saju-engine.js 의 계산값(원국·대운·세운·12운성·십성·조후 등)은
    그대로 쓰고, 그 위에 통변 층만 얹는다. 계산 기준과 표·설정·
@@ -16,7 +16,7 @@
 (function (global) {
 'use strict';
 
-const VERSION = 'v12.5';
+const VERSION = 'v12.6';
 const DOC = global.document || null;
 
 /* ────────────────────────────────────────────────
@@ -271,7 +271,7 @@ function yongshin(result) {
             if (gap > bestGap) {
                 bestGap = gap;
                 tonggwan = bridge;
-                tonggwanText = `${OHN[c]} ${cc}자와 ${OHN[d]} ${dc}자가 정면으로 맞서는데 사이를 이어 줄 ${OHN[bridge]}은 ${bc === 0 ? '한 자도 없어요' : bc + '자뿐이에요'}. ${OHN[bridge]}을 끼워 넣어야 ${OHN[c]}과 ${OHN[d]}이 부딪치지 않고 일이 매끄럽게 풀려요.`;
+                tonggwanText = `${OHN[c]} ${cc}자와 ${OHN[d]} ${dc}자가 정면으로 맞서는데 사이를 이어 줄 ${OHN[bridge]}은 ${bc === 0 ? '한 자도 없어요' : bc + '자뿐이에요'}. ${OHN[bridge]}${J(OHN[bridge], '을')} 끼워 넣어야 ${OHN[c]}${J(OHN[c], '과')} ${OHN[d]}${J(OHN[d], '이')} 부딪치지 않고 일이 매끄럽게 풀려요.`;
             }
         }
     });
@@ -417,25 +417,36 @@ function layerWord(layer) {
     return '10년 흐름에서 들어오는';
 }
 
-function stemHitText(layer, ganA, partnerPos, ganB, palace, type, hwa, fitKey, st) {
+function stemHitText(layer, ganA, partnerPos, ganB, palace, type, hwa, fitKey, st, idx) {
     const bGanName = ganName(ganB);
     const A = ganLab(ganA), B = ganLab(ganB);
+    const seed = seedOf(layer, ganA, ganB, type);
+    /* 카드 머리에 '올해 午(오) × 사주 년간 甲(갑)'이 이미 적혀 있으니, 본문은 자리와 결과만 말한다 */
+    const k = Number(idx) || 0;
+    const where = pick([`${palace.domain} 자리`, `${palace.domain} 몫`, `${palace.domain} 쪽`, `${palace.domain} 안`], seed + k);
+    const own = pick(['사주의', '여덟 글자의', '태어난', '처음부터 지닌'], k);
     if (type === 'hap') {
         const hwaTxt = hwa ? ` ${OHH[hwa]}(${OHN[hwa]})` : '';
         const hwaFit = hwa && st ? fitOfOhaeng(st, hwa) : 'jung';
         const hwaNote = hwa && hwaFit === 'gi' ? ` 합해서 생긴 ${OHN[hwa]} 기운이 기신이라, 묶인 일이 편하기보다 부담으로 남아요.`
             : hwa && (hwaFit === 'yong' || hwaFit === 'hee') ? ` 합해서 생긴 ${OHN[hwa]} 기운이 이 사주에 도움이 되어, 묶인 만큼 이득이 남아요.` : '';
-        return `${layerWord(layer)} 글자 ${A}${J(A, '이')} 사주 글자 중 ${B}${J((ganOf(bGanName) || {}).hangul || '', '과')} 합해${hwaTxt}로 묶여요. ${palace.domain} 자리에서 사람과 일이 붙어, 끊으려 해도 인연이 남아요.${hwaNote}`;
+        return `${own} ${B}${J((ganOf(bGanName) || {}).hangul || '', '과')} 합해${hwaTxt}로 묶여요. ${where}에서 사람과 일이 붙어, 끊으려 해도 인연이 남아요.${hwaNote}`;
     }
-    const ev = pick(EVENT_BY_REL.chung, seedOf(layer, ganA, ganB));
-    return `${layerWord(layer)} 글자 ${A}${J(A, '이')} 사주 글자 중 ${B}${J((ganOf(bGanName) || {}).hangul || '', '과')} 정면으로 부딪쳐요. ${palace.domain} 자리에서 ${ev}.`;
+    const ev = pick(EVENT_BY_REL.chung, seedOf(layer, ganA, ganB) + k * 3);
+    const clash = pick(['정면으로 부딪쳐요', '서로 밀어내요', '충으로 맞서요'], k);
+    return `${own} ${B}${J((ganOf(bGanName) || {}).hangul || '', '과')} ${clash}. ${where}에서 ${ev}.`;
 }
 
-function branchHitText(layer, partnerPos, jiA, jiB, types, palace, fitKey) {
+function branchHitText(layer, partnerPos, jiA, jiB, types, palace, fitKey, idx) {
     const rel = types.map(t => REL_SHORT[t]).join('·');
     const main = types[0] || 'hap';
-    const ev = pick(EVENT_BY_REL[main] || EVENT_BY_REL.hap, seedOf(layer, partnerPos, jiA, jiB, rel));
-    return `${layerWord(layer)} 글자 ${jiLab(jiA)}${J(jiLab(jiA), '이')} 사주 글자 중 ${jiLab(jiB)}${J((global.JIJIS[jiB] || {}).hangul || '', '과')} ${rel}${J(rel, '으로')} 얽혀요. ${palace.domain} 자리에서 ${ev}.`;
+    const seed = seedOf(layer, partnerPos, jiA, jiB, rel);
+    const k = Number(idx) || 0;
+    const ev = pick(EVENT_BY_REL[main] || EVENT_BY_REL.hap, seed + k * 3);
+    const where = pick([`${palace.domain} 자리`, `${palace.domain} 몫`, `${palace.domain} 쪽`, `${palace.domain} 안`], seed + k);
+    const own = pick(['사주의', '여덟 글자의', '태어난', '처음부터 지닌'], k);
+    const verb = /hap/.test(main) ? '맞물려요' : (main === 'chung' || main === 'pa' ? '부딪혀요' : '얽혀요');
+    return `${own} ${jiLab(jiB)}${J((global.JIJIS[jiB] || {}).hangul || '', '과')} ${rel}${J(rel, '으로')} ${verb}. ${where}에서 ${ev}.`;
 }
 
 function groupScan(entries) {
@@ -519,15 +530,15 @@ function cross(result, year) {
         df = fitOfGanji(result, dw.ganIdx, dw.jiIdx);
         scan('대운', dw.ganIdx, dw.jiIdx, df);
     }
-    stemHits.forEach(h => {
+    stemHits.forEach((h, i) => {
         h.layer = h.layers.join('·');
         const order = h.layers.indexOf('세운') >= 0 ? 1 : 0;
         const fitKey = h.fit;
-        h.text = stemHitText(h.layer, h.aGan, h.partner, h.bGan, PALACES.find(p => p.ganPos === h.partner), h.type, h.hwa, fitKey, st);
+        h.text = stemHitText(h.layer, h.aGan, h.partner, h.bGan, PALACES.find(p => p.ganPos === h.partner), h.type, h.hwa, fitKey, st, i);
     });
-    branchHits.forEach(h => {
+    branchHits.forEach((h, i) => {
         h.layer = h.layers.join('·');
-        h.text = branchHitText(h.layer, h.partner, h.aJi, h.bJi, h.types, PALACES.find(p => p.jiPos === h.partner), h.fit);
+        h.text = branchHitText(h.layer, h.partner, h.aJi, h.bJi, h.types, PALACES.find(p => p.jiPos === h.partner), h.fit, i);
     });
 
     /* 대운 ↔ 세운 */
@@ -694,10 +705,10 @@ const V12_WUN = {
 };
 
 const PALACE_WUN_TEXT = {
-    년주: '어린 시절과 집안 배경에서 이 기질이 먼저 드러나요.',
-    월주: '사회에 나가 일하는 방식에서 이 기질이 드러나요.',
-    일주: '내 몸과 마음, 배우자와의 관계에서 이 기질이 드러나요.',
-    시주: '자녀와 후배, 말년의 생활에서 이 기질이 드러나요.'
+    년주: ['어린 시절과 집안 배경에서 이 기질이 먼저 드러나요.', '집안 분위기와 자라난 환경에 이 결이 배어 있어요.', '초년의 경험이 이 성향을 먼저 만들어 냈어요.'],
+    월주: ['사회에 나가 일하는 방식에서 이 기질이 드러나요.', '직장과 사회 활동에서 이 결이 그대로 나와요.', '일할 때의 태도가 이 성향을 닮아 있어요.'],
+    일주: ['내 몸과 마음, 배우자와의 관계에서 이 기질이 드러나요.', '가까운 사람 앞에서 이 결이 가장 선명해져요.', '배우자와 사는 방식에서 이 성향이 그대로 묻어나요.'],
+    시주: ['자녀와 후배, 말년의 생활에서 이 기질이 드러나요.', '후배와 자녀를 대하는 태도에 이 결이 남아요.', '말년의 생활 방식이 이 성향을 따라가요.']
 };
 
 function wunseongPalaces(result) {
@@ -712,8 +723,8 @@ function wunseongPalaces(result) {
         out.push({
             pillar: PALACES[i].key, palace: PALACES[i].domain, name,
             text: repeat
-                ? `같은 ${name}이 이 자리에도 겹쳐요. ${PALACE_WUN_TEXT[PALACES[i].key]} 여기서는 그 기질이 한 번 더 반복돼요.`
-                : `${meaning} ${PALACE_WUN_TEXT[PALACES[i].key]}`
+                ? `같은 ${name}이 여기에 또 와 있어요. ${pick(PALACE_WUN_TEXT[PALACES[i].key], i + 1)} 여기서는 그 성향이 한 번 더 되풀이돼요.`
+                : `${meaning} ${pick(PALACE_WUN_TEXT[PALACES[i].key], i)}`
         });
     });
     return out;

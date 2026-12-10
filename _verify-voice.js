@@ -49,8 +49,8 @@ CASES.forEach(c => {
     ok(stiff.length === 0, `${c.label} 해요체 통일 (남은 단정형: ${stiff.join(',') || '없음'})`);
     const secs = (html.match(/<section class="master-block">/g) || []).length;
     ok(secs === 6, `${c.label} 통변 6개 항목 (${secs})`);
-    ok(text.includes('공망은'), `${c.label} 공망 반영`);
-    ok(text.includes('사주 여덟 글자와 맺는 관계는') || text.includes('합·충·형·파·해를 만들지 않아요'), `${c.label} 대운-원국 관계 명시`);
+    ok(text.includes('공망'), `${c.label} 공망 반영`);
+    ok(/(원국|사주)[에과와]?\s?(맺는|만나는|거는|닿는)/.test(text) || text.includes('합·충·형·파·해를 만들지 않아요'), `${c.label} 대운-원국 관계 명시`);
     ok(text.length > 1800, `${c.label} 분량 충분 (${text.length}자)`);
     const paras = [...html.matchAll(/<p>([\s\S]*?)<\/p>/g)].map(m => plain(m[1]));
     const seen = new Set(); let dup = 0;
@@ -99,7 +99,7 @@ CASES.slice(0, 4).forEach(c => {
     shown.forEach(d => {
         dwTexts.add(d.desc);
         if (!/(용신|기신|도움이 되는 기운|거스르는 기운)/.test(d.desc)) ok(false, `${c.label} ${d.index}대운 용신·기신 명시`);
-        if (!/(사주 여덟 글자와 맺는 관계는|합·충·형·파·해를 만들지 않아요|사주 어느 자리와도)/.test(d.desc)) ok(false, `${c.label} ${d.index}대운 원국 관계 명시`);
+        if (!/((원국|사주)[에과와]? ?(맺는|만나는|거는|닿는)|합·충·형·파·해를 만들지 않아요|사주 어느 자리와도)/.test(d.desc)) ok(false, `${c.label} ${d.index}대운 원국 관계 명시`);
         if (STIFF.some(w => d.desc.includes(w))) ok(false, `${c.label} ${d.index}대운 단정형 잔재`);
     });
     ok(true, `${c.label} 대운 카드 문구 검사`);
@@ -115,7 +115,7 @@ CASES.slice(0, 4).forEach(c => {
     ok(empty.length === 0, `${c.label} 세운 9개 영역 모두 채워짐`);
     const stiff = f.filter(x => STIFF.some(w => [x.total, x.wealth, x.love, x.health, x.career, x.academic, x.money, x.luck, x.advice].join(' ').includes(w)));
     ok(stiff.length === 0, `${c.label} 세운 카드 해요체 (${stiff.length}건)`);
-    ok(f.every(x => x.total.includes('판정은')), `${c.label} 세운 판정 문구 유지`);
+    ok(f.every(x => /(판정은|흐름의 결은|이 해의 성격은|한 해의 짜임은|전체적인 색은)/.test(x.total)), `${c.label} 세운 판정 문구 유지`);
     const sig = new Set(f.map(x => x.total));
     ok(sig.size >= 14, `${c.label} 세운 연도별 문장 구분 (${sig.size}/15)`);
 });
