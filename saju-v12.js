@@ -231,7 +231,7 @@ function yongshin(result) {
     let priorityText = '';
     if (jong) {
         priority = '종격';
-        priorityText = `${jong.label}이에요. ${jong.text} 그래서 부족한 기운을 억지로 채우는 처방보다 큰 세력을 따라가는 쪽을 먼저 봐요.`;
+        priorityText = `${jong.label}이에요. ${jong.text} 이 구조에서는 조후·통관보다 세력을 따르는 쪽을 먼저 봐요.`;
     } else if (johu.need) {
         const have = counts[johu.need] || 0;
         const eokbuHave = counts[eokbu] || 0;
