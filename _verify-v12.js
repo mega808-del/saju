@@ -203,8 +203,8 @@ const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
 const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const script = fs.readFileSync(path.join(root, 'script.js'), 'utf8');
 const settings = fs.readFileSync(path.join(root, 'saju-settings.js'), 'utf8');
-ok(html.indexOf('saju-v12.js?v=12.0') >= 0, 'index.html: saju-v12.js?v=12.0 로드');
-ok(html.indexOf('styles.css?v=12.0') >= 0 && html.indexOf('script.js?v=12.0') >= 0, 'index.html: v12.0 쿼리 갱신');
+ok(html.indexOf('saju-v12.js?v=12.0.1') >= 0, 'index.html: saju-v12.js?v=12.0.1 로드');
+ok(html.indexOf('styles.css?v=12.0.1') >= 0 && html.indexOf('script.js?v=12.0.1') >= 0, 'index.html: v12.0.1 쿼리 갱신');
 ['v12CrossSection', 'v12YongshinSection', 'v12SinsalSection', 'v12StructureSection', 'iljinBody'].forEach(id => {
     ok(html.indexOf('id="' + id + '"') >= 0, 'index.html: ' + id + ' 컨테이너');
 });
