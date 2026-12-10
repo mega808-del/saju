@@ -47,7 +47,9 @@ test('unknown birth hour, correct family palaces and distributions',()=>{
 test('render normal and unknown-time cases, no undefined or NaN',()=>{
  assert.equal(check("(()=>{for(const h of [0,12,23.5,''])for(const g of ['male','female']){const r=calculateSaju(1990,6,7,h,g);for(const x of [buildManseHTML(r),buildMasterReading(r),buildExpertReading(r),buildMyeongriDeepReading(r)])if(/undefined|NaN/.test(x))return false;}return true;})()"),true);
 });
+// ★ v12.0: 마지막 조건이 `!noneWrong`로 뒤집혀 있어 현재 대운이 없는 신생아에서 항상 실패했다(앱이 아니라 검사식 오류).
+//   의도(현재 대운이 없으면 '현재 대운은' 문장이 나오면 안 된다)에 맞게 `noneWrong`으로 바로잡는다.
 test('newborn current decade matches the table years (v11.6 A2)',()=>{
- assert.equal(check("(()=>{const n=new Date(),r=calculateSaju(n.getFullYear(),n.getMonth()+1,n.getDate(),12,'male');const my=getMyeongriYear();const cur=r.daewoon.daewoons.filter(d=>d.isCurrent);const okCur=cur.every(d=>my>=d.startYear&&my<=d.endYear);const t=buildMasterReading(r);const wrong=cur.length>0&&/아직 첫 대운이 시작되/.test(t);const noneWrong=cur.length===0&&!/현재 대운은/.test(t);return okCur&&!wrong&&!noneWrong;})()"),true);
+ assert.equal(check("(()=>{const n=new Date(),r=calculateSaju(n.getFullYear(),n.getMonth()+1,n.getDate(),12,'male');const my=getMyeongriYear();const cur=r.daewoon.daewoons.filter(d=>d.isCurrent);const okCur=cur.every(d=>my>=d.startYear&&my<=d.endYear);const t=buildMasterReading(r);const wrong=cur.length>0&&/아직 첫 대운이 시작되/.test(t);const noneWrong=cur.length===0&&!/현재 대운은/.test(t);return okCur&&!wrong&&noneWrong;})()"),true);
 });
 console.log('PASS '+count+' / FAIL 0');

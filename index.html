@@ -8,7 +8,7 @@
 
     <link rel="manifest" href="manifest.json" />
     <meta name="theme-color" content="#0a0a1a" />
-    <link rel="stylesheet" href="styles.css?v=11.8" />
+    <link rel="stylesheet" href="styles.css?v=12.0" />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600;700;900&family=Noto+Sans+KR:wght@300;400;500;600;700;800&family=Nanum+Myeongjo:wght@400;700;800&display=swap" rel="stylesheet" />
 
     <!-- ★ 신규: PWA 앱 설치 메타/아이콘 (기존 코드 무수정, 신규 추가만) -->
@@ -287,9 +287,10 @@
                 <div class="result-actions">
                     <button class="btn-back" id="btnBack">← 다시 입력하기</button>
                     <div class="result-actions-right">
+                        <button class="btn-memo-result" id="btnMemo" title="이 사람의 상담 메모">📝 메모</button>
                         <button class="btn-result-settings" id="btnSettingsResult" aria-haspopup="dialog" aria-controls="settingsOverlay" title="설정(비밀번호 필요)">⚙ 설정</button>
                         <button class="btn-save-result" id="btnSaveResult">💾 저장</button>
-                        <button class="btn-print-result" id="btnPrintResult">🖨️ 인쇄</button>
+                        <button class="btn-print-result" id="btnPrintResult" title="A4 상담 리포트 인쇄·PDF">🖨️ 리포트</button>
                     </div>
                 </div>
 
@@ -349,6 +350,14 @@
                 </div>
                 <div class="yongshin-section" id="yongshinSection"></div>
 
+                <!-- ★ v12.0: 용신 입체 판정 (억부·조후·통관 + 희신·기신) -->
+                <div class="section-label reveal">
+                    <span class="label-line"></span>
+                    <span class="label-text">용신 입체 판정</span>
+                    <span class="label-line"></span>
+                </div>
+                <div class="v12-section" id="v12YongshinSection"></div>
+
                 <!-- 3. 대운 (Daewoon) -->
                 <div class="section-label reveal">
                     <span class="label-line"></span>
@@ -356,6 +365,14 @@
                     <span class="label-line"></span>
                 </div>
                 <div class="daewoon-section" id="daewoonSection"></div>
+
+                <!-- ★ v12.0: 원국 × 대운 × 세운 3중 교차 통변 -->
+                <div class="section-label reveal">
+                    <span class="label-line"></span>
+                    <span class="label-text">원국 · 대운 · 세운 3중 교차</span>
+                    <span class="label-line"></span>
+                </div>
+                <div class="v12-section" id="v12CrossSection"></div>
 
                 <!-- 4. 오행 분석 (Ohaeng) -->
                 <div class="section-label reveal">
@@ -381,6 +398,14 @@
                 </div>
                 <div class="extra-analysis-section" id="extraAnalysisSection"></div>
 
+                <!-- ★ v12.0: 공망 · 실전 길흉살 · 12운성 궁성 -->
+                <div class="section-label reveal">
+                    <span class="label-line"></span>
+                    <span class="label-text">공망 · 실전 신살 · 12운성 궁성</span>
+                    <span class="label-line"></span>
+                </div>
+                <div class="v12-section" id="v12SinsalSection"></div>
+
                 <!-- ★ v7.5: 정통 명리 데이터 심화 (음양오행·십성·지장간·합충형해파·신살·대운·세운) -->
                 <div class="section-label reveal">
                     <span class="label-line"></span>
@@ -388,6 +413,14 @@
                     <span class="label-line"></span>
                 </div>
                 <div class="extra-analysis-section" id="myeongriDeepSection"></div>
+
+                <!-- ★ v12.0: 격국 성패 · 제화 구조 -->
+                <div class="section-label reveal">
+                    <span class="label-line"></span>
+                    <span class="label-text">격국 성패 · 제화</span>
+                    <span class="label-line"></span>
+                </div>
+                <div class="v12-section" id="v12StructureSection"></div>
 
                 <!-- 9. 연도별 운세 (15년 운세 + 상단 15년 클릭 버튼 탭) -->
                 <div class="section-label reveal">
@@ -410,11 +443,22 @@
                 <div class="monthly-grid" id="monthlyGrid"></div>
                 <p class="form-hint" id="monthlyNote"></p>
 
+                <!-- ★ v12.0: 일진(날짜별 운) — 상담 중 계약일·이사일을 바로 확인한다 -->
+                <div class="section-label reveal">
+                    <span class="label-line"></span>
+                    <span class="label-text">일진 (날짜별 운)</span>
+                    <span class="label-line"></span>
+                </div>
+                <div class="v12-card v12-iljin" id="iljinSection">
+                    <div id="iljinBody"></div>
+                </div>
+
                 </div><!-- /#readingBody -->
 
                 <!-- Footer -->
                 <div class="result-footer">
                     <div class="footer-divider"><span class="footer-diamond">◇</span></div>
+                    <p class="footer-version">v12.0 Pro · 3중 교차 통변 · 용신 입체 · 일진 · 상담 리포트</p>
                     <p class="footer-text">이성효의 명리학 · 사주팔자는 참고용이에요</p>
                     <p class="footer-copy">© 2026 이성효의 명리학</p>
                 </div>
@@ -495,7 +539,7 @@
     <script src="vendor-kor-lunar.min.js"></script>
     <script src="vendor-lunar-adapter.js"></script>
     <script src="pinch-zoom.js"></script>
-    <script src="saju-engine.js?v=11.8"></script>
+    <script src="saju-engine.js?v=12.0"></script>
     <!-- ★ v7.5: 정통 명리 데이터 모듈 (계산 로직 무변경, 해석 데이터만 추가) -->
     <script src="saju-insight-data.js"></script>
     <script src="myeongri-cheonganJiji.js"></script>
@@ -506,9 +550,11 @@
     <script src="myeongri-sinsal.js"></script>
     <script src="myeongri-daewunSeun.js"></script>
     <script src="myeongri-myeongri-insight.js"></script>
-    <script src="saju-voice.js?v=11.8"></script>
-    <script src="script.js?v=11.8"></script>
-    <script src="saju-settings.js?v=11.8"></script>
+    <script src="saju-voice.js?v=12.0"></script>
+    <script src="script.js?v=12.0"></script>
+    <script src="saju-settings.js?v=12.0"></script>
+    <!-- ★ v12.0: 3중 교차·용신 입체·공망·일진·상담 메모·A4 리포트 (계산값은 엔진 그대로 사용) -->
+    <script src="saju-v12.js?v=12.0"></script>
     <script src="saju-pwa-share.js"></script>
 </body>
 </html>

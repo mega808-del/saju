@@ -441,6 +441,20 @@
                     toast(rec.name ? rec.name + '님의 저장 정보를 불러왔어요.' : '저장된 정보를 불러왔어요.', '📂');
                     try { global.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { /* noop */ }
                 });
+                // ★ v12.0: 저장된 사람별 상담 메모 — 잠금을 푼 설정 안에서만 연다.
+                var memoBtn = d.createElement('button');
+                memoBtn.type = 'button';
+                memoBtn.className = 'settings-record-btn memo';
+                memoBtn.textContent = '메모';
+                if (global.SajuV12 && typeof global.SajuV12.getMemo === 'function' &&
+                    global.SajuV12.getMemo({ name: rec.name, year: rec.year, month: rec.month, day: rec.day, cal: rec.cal, isIntercalation: !!rec.leap, hour: rec.hour, gender: rec.gender, jasi: rec.jasi })) {
+                    memoBtn.classList.add('has-memo');
+                }
+                memoBtn.addEventListener('click', function () {
+                    if (!global.SajuV12 || typeof global.SajuV12.openMemoForRecord !== 'function') return;
+                    close();
+                    global.SajuV12.openMemoForRecord(rec);
+                });
                 var delBtn = d.createElement('button');
                 delBtn.type = 'button';
                 delBtn.className = 'settings-record-btn del';
@@ -454,6 +468,7 @@
                     toast(res.ok ? '저장 정보를 삭제했어요.' : '삭제하지 못했어요.', res.ok ? '🗑️' : '⚠️');
                 });
                 actions.appendChild(loadBtn);
+                actions.appendChild(memoBtn);
                 actions.appendChild(delBtn);
 
                 li.appendChild(main);

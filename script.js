@@ -493,7 +493,11 @@ function setupFormEvents() {
         showToast('결과를 저장하지 못했어요.', '⚠️');
     });
 
-    $('#btnPrintResult').addEventListener('click', () => window.print());
+    // ★ v12.0: 인쇄는 saju-v12.js 가 A4 상담 리포트를 만들어 처리한다(모듈이 없을 때만 기본 인쇄).
+    $('#btnPrintResult').addEventListener('click', () => {
+        if (window.SajuV12 && typeof window.SajuV12.printReport === 'function') return;
+        window.print();
+    });
 }
 
 /* ═══════════════════════════════════════════
@@ -650,6 +654,20 @@ function displayResults(name, year, month, day, result) {
     if (manseEl && window.buildManseHTML) {
         manseEl.innerHTML = window.buildManseHTML(result, { hourKnown: String(selectedHour) !== '' });
     }
+
+    // ★ v12.0: 3중 교차·용신 입체·공망·신살·격국 성패·일진 카드 (계산값은 엔진 그대로)
+    if (window.SajuV12 && typeof window.SajuV12.renderAll === 'function') {
+        try {
+            window.SajuV12.renderAll(result, {
+                name, year, month, day, gender: selectedGender, cal: selectedCal,
+                hour: String(selectedHour), jasi: selectedJasi,
+                isIntercalation: !!(selectedCal === 'lunar' && $('#saju_val_2') && $('#saju_val_2').checked),
+                birthPlace: selectedBirthPlace, dst: selectedDst, precise: selectedPrecise
+            });
+        } catch (err) {
+            console.warn('v12 카드를 건너뛰었어요:', err);
+        }
+    }
 }
 
 /* ─── 운세 조회 기준일시 표시 (v5.3) ─── */
@@ -691,8 +709,11 @@ function renderDaewoon(daewoon) {
 
     list.forEach(dw => {
         const active = dw.isCurrent ? ' active' : '';
+        // ★ v12.0: 대운마다 용신·희신·기신 판정을 붙이고, 카드를 누르면 3중 교차 상세가 열린다.
+        const v12fit = (window.SajuV12 && typeof window.SajuV12.dwFit === 'function')
+            ? window.SajuV12.dwFit(_lastResult ? _lastResult.result : null, dw) : null;
         html += `
-            <div class="daewoon-item${active}">
+            <div class="daewoon-item${active}" data-dw="${dw.index}" role="button" tabindex="0" aria-label="${dw.index}대운 ${dw.ganjiKor} 상세 보기">
                 <div class="daewoon-age">
                     <div class="daewoon-age-dot"></div>
                     <span class="daewoon-age-num">${(dw.startAgeLabel !== undefined ? dw.startAgeLabel : dw.startAge)}~${dw.endAge}세</span>
@@ -703,6 +724,7 @@ function renderDaewoon(daewoon) {
                         <span class="daewoon-range">${dw.startYear}년 ~ ${dw.endYear}년</span>
                     </div>
                     <div class="daewoon-title">${dw.index}대운 · ${dw.title} · ${dw.sipseong} · ${dw.wunseong} · ${dw.sinsal}</div>
+                    ${v12fit ? `<div class="v12-fit-row"><span class="v12-fit ${v12fit.key}">${v12fit.label}</span><span class="v12-tap-hint">눌러서 상세 통변 보기 ›</span></div>` : ''}
                     <div class="daewoon-desc">${dw.desc}</div>
                     <div class="daewoon-years">
                         ${(dw.years || []).filter(y => y.year >= nowYear).map(y => `<span class="daewoon-year${y.isCurrent ? ' now' : ''}"><em>${y.year}</em><b>${y.ganjiKor}</b><i>${y.sipseong} · ${y.wunseong}</i></span>`).join('')}
@@ -1013,12 +1035,15 @@ function renderYearlyFortune(fortunes) {
     const container = $('#yearlyFortune');
     let html = '';
     fortunes.forEach((f, i) => {
+        // ★ v12.0: 세운 카드에도 용신·기신 판정을 붙이고, 머리를 누르면 그 해 상세가 열린다.
+        const v12yf = (window.SajuV12 && typeof window.SajuV12.yearFit === 'function') ? window.SajuV12.yearFit(_lastResult ? _lastResult.result : null, f.year) : null;
         html += `
             <div class="fortune-year-card show" data-year="${f.year}">
-                <div class="fortune-year-header">
+                <div class="fortune-year-header" role="button" tabindex="0" aria-label="${f.year}년 ${f.ganjiKor} 상세 보기">
                     <div class="fortune-year-title">
                         <span class="fortune-year-num">${f.year}년</span>
                         <span class="fortune-year-ganji">${f.ganjiKor}(${f.ganji}) · ${f.sipseong} · ${f.wunseong} · ${f.sinsal}</span>
+                        ${v12yf ? `<span class="v12-fit ${v12yf.key}">${v12yf.label}</span><span class="v12-tap-hint">상세 ›</span>` : ''}
                     </div>
                     <span class="fortune-age">세는나이 ${f.age}세</span>
                 </div>
