@@ -1863,11 +1863,11 @@ body.settings-open { overflow: hidden; }
 }
 .v12-hit {
     margin: 0 0 10px;
-    padding: 8px 10px;
+    padding: 9px 11px;
     border-left: 2px solid rgba(201, 169, 108, 0.4);
     border-radius: 0 8px 8px 0;
     background: rgba(255, 255, 255, 0.03);
-    font-size: 0.84rem;
+    font-size: 0.88rem;
     line-height: 1.7;
     color: var(--text-primary);
 }
@@ -1875,7 +1875,7 @@ body.settings-open { overflow: hidden; }
 .v12-hanja { font-weight: 600; color: var(--gold); font-size: 0.78rem; }
 .v12-muted { font-size: 0.82rem; line-height: 1.65; color: var(--text-muted); }
 .v12-narrative { margin: 12px 0 4px; padding: 12px 14px; border-radius: 10px; background: rgba(241, 196, 15, 0.05); border: 1px solid rgba(241, 196, 15, 0.14); }
-.v12-narrative p { margin: 0 0 8px; font-size: 0.88rem; line-height: 1.8; color: var(--text-primary); }
+.v12-narrative p { margin: 0 0 9px; font-size: 0.92rem; line-height: 1.82; color: var(--text-primary); }
 .v12-narrative p:last-child { margin-bottom: 0; }
 .v12-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
 
@@ -1898,7 +1898,7 @@ body.settings-open { overflow: hidden; }
 .v12-ys-row:last-of-type { border-bottom: none; }
 .v12-ys-label { display: inline-block; min-width: 84px; font-size: 0.8rem; font-weight: 800; color: var(--gold); }
 .v12-ys-value { font-size: 0.92rem; font-weight: 800; color: #fff; }
-.v12-ys-note { margin: 5px 0 0; font-size: 0.82rem; line-height: 1.7; color: var(--text-secondary); }
+.v12-ys-note { margin: 5px 0 0; font-size: 0.86rem; line-height: 1.72; color: var(--text-secondary); }
 .v12-priority { margin-top: 6px; padding: 12px 14px; border-radius: 10px; background: rgba(74, 144, 217, 0.08); border-left: 3px solid var(--blue); }
 .v12-priority p { margin: 0; font-size: 0.86rem; line-height: 1.75; color: var(--text-primary); }
 
@@ -1909,14 +1909,14 @@ body.settings-open { overflow: hidden; }
 .v12-wun-item { padding: 10px 12px; border-radius: 10px; background: var(--bg-inset); border: 1px solid rgba(201, 169, 108, 0.16); }
 .v12-wun-pillar { display: block; font-size: 0.72rem; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
 .v12-wun-item b { font-size: 1rem; color: var(--gold-bright); }
-.v12-wun-item p { margin: 6px 0 0; font-size: 0.82rem; line-height: 1.7; color: var(--text-secondary); }
+.v12-wun-item p { margin: 6px 0 0; font-size: 0.86rem; line-height: 1.72; color: var(--text-secondary); }
 
 /* 격국 성패 */
 .v12-struct { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(201, 169, 108, 0.18); }
 .v12-struct.seongpae { background: rgba(241, 196, 15, 0.07); border-color: rgba(241, 196, 15, 0.28); }
 .v12-struct-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .v12-struct-head b { font-size: 0.88rem; color: #fff; }
-.v12-struct p { margin: 0; font-size: 0.84rem; line-height: 1.75; color: var(--text-primary); }
+.v12-struct p { margin: 0; font-size: 0.88rem; line-height: 1.78; color: var(--text-primary); }
 
 /* 일진 */
 .v12-iljin { padding-bottom: 12px; }
@@ -2063,7 +2063,8 @@ body.v12-lock { overflow: hidden; }
 @media (max-width: 380px) {
     .v12-card { padding: 14px 11px; }
     .v12-title { font-size: 1.04rem; }
-    .v12-hit, .v12-narrative p, .v12-ys-note { font-size: 0.82rem; }
+    .v12-hit, .v12-ys-note { font-size: 0.86rem; }
+    .v12-narrative p { font-size: 0.9rem; }
     .v12-year-chip { min-width: 50px; font-size: 0.78rem; }
     .btn-memo-result { padding: 8px 8px; font-size: 0.74rem; }
 }

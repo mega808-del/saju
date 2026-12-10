@@ -27,7 +27,8 @@ def serve():
     return srv, 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
 
 def fill_result(pg):
-    pg.click('#saju_val_1'); pg.fill('#saju_val_1', '테스트')
+    # 이름 칸은 readonly + 한글 IME라 키보드 입력이 자모를 흘릴 수 있다 — 값 주입으로 고정한다.
+    pg.eval_on_selector('#saju_val_1', "e => { e.removeAttribute('readonly'); e.value='테스트'; e.dispatchEvent(new Event('input', {bubbles:true})); }")
     pg.click('#saju_val_3'); pg.fill('#saju_val_3', '1990-06-15')
     pg.click('#saju_val_hour'); pg.fill('#saju_val_hour', '09:30')
     pg.click('#fortuneForm button[type=submit]')
@@ -48,7 +49,7 @@ def main():
         pg.goto(url)
         pg.wait_for_timeout(700)
         fill_result(pg)
-        pg.wait_for_timeout(300)
+        pg.wait_for_timeout(2600)   # 토스트가 사라진 뒤 상단 화면을 담는다
         pg.screenshot(path='/workspace/downloads/saju-v12-360.png', full_page=False)
 
         ok(not errs, '모바일: 콘솔·페이지 오류 0 (%s)' % (errs[:3],))
