@@ -211,7 +211,7 @@ ok(html.indexOf('styles.css?v=12.0') >= 0 && html.indexOf('script.js?v=12.0') >=
 ok(html.indexOf('id="btnMemo"') >= 0 && html.indexOf('📝 메모') >= 0, 'index.html: 상담 메모 버튼');
 ok(html.indexOf('🖨️ 리포트') >= 0, 'index.html: A4 리포트 버튼');
 ok(html.indexOf('v12.0 Pro') >= 0, 'index.html: 버전 배지 v12.0');
-ok(sw.indexOf("saju-pwa-20261210-v14") >= 0 && sw.indexOf("'./saju-v12.js'") >= 0, 'sw.js: 캐시 v14 + saju-v12.js');
+ok(sw.indexOf("saju-pwa-20261210-v15") >= 0 && sw.indexOf("'./saju-v12.js'") >= 0, 'sw.js: 캐시 v15 + saju-v12.js');
 ok(script.indexOf('SajuV12.renderAll') >= 0, 'script.js: v12 렌더 호출');
 ok(script.indexOf('data-dw="') >= 0 && script.indexOf('data-year="') >= 0, 'script.js: 대운·세운 카드 데이터 속성');
 ok(script.indexOf('SajuV12.dwFit') >= 0 && script.indexOf('SajuV12.yearFit') >= 0, 'script.js: 카드마다 용신 판정 배지');

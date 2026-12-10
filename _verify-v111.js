@@ -96,7 +96,7 @@ ok(['yajasi', 'jojasi', 'midnight'].every(k => idx.includes(`data-jasi="${k}"`))
 ok(/let selectedJasi = 'jojasi'/.test(scr), 'script.js selectedJasi 기본 조자시');
 ok(/jasiRule \|\| 'jojasi'/.test(scr), 'script.js 계산 호출 기본 조자시');
 ok(idx.includes('?v=12.0') && !idx.includes('?v=11.8'), 'index.html 쿼리 ?v=12.0.x(v12.0 배포 반영)');
-ok(sw.includes("saju-pwa-20261210-v14"), 'sw.js 캐시 v14(명칭 정리 배포 반영)');
+ok(sw.includes("saju-pwa-20261210-v15"), 'sw.js 캐시 v15(명칭 정리 배포 반영)');
 
 console.log(out.join('\n'));
 console.log(`\nFINAL: PASS ${pass} / FAIL ${fail}`);

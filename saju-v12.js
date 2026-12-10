@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   이성효의 명리학 — v12.0 Pro 「통변·실무 확장」 모듈
+   명리안 — v12.0 Pro 「통변·실무 확장」 모듈
    -------------------------------------------------------------------
    기존 saju-engine.js 의 계산값(원국·대운·세운·12운성·십성·조후 등)은
    그대로 쓰고, 그 위에 통변 층만 얹는다. 계산 기준과 표·설정·
@@ -1321,7 +1321,7 @@ function buildPrintHTML() {
     <div class="pr-page">
         <div class="pr-head">
             <div>
-                <p class="pr-brand">이성효의 명리학 · 상담 리포트</p>
+                <p class="pr-brand">명리안 · 상담 리포트</p>
                 <h1 class="pr-name">${esc(name)}</h1>
                 <p class="pr-meta">${birth} · ${r.gender === 'female' ? '여자' : '남자'} · 세는나이 ${age}세 · ${esc(r.jasiRule === 'midnight' ? '자정분일' : r.jasiRule === 'yajasi' ? '야자시' : '조자시')}</p>
             </div>
@@ -1372,7 +1372,7 @@ function buildPrintHTML() {
             ${memo && memo.text ? esc(memo.text).replace(/\n/g, '<br>') : '<p class="pr-empty">기록된 메모가 없습니다.</p>'}
         </section>
 
-        <div class="pr-foot">이성효의 명리학 ${VERSION} · ${new Date().toLocaleDateString('ko-KR')}</div>
+        <div class="pr-foot">명리안 ${VERSION} · ${new Date().toLocaleDateString('ko-KR')}</div>
     </div>`;
 }
 
