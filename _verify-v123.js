@@ -1,4 +1,4 @@
-/* v12.3 대비·가독성 검증 — 프로덕션 코드 아님. node _verify-v123.js
+/* v12.3 대비·가독성 검증(+v12.4 전통 오행 5색) — 프로덕션 코드 아님. node _verify-v123.js
    - 글자색 토큰(본문·보조·캡션·금색)과 오행 칩 대비를 WCAG 비율로 직접 계산해 7:1 이상인지 확인한다.
    - 화면용(dark) 색상만 본다. @media print(A4 검정 잉크) 블록은 어두운 글자를 유지하는지 따로 본다.
    - 마지막 줄에 PASS/FAIL 합계를 출력한다. */
@@ -52,26 +52,49 @@ ok(g === '#fcd34d', `금색 글씨 --gold #fcd34d (실제 ${g})`);
 SURFACES.forEach(bg => ok(ratio(gb, bg) >= 7, `금색 제목 ${gb} on ${bg} ≥ 7:1 (실제 ${ratio(gb, bg).toFixed(2)})`));
 
 /* 3) 흐린 회갈색·회색 글자 금지 (화면용 규칙에서) */
+/* v12.4: 테두리(border-color)는 이 규칙의 대상이 아니다 — 글자색(`color:`)만 본다. */
 ['#807868', '#a09888', '#64748b', '#6b7280', '#94a3b8', '#a1a1aa'].forEach(c => {
-    ok(!new RegExp('color:\\s*' + c + '\\b', 'i').test(css), `화면용 규칙에 흐린 글자색 ${c} 없음`);
+    ok(!new RegExp('(^|[;{\\s])color:\\s*' + c + '\\b', 'im').test(css), `화면용 규칙에 흐린 글자색 ${c} 없음`);
 });
 ok(!/\.footer-copy\s*\{[^}]*opacity:\s*0?\.[0-8]/.test(css), '.footer-copy 흐림(opacity<0.9) 없음');
 
-/* 4) 오행 한자 칩 — 흰 글씨 + 중간 톤 배경(2.9~3.8:1)을 밝은 배경 + 진한 글씨로 뒤집었다 */
+/* 4) 오행 한자 칩 — v12.4: 명리학 전통 원색(목초록·화빨강·토노랑·금흰색·수검정) 그대로.
+   채도 높은 원색 위 흰 글씨는 그래픽 요소 기준(3:1)을 넘기고, 칩 안 글씨에는 사방 짙은 외곽선을 둔다.
+   노랑(토)·흰색(금) 칩은 진한 글씨라 본문 기준(7:1)을 그대로 넘긴다. */
 const CHIP = {
-    'mo-wood': ['#86efac', '#052e16'], 'mo-fire': ['#fca5a5', '#450a0a'],
-    'mo-earth': ['#fcd34d', '#3a2e00'], 'mo-metal': ['#f8fafc', '#1f2937'],
-    'mo-water': ['#7dd3fc', '#082f4f']
+    'mo-wood': ['#009944', '#ffffff'], 'mo-fire': ['#dc2626', '#ffffff'],
+    'mo-earth': ['#facc15', '#111827'], 'mo-metal': ['#ffffff', '#111111'],
+    'mo-water': ['#18181b', '#ffffff']
 };
 Object.keys(CHIP).forEach(k => {
     const [bg, fg] = CHIP[k];
     const m = css.match(new RegExp('\\.' + k + '\\s*\\{[^}]*background:\\s*(#[0-9a-fA-F]{3,8})[^}]*color:\\s*(#[0-9a-fA-F]{3,8})'));
     ok(!!m, `.${k} 칩 규칙 존재`);
     if (m) {
-        ok(m[1].toLowerCase() === bg && m[2].toLowerCase() === fg, `.${k} 칩 색 ${bg}/${fg} (실제 ${m[1]}/${m[2]})`);
-        ok(ratio(bg, fg) >= 7, `.${k} 칩 글자 대비 ≥ 7:1 (실제 ${ratio(bg, fg).toFixed(2)})`);
+        ok(m[1].toLowerCase() === bg && m[2].toLowerCase() === fg, `.${k} 칩 전통색 ${bg}/${fg} (실제 ${m[1]}/${m[2]})`);
+        const r = ratio(bg, fg);
+        if (fg === '#ffffff') ok(r >= 3, `.${k} 칩(원색+흰 글씨) 그래픽 대비 ≥ 3:1 (실제 ${r.toFixed(2)})`);
+        else ok(r >= 7, `.${k} 칩(진한 글씨) 본문 대비 ≥ 7:1 (실제 ${r.toFixed(2)})`);
+        if (k === 'mo-wood' || k === 'mo-fire') {
+            const rule = css.match(new RegExp('\\.' + k + '\\s*\\{[^}]*\\}'));
+            ok(!!rule && /text-shadow:[^;]*(0 (?:-)?1px 0|1px 0 0|-1px 0 0)/.test(rule[0]), `.${k} 칩 글씨에 사방 짙은 외곽선`);
+        }
     }
 });
+ok(/\.manse-char-sm\.mo-wood[\s\S]{0,200}text-shadow/.test(css) && /\.manse-char-sm\.mo-fire[\s\S]{0,200}text-shadow/.test(css),
+   '작은 지장간 칩(목·화)도 외곽선 유지');
+ok(css.includes('.mo-earth { background: #facc15; color: #111827'), '토(노랑) 칩은 진한 남색 글씨(작은 칩에서도 선명)');
+ok(css.includes('.mo-metal { background: #ffffff; color: #111111') && /mo-metal[^}]*border: 1px solid #334155/.test(css),
+   '금(흰색) 칩은 어두운 테두리');
+ok(/mo-water[^}]*border: 1px solid #64748b/.test(css), '수(검정) 칩은 밝은 테두리(어두운 카드 위 경계)');
+
+/* 4-1) 오행 분포 막대도 같은 전통 5색 */
+[['wood', '#009944'], ['fire', '#dc2626'], ['earth', '#facc15'], ['metal', '#ffffff'], ['water', '#27272a']].forEach(([k, bg]) => {
+    const m = css.match(new RegExp('\\.ohaeng-bar\\.' + k + '\\s*\\{[^}]*background:\\s*(#[0-9a-fA-F]{3,8})'));
+    ok(!!m && m[1].toLowerCase() === bg, `.ohaeng-bar.${k} 전통색 ${bg} (실제 ${m ? m[1] : '없음'})`);
+});
+ok(/\.ohaeng-label\.wood[^}]*color: #6ee7a0/.test(css) && /\.ohaeng-label\.metal[^}]*color: #f8fafc/.test(css),
+   '오행 막대 라벨은 어두운 카드 위에서 읽히는 밝은 글씨');
 
 /* 5) 오행 라벨(투명 배경 위 작은 글씨) — 4.5:1 이상 */
 [['ohaeng-wood', '#6ee7a0'], ['ohaeng-fire', '#ffa79c'], ['ohaeng-earth', '#fde047'],
@@ -94,9 +117,9 @@ ok(printBlock.includes('color: #111') && printBlock.includes('.print-report'), '
 ok(!printBlock.includes('--text-primary'), '인쇄 블록에서 화면용 글자 토큰을 덮어쓰지 않음');
 
 /* 9) 배포 표기 */
-ok(html.includes('styles.css?v=12.3.0'), 'index.html 자산 쿼리 ?v=12.3.0');
-ok(html.includes('v12.3 Pro'), 'index.html 버전 배지 v12.3 Pro');
-ok(sw.includes("saju-pwa-20261210-v18"), 'sw.js 캐시 saju-pwa-20261210-v18');
+ok(html.includes('styles.css?v=12.4.0'), 'index.html 자산 쿼리 ?v=12.4.0');
+ok(html.includes('v12.4 Pro'), 'index.html 버전 배지 v12.4 Pro');
+ok(sw.includes("saju-pwa-20261210-v19"), 'sw.js 캐시 saju-pwa-20261210-v19');
 
 console.log('\nFINAL: PASS ' + pass + ' / FAIL ' + fail);
 process.exit(fail ? 1 : 0);

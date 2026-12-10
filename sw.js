@@ -1,8 +1,8 @@
 'use strict';
-/* ★ v12.3: 전체 글씨 선명도·고대비(대비 4.5:1 미만 0, 작은 글씨 7:1 이상) — 캐시 이름을 올린다
+/* ★ v12.4: 만세력 오행 5색을 명리학 전통 원색(목초록·화빨강·토노랑·금흰색·수검정)으로 통일 — 캐시 이름을 올린다
    (v11.1 방식 유지: 모든 요청을 HTTP 캐시(max-age 600초)까지 건너뛰어 네트워크에서 새로 받는다).
    네트워크가 실패하면 마지막으로 저장된 사본으로 동작한다(오프라인 지원 유지). */
-const CACHE = 'saju-pwa-20261210-v18';
+const CACHE = 'saju-pwa-20261210-v19';
 const ASSETS = ['./', './index.html', './styles.css', './saju-pwa-share.css',
     './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './calendar.svg',
     './vendor-kor-lunar.min.js', './vendor-lunar-adapter.js', './pinch-zoom.js',

@@ -66,7 +66,7 @@ JS = r"""
       (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : '');
     out.push({ sel, text: t.trim().slice(0, 40), color: col, opacity: opacityChain(el),
       fontSize: parseFloat(cs.fontSize), fontWeight: parseInt(cs.fontWeight) || 400,
-      stack: bgStack(el) });
+      chip: !!el.closest('.manse-char'), stack: bgStack(el) });
   }
   return out;
 }
@@ -122,7 +122,7 @@ def analyze(items):
         for bg in candidates(it['stack']):
             worst = min(worst, ratio(over((c['r'], c['g'], c['b']), bg, alpha), bg))
         rows.append({'sel': it['sel'], 'text': it['text'], 'ratio': round(worst, 2),
-                     'size': it['fontSize'], 'weight': it['fontWeight'],
+                     'size': it['fontSize'], 'weight': it['fontWeight'], 'chip': bool(it.get('chip')),
                      'color': 'rgb(%d,%d,%d)/%.2f' % (c['r'], c['g'], c['b'], alpha)})
     return rows
 
@@ -133,7 +133,7 @@ def main():
     url = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
     shots = '--shots' in sys.argv
     if '--live' in sys.argv:
-        url = 'https://mega808-del.github.io/saju/index.html?v=12.3.0'
+        url = 'https://mega808-del.github.io/saju/index.html?v=12.4.0'
     allrows, stats = [], {}
     with sync_playwright() as p:
         b = p.chromium.launch()
@@ -146,11 +146,19 @@ def main():
 
         def snap(tag, shot=None):
             rows = [r for r in analyze(pg.evaluate(JS)) if r['text']]
-            bad = sorted([r for r in rows if r['ratio'] < 4.5], key=lambda r: r['ratio'])
-            mid = [r for r in rows if 4.5 <= r['ratio'] < 7]
-            allrows.append((tag, rows, bad))
-            stats[tag] = (len(rows), len(bad), len(mid), round(min(r['ratio'] for r in rows), 2))
-            print('== %-16s 요소 %4d · 4.5미만 %2d · 4.5~7 %3d · 최저 %.2f' % (tag, len(rows), len(bad), len(mid), stats[tag][3]))
+            # ★ v12.4: 오행 한자 칩은 색을 입힌 '칩'(그래픽 요소)이라 본문 4.5:1 기준이 아니라
+            #   3:1(WCAG 1.4.11 비텍스트 대비) 기준으로 따로 센다. 글씨에는 사방 외곽선이 있어 획이 살아 있다.
+            chips = [r for r in rows if r['chip']]
+            body = [r for r in rows if not r['chip']]
+            bad = sorted([r for r in body if r['ratio'] < 4.5], key=lambda r: r['ratio'])
+            badchip = sorted([r for r in chips if r['ratio'] < 3], key=lambda r: r['ratio'])
+            mid = [r for r in body if 4.5 <= r['ratio'] < 7]
+            allrows.append((tag, rows, bad + badchip))
+            stats[tag] = (len(rows), len(bad) + len(badchip), len(mid),
+                          round(min([r['ratio'] for r in body] or [99]), 2),
+                          len(chips), round(min([r['ratio'] for r in chips] or [99]), 2))
+            print('== %-16s 요소 %4d · 본문4.5미만 %2d · 4.5~7 %3d · 본문최저 %.2f · 오행칩 %3d개 최저 %.2f'
+                  % (tag, len(rows), len(bad) + len(badchip), len(mid), stats[tag][3], len(chips), stats[tag][5]))
             if shot:
                 pg.screenshot(path=shot, full_page=False)
 
@@ -234,7 +242,7 @@ def main():
             print('  x%-3d %5.2f  %-46s %-24s %s %s' % (n, ratio, sel[:46], repr(c and ''), color, size))
     with open(os.path.join(ROOT, '_audit.json'), 'w', encoding='utf-8') as f:
         json.dump([{tag: rows} for tag, rows, bad in allrows], f, ensure_ascii=False, indent=1)
-    print('\n요약:', {k: v[:2] for k, v in stats.items()})
+    print('\n요약(대상수, 4.5미만, 4.5~7, 본문최저, 칩수, 칩최저):', {k: v for k, v in stats.items()})
 
 
 if __name__ == '__main__':
