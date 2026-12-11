@@ -2136,7 +2136,7 @@ function v131YearTiming(f) {
         : (gGi && jGi)
             ? `겉의 ${y.ganjiKor[0]} ${ohWord(f.yGanOh)}과 속의 ${y.ganjiKor[1]} ${ohWord(f.yJiOh)}이 모두 이 사주를 거스르는 힘이고`
             : `겉의 ${y.ganjiKor[0]} ${ohWord(f.yGanOh)}은 ${supWord(gSup, gGi)}이고 속의 ${y.ganjiKor[1]} ${ohWord(f.yJiOh)}은 ${supWord(jSup, jGi)}이고`;
-    const relCause = rel ? `, ${V13_PALACE[rel.pos]}(${rel.pos})에 ${v13RelWord(rel.type)}${J(v13RelWord(rel.type), '을')} 걸어` : '';
+    const relCause = rel ? `, ${V13_PALACE[rel.pos]}(${rel.pos})에 ${v13RelWord(rel.type)}${J(v13RelWord(rel.type), '을')} 걸어서` : '';
     const tone = v13p(f.fp, 'yt' + key, V131_YEAR_TONE[key]);
     const act = V131_YEAR_ACT[y.sipseong] || V131_YEAR_ACT['비견'];
     const ev = {
@@ -2748,7 +2748,7 @@ function v131Time(f, path) {
             `${dw.startYear}~${dw.endYear}년(${dw.startAge}~${dw.endAge}세)에 걸린 흐름은 ${dw.ganjiKor}이고, ${sipLite(dw.sip)}${SJ(dw.sip, '이')} 앞에서 방향을 잡고 ${sipLite(dw.jiSip)}${SJ(dw.jiSip, '이')} 뒤에서 받치며, 판정은 ${dw.label}이고 이 10년이 ${hk ? '여덟 글자' : '여섯 글자'}와 만나는 곳은 ${dw.rel ? V13_PALACE[dw.rel.pos] + '(' + dw.rel.pos + ')에 ' + v13RelLong(dw.rel.type) + '이 걸려요' : '부딪힘이 없어요'}.`,
             `${f.gender}이라 10년이 ${f.result.daewoon.direction}으로 흐르고, 지금 들어와 있는 10년은 ${dw.ganjiKor}(${dw.startYear}~${dw.endYear}년, ${dw.startAge}세 시작)이고 ${dw.wunseong} 단계예요. 판정은 ${dw.label}이에요.`
         ])}`;
-        paras.dwc = `${dw.cause}${dw.relCause}. 이 10년(${dw.ganjiKor})${J(dw.ganjiKor, '이')} 사주와 맺는 관계는 ${dw.rel ? V13_PALACE[dw.rel.pos] + '(' + dw.rel.pos + ')에 걸린 ' + v13RelLong(dw.rel.type) + cop(v13RelLong(dw.rel.type)) : '합·충·형·파·해가 없는 것'}. ${dw.adv}`;
+        paras.dwc = `${dw.cause}${dw.relCause}, 이 10년(${dw.ganjiKor})${J(dw.ganjiKor, '이')} 사주와 맺는 관계는 ${dw.rel ? V13_PALACE[dw.rel.pos] + '(' + dw.rel.pos + ')에 걸린 ' + v13RelLong(dw.rel.type) + cop(v13RelLong(dw.rel.type)) : '합·충·형·파·해가 없는 것'}. ${dw.adv}`;
     } else if (f.result.solarDate.year > f.year) {
         paras.dw = `아직 태어나기 전 해라 사주가 아직 열리지 않았어요. 지금은 해마다의 운만 참고하고, 태어난 뒤에 10년(대운)이 ${(f.result.daewoon && f.result.daewoon.startAgeLabel) || ''}세부터 시작돼요.`;
     } else if (f.age > 100) {
@@ -2792,7 +2792,7 @@ function v131Body(f, path) {
     const op = v131Opens(f)[f.arch.key];
     const ohLine = f.order.map(x => `${OHN[x]} ${f.result.ohaengCount[x] || 0}`).join(', ');
     const leastTxt = f.leastTie.length > 1
-        ? `${f.leastTie.map(x => OHN[x]).join('·')}${J('기운', '이')} ${f.leastCnt}자씩`
+        ? `${f.leastTie.map(x => OHN[x]).join('·')}${J(f.leastTie.map(x => OHN[x]).join('·').split('·').pop(), '이')} ${f.leastCnt}자씩`
         : (f.leastCnt ? `${OHN[f.least]}${J(OHN[f.least], '이')} ${f.leastCnt}자` : `${OHN[f.least]}${J(OHN[f.least], '이')} 한 자도 없이`);
     const domIsSupport = !yd.isStrong && (f.dom === yd.yongshinOhaeng || f.dom === yd.heeshinOhaeng);
     const domExcess = f.domCnt >= 3 && !domIsSupport;
@@ -3142,6 +3142,12 @@ window.buildMyeongriDeepReading = function (result) {
     const html = order.map(k => rows[k]).join('');
     return '<div class="sipseong-detail-box"><div class="sipseong-detail-title">명리 심화 분석</div><div class="sipseong-detail-grid">' + html + '</div></div>';
 };
+
+
+
+
+
+
 
 
 
