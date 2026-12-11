@@ -30,11 +30,11 @@ else:
             sw = get(BASE + 'sw.js?cb=v130-' + str(int(time.time())))
         except Exception as e:
             print('fetch retry', e)
-        if 'v13.0 Pro' in idx and '?v=13.0.1' in idx and 'saju-pwa-20261211-v26' in sw:
+        if 'v13.0 Pro' in idx and '?v=13.0.2' in idx and 'saju-pwa-20261211-v27' in sw:
             break
         time.sleep(10)
-    print('title v13.0 Pro:', 'v13.0 Pro' in idx, '| asset 13.0.1:', '?v=13.0.1' in idx,
-          '| cache v25:', 'saju-pwa-20261211-v26' in sw)
+    print('title v13.0 Pro:', 'v13.0 Pro' in idx, '| asset 13.0.1:', '?v=13.0.2' in idx,
+          '| cache v25:', 'saju-pwa-20261211-v27' in sw)
 
 CHARTS = [
     ('A', '1983-06-12', '15:00', 'female', '남', '여'),

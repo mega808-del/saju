@@ -995,7 +995,7 @@ const V_MONTH_BRANCH = {
             const v = V_SIP[m.sipseong] || {};
             const relList = (m.relations || []).map(r => `${r.where === '대운' ? '10년 흐름(대운)' : r.where === '세운' ? '올해(세운)' : posPlain(r.where)} ${relPlain(r.type)}`).join('·');
             const relText = relList
-                ? `${['이 달의 속(지지)', '이번 달 들어오는', '이 달 아래'][((m.month || 1) + (m.jiIdx || 0)) % 3]} ${branch}(${jm.name || ''})${J(branch, '은')} ${relList}${J(relList, '으로')} ${['타고난 원국과 얽혀요', '여덟 글자와 얽혀요', '처음 판과 얽혀요', '원래 판과 얽혀요'][((m.month || 1) - 1) % 4]}.`
+                ? `${['이 달의 속(지지)', '이번 달 들어오는', '이 달에 들어오는'][((m.month || 1) + (m.jiIdx || 0)) % 3]} ${branch}(${jm.name || ''})${J(branch, '은')} ${relList}${J(relList, '으로')} ${['타고난 원국과 얽혀요', '여덟 글자와 얽혀요', '처음 판과 얽혀요', '원래 판과 얽혀요'][((m.month || 1) - 1) % 4]}.`
                 : '';
             const text = vSoften(`${m.month}월 ${m.ganjiKor}${J(m.ganjiKor, '은')} ${V_MONTH_BRANCH[jm.name] || ''} ${v.month || ''} ${relText}`, m.month * 7 + (m.jiIdx || 0)).replace(/\s+/g, ' ').trim();
             return Object.assign({}, m, { text });
@@ -1815,9 +1815,9 @@ function v13GlanceData(result, options) {
     const f = v13Facts(result, o.year);
     const fp = v13fp(result, f.year);
     const l1 = v13p(fp, 'g1', [
-        `${f.mJiH}월 ${f.month.env}에 선 본래 성향은 ${f.mul}처럼 ${V_DAY_GLANCE[result.dayGan.name] || '한 방향으로 밀고 가는 사람'}${cop(V_DAY_GLANCE[result.dayGan.name] || '사람')}. ${f.mJiH}월에 받은 ${sipType(f.mSip)} 옆 ${f.P[2].ji.hangul}(${f.P[2].ji.name}) 배우자 자리(일지)에 ${sipType(f.iljiSip)} 결이 앉아 ${f.talent}${J(f.talent, '이')} 바탕을 받쳐 줘요.`,
+        `${f.mJiH}월 ${f.month.env}에 선 본래 성향은 ${f.mul}처럼 ${V_DAY_GLANCE[result.dayGan.name] || '한 방향으로 밀고 가는 사람'}${cop(V_DAY_GLANCE[result.dayGan.name] || '사람')}. ${f.mJiH}월의 ${sipType(f.mSip)} 기운을 받으면서도, 나를 뜻하는 ${v13Gan(result.dayGan)} 바로 밑 ${f.P[2].ji.hangul}(${f.P[2].ji.name}) 배우자 자리(일지)에 ${sipType(f.iljiSip)} 결이 깔려 있어 ${f.talent}${J(f.talent, '이')} 바탕을 받쳐 줘요.`,
         `${f.mul}의 결을 타고났고, ${f.mJiH}(${f.mJiN})월, ${f.month.env}에서 출발했어요. 그래서 ${f.strength}이 가장 셀 때 나오는 힘이고, ${f.habit}이 지칠 때 바로 나와요.`,
-        `${f.total}자에서 ${sipType(f.topSip)}${SJ(f.topSip, '이')} ${f.topN}자로 가장 많고, ${f.mJiH}월의 ${V13_OHADJ[f.P[1].ji.ohaeng]}이 그 위에 얹혀서 ${f.strength}이 기본값이 돼요.`
+        `${f.total}자에서 ${sipType(f.topSip)}${SJ(f.topSip, '이')} ${f.topN}자로 가장 많고, ${f.mJiH}월의 ${V13_OHADJ[f.P[1].ji.ohaeng]}이 그 결에 얹혀서 ${f.strength}이 기본값이 돼요.`
     ]);
     const fieldTxt = f.fields.length ? f.fields.join('·') : '아직 좁게 잡혀 있어요';
     const moneyDir = {
@@ -1969,14 +1969,14 @@ window.buildMasterReading = function (result, options) {
         `나를 뜻하는 ${v13Gan(result.dayGan)}${J(result.dayGan.hangul, '은')} ${day.mul}에 비유하고, ${mJiH}월 ${f.month.env}에서 삶이 시작됐어요. ${day.mul}의 결로 보면 ${core1}.`
     ]);
     const s1p2 = v13p(fp, 's1p2', [
-        `${mJiH}월의 ${V13_OHADJ[P[1].ji.ohaeng]} 기세 위에서는 ${day.strength}${J(day.strength, '이')} 그대로 나오고, 지칠 때는 ${day.habit}${J(day.habit, '이')} 발목을 잡아요.`,
+        `${mJiH}월의 ${V13_OHADJ[P[1].ji.ohaeng]} 기세를 받으면 ${day.strength}${J(day.strength, '이')} 그대로 나오고, 지칠 때는 ${day.habit}${J(day.habit, '이')} 발목을 잡아요.`,
         `${f.anchorAt('a4')}이라 컨디션이 좋으면 ${day.talent}${J(day.talent, '이')} 밖으로 드러나고, 몸이 지치면 ${day.habit}이 바로 나와요.`,
         `${f.anchorH}의 나를 뜻하는 ${v13GanJ(result.dayGan, '이')} ${f.season}의 ${mJiH}월을 지나며 만든 힘은 ${day.strength}이고, 무너질 때 반복되는 실수는 ${day.habit}이에요.`
     ]);
     const s1p3 = v13p(fp, 's1p3', [
-        `배우자와 내면을 함께 보는 일주는 ${iljuH}(${P[2].gan.name}${P[2].ji.name})이고, ${mJiH}월의 ${sipType(f.mSip)} 위에서 여기 앉은 성향은 ${sipType(f.iljiSip)}${cop(f.iljiSip)}. 열두 단계로는 ${ilWun} 단계라 ${V13_ILJI_S[ilWun] || ''}.`,
+        `배우자와 내면을 함께 보는 일주는 ${iljuH}(${P[2].gan.name}${P[2].ji.name})이고, ${mJiH}월의 ${sipType(f.mSip)} 기운을 받으면서 여기 앉은 성향은 ${sipType(f.iljiSip)}${cop(f.iljiSip)}. 열두 단계로는 ${ilWun} 단계라 ${V13_ILJI_S[ilWun] || ''}.`,
         `일주 ${iljuH}${J(iljuH, '은')} 열두 단계의 ${ilWun}에 놓였고, ${mJiH}월에 받은 ${V13_OHADJ[P[1].ji.ohaeng]} 기세가 ${sipType(f.iljiSip)} 결을 감싸요. 그래서 여기 앉은 성향은 ${sipType(f.iljiSip)}이고 ${V13_ILJI_S[ilWun] || ''}.`,
-        `${dJiH}(${P[2].ji.name})${J(dJiH, '이')} 앉은 일주 ${iljuH}는 ${mJiH}월의 ${sipType(f.mSip)}${SJ(f.mSip, '과')} 만나요. 여기 앉은 성향은 ${sipType(f.iljiSip)}이고 ${V13_ILJI_S[ilWun] || ''}. ${day.relation}`
+        `${dJiH}(${P[2].ji.name})${J(dJiH, '이')} 앉은 일주 ${iljuH}${J(iljuH, '은')} ${mJiH}월의 ${sipType(f.mSip)}${SJ(f.mSip, '과')} 만나요. 여기 앉은 성향은 ${sipType(f.iljiSip)}이고 ${V13_ILJI_S[ilWun] || ''}. ${day.relation}`
     ]);
     const hourPara = hk
         ? v13p(fp, 's1p4', [
@@ -2136,7 +2136,7 @@ window.buildMasterReading = function (result, options) {
     }[f.topGroup] || ['수입이 생기면 바로 자산으로 바꾸는 장치를 두세요'];
     const s5p1 = `${jaeBase} ${moneyYears.length ? `앞으로 10년 중 ${moneyYears.join('·')}에 돈을 버는 재성이 힘을 받아 실제로 남기 좋아요.` : `앞으로 10년은 돈을 버는 재성이 힘을 받는 해가 드물어서 ${lossYears.length ? lossYears.join('·') + ' 같은 해에 특히 조심해야 해요.' : '지키는 쪽으로 움직여야 해요.'}`} ${f.anchorAt('a16')}의 ${sipType(f.topSip)} ${f.topN}자라면 ${moneyFix[v13h(fp + 'mf') % moneyFix.length]}.`;
     const spouseCount = result.gender === 'female' ? f.gwanH + f.gwan : f.jaeH + f.jae;
-    const s5p2 = `관계에서는 ${f.anchorAt('a17')}의 ${sipType(f.mSip)} 옆에 선 ${iljuH} 일주의 배우자 몫에 앉은 ${sipType(f.iljiSip)} 결이 앞서 나오고, ${f.iljiV.love} ${f.anchorH}에서는 ${result.gender === 'female' ? '여명이라 남편 몫은 책임(관성)' : '남명이라 배우자 몫은 돈(재성)'}으로 보면 그 몫은 겉과 속을 합쳐 ${spouseCount}자예요.${cdw ? ` 요즘 ${cdw.ganjiKor} 10년에는 ${V13_DOM_S[(ci && ci.meta.key) || 'pyeong'].relationship[v13h(fp + 'rel') % 3]}.` : ''}`;
+    const s5p2 = `관계에서는 ${f.anchorAt('a17')}, ${iljuH} 일주에서 나(${f.P[2].gan.hangul}) 바로 밑 배우자 몫인 일지(${f.P[2].ji.hangul})에 깔린 ${sipType(f.iljiSip)} 결이 ${f.mJiH}월의 ${sipType(f.mSip)} 기운과 맞물려 앞서 나오고, ${f.iljiV.love} ${f.anchorH}에서는 ${result.gender === 'female' ? '여명이라 남편 몫은 책임(관성)' : '남명이라 배우자 몫은 돈(재성)'}으로 보면 그 몫은 겉과 속을 합쳐 ${spouseCount}자예요.${cdw ? ` 요즘 ${cdw.ganjiKor} 10년에는 ${V13_DOM_S[(ci && ci.meta.key) || 'pyeong'].relationship[v13h(fp + 'rel') % 3]}.` : ''}`;
     const ykText = (result.yukchinDetails || []).slice(0, hk ? 4 : 3).map(x => `${V13_POS[x.pillar]} ${v13PosOf(V13_POS[x.pillar])}${J(v13PosOf(V13_POS[x.pillar]), '은')} ${sipType(x.sipseong)}`).join(', ');
     const s5p3 = `가족 몫은 이렇게 갈려요 — ${ykText}. ${f.anchorAt('a18')}에서는 ${result.gender === 'female' ? '자녀 자리를 재능(식상)' : '자녀 자리를 책임(관성)'} 방향으로 함께 봐요. ${hk ? `자녀·노후(시지) ${P[3].ji.hangul}(${P[3].ji.name})${J(P[3].ji.hangul, '이')} ${sipType(f.hSip)}이라 노후의 생활은 그 결을 따라가요.` : '시각을 몰라 자녀 자리는 비워 두고 부모·형제 자리까지만 짚었어요.'}`;
     const s5p4 = `${f.anchorAt('a19')}의 일은 ${f.fields.join('·')}에서 오래 버티는 사람이 값을 인정받고, ${f.frame.tip.replace(/\.$/, '')}${cdw ? `. ${f.anchorH} 기준으로 이 10년의 일은 ${V13_DOM_S[(ci && ci.meta.key) || 'pyeong'].career[v13h(fp + 'car') % 3]}.` : '.'}`;
