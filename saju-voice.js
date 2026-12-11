@@ -733,7 +733,7 @@ window.buildCharacterProfile = function (result) {
 
     const html = `<p><strong>① 나를 뜻하는 글자(일간)의 기본 성향</strong><br>명식은 ${P.slice(0, hourKnown ? 4 : 3).map(q => q.gan.hangul + q.ji.hangul).join('·')}이고 ${birth} ${result.gender === 'female' ? '여명' : '남명'}이에요. 나를 뜻하는 일간 ${p.dayGan.hangul}(${p.dayGan.name})${J(p.dayGan.hangul, '은')} ${day.mul}에 비유되는 사람이에요. ${vDayTalent(day)}이 강점이고, 보완할 습관은 ${day.habit}이에요.</p>`
         + `<p><strong>② 태어난 달(월지)과 일의 틀(격국)이 주는 사회적 강점</strong><br>직장과 사회를 보는 달 자리(월지)의 ${P[1].ji.hangul}(${P[1].ji.name})${J(P[1].ji.hangul, '은')} ${month.env}${cop(month.env)}. 이 계절에는 ${month.field} 같은 분야에서 실력이 값을 받아요. 일의 틀(격국)은 ${gyeokPlain(result.gyeokguk)}으로 잡혀서 ${p.careerMode}에 가까워요.</p>`
-        + `<p><strong>③ 나와 배우자를 보는 자리(일지)의 내면</strong><br>여기 기본 성향은 ${sipType(iljiSip)}${SJ(iljiSip, '이')}에요. ${iljiN.branch} ${day.relation}</p>`
+        + `<p><strong>③ 나와 배우자를 보는 자리(일지)의 내면</strong><br>여기 기본 성향은 ${sipType(iljiSip)}${cop(iljiSip)}. ${iljiN.branch} ${day.relation}</p>`
         + `<p><strong>④ 가장 많은 성향(십성)과 모자란 기운(오행)</strong><br>가장 두꺼운 성향은 ${sipType(p.topSip)} ${topN}자예요. 일로는 ${topS.work} 쪽에서 살아나고, 보완할 습관은 ${topS.caution}이에요. 모자란 ${OHN[p.least]} 기운은 ${result.ohaengCount[p.least] || 0}자라서 ${lack.lack} ${lack.lackAct}</p>`
         + `<p><strong>겉과 속</strong><br>${surLine}</p>`;
 
@@ -1436,10 +1436,10 @@ window.buildMasterReading = function (result, options) {
     const s1 = vSection('타고난 성품 — 일간과 일주', [
         `컨디션이 좋은 날에는 ${day.strength}${J(day.strength, '이')} 그대로 나와요. 지칠 때는 ${day.habit}${J(day.habit, '이')} 발목을 잡아요.`,
         day.core,
-        `배우자궁이자 내면을 비추는 일주는 ${P[2].gan.hangul}${P[2].ji.hangul}(${P[2].gan.name}${P[2].ji.name})이고, 여기 앉은 성향은 ${sipType(iljiSip)}${SJ(iljiSip, '이')}에요. 열두 단계(12운성)에서 보면 '${iljiWun}'에 해당해요. ${V_ILJI_WUN[iljiWun] || ''} ${day.relation}`,
+        `배우자궁이자 내면을 비추는 일주는 ${P[2].gan.hangul}${P[2].ji.hangul}(${P[2].gan.name}${P[2].ji.name})이고, 여기 앉은 성향은 ${sipType(iljiSip)}${cop(iljiSip)}. 열두 단계(12운성)에서 보면 '${iljiWun}'에 해당해요. ${V_ILJI_WUN[iljiWun] || ''} ${day.relation}`,
         surf === inner
             ? `겉으로 보이는 모습도 ${sipType(surf)}, 속에 깔린 결도 같은 쪽이에요. 판단이 흔들리지 않고, 처음 만난 사람도 그 색을 금방 알아봐요.`
-            : `겉으로 보이는 모습은 ${sipType(surf)}, 속에 깔린 결은 ${sipType(inner)}${SJ(inner, '이')}에요. 처음에는 ${sipType(surf)}처럼 보이지만 가까워지면 ${sipWhat(inner, topN)} 쪽이 올라와요. 그만큼 오래 아는 사이와 처음 만난 사이가 다르게 기억돼요.`,
+            : `겉으로 보이는 모습은 ${sipType(surf)}, 속에 깔린 결은 ${sipType(inner)}${cop(inner)}. 처음에는 ${sipType(surf)}처럼 보이지만 가까워지면 ${sipWhat(inner, topN)} 쪽이 올라와요. 그만큼 오래 아는 사이와 처음 만난 사이가 다르게 기억돼요.`,
         iljiSip === topSip
             ? `${hourKnown ? '여덟' : '여섯'} 글자 안에서 ${sipType(topSip)} 성향이 ${topN}자로 가장 두껍게 잡혀요. 배우자궁에서 본 결이 온몸으로 퍼진 셈이라, ${topV.strength}${J(topV.strength, '이')} 기본값이 돼요. 대신 ${topV.caution}${J(topV.caution, '이')} 되풀이되면 그 장점부터 무뎌져요.`
             : `${hourKnown ? '여덟' : '여섯'} 글자 안에서 ${sipType(topSip)} 성향이 ${topN}자로 가장 두껍게 잡혀요. ${topV.core} 실제로는 ${topV.strength}${J(topV.strength, '으로')} 드러나고, ${topV.caution}${J(topV.caution, '이')} 반복될 때 기세가 꺾여요.`
@@ -1915,7 +1915,7 @@ function v13SurfInner(f, salt) {
     if (f.surf === f.inner) {
         return `천간과 지지 본기 모두 ${f.surf}${J(f.surf, '이')}라 ${cue[f.surf] || '한 방향'} 쪽으로 태도와 판단 기준이 한 방향으로 서요. ${a}의 ${f.mJiH}월 기세가 그 결을 눌러 줘요.`;
     }
-    return `겉으로 드러나는 천간의 흐름은 ${sipType(f.surf)}이고, 지지에 깔린 속내는 ${sipType(f.inner)}${SJ(f.inner, '이')}에요. 그래서 ${a}에서는 처음 만난 사람이 겉을 보고, 오래 아는 사람이 속을 봐요.`;
+    return `겉으로 드러나는 천간의 흐름은 ${sipType(f.surf)}이고, 지지에 깔린 속내는 ${sipType(f.inner)}${cop(f.inner)}. 그래서 ${a}에서는 처음 만난 사람이 겉을 보고, 오래 아는 사람이 속을 봐요.`;
 }
 function v13HasValue(s) {
     return /[0-9]|[甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥]|비견|겁재|식신|상관|편재|정재|편관|정관|편인|정인|비겁|식상|재성|관성|인성/.test(String(s));
@@ -1955,7 +1955,7 @@ window.buildMasterReading = function (result, options) {
     const dwDir = (result.daewoon && result.daewoon.direction) || '';
 
     const lead = v13p(fp, 'lead', [
-        `태어난 ${hk ? '여덟' : '여섯'} 글자는 ${f.gzs}이고, 나를 뜻하는 글자는 ${result.dayGan.hangul}(${result.dayGan.name})${cop(result.dayGan.hangul)}. ${f.gender}로 ${f.year}년 기준 ${f.age}세이고, 10년(대운)은 ${dwStart}세부터 ${dwDir}으로 바뀌어요.`,
+        `태어난 ${hk ? '여덟' : '여섯'} 글자는 ${f.gzs}이고, 나를 뜻하는 글자는 ${result.dayGan.hangul}(${result.dayGan.name})${cop(result.dayGan.hangul)}. ${f.gender}${J(f.gender, '으로')} ${f.year}년 기준 ${f.age}세이고, 10년(대운)은 ${dwStart}세부터 ${dwDir}으로 바뀌어요.`,
         `${f.gzs} ${hk ? '여덟' : '여섯'} 글자로 태어난 ${f.gender}이고, 중심인 ${v13Gan(result.dayGan)}${J(result.dayGan.hangul, '이')} ${day.mul}에 비유되는 사람이에요. ${f.year}년에 ${f.age}세이며 10년(대운)은 ${dwStart}세에 ${dwDir}으로 시작해요.`,
         `나를 뜻하는 글자는 ${result.dayGan.hangul}(${result.dayGan.name})이고 ${day.mul}의 기질이며, ${f.total}자는 ${f.gzs}예요. ${f.gender} ${f.age}세(${f.year}년 기준)이고, 10년(대운)은 ${dwStart}세부터 ${dwDir}으로 흘러요.`
     ]);
@@ -1974,7 +1974,7 @@ window.buildMasterReading = function (result, options) {
         `${f.anchorH}의 나를 뜻하는 ${v13GanJ(result.dayGan, '이')} ${f.season}의 ${mJiH}월을 지나며 만든 힘은 ${day.strength}이고, 무너질 때 반복되는 실수는 ${day.habit}이에요.`
     ]);
     const s1p3 = v13p(fp, 's1p3', [
-        `배우자와 내면을 함께 보는 일주는 ${iljuH}(${P[2].gan.name}${P[2].ji.name})이고, ${mJiH}월의 ${sipType(f.mSip)} 위에서 여기 앉은 성향은 ${sipType(f.iljiSip)}${SJ(f.iljiSip, '이')}에요. 열두 단계로는 ${ilWun} 단계라 ${V13_ILJI_S[ilWun] || ''}.`,
+        `배우자와 내면을 함께 보는 일주는 ${iljuH}(${P[2].gan.name}${P[2].ji.name})이고, ${mJiH}월의 ${sipType(f.mSip)} 위에서 여기 앉은 성향은 ${sipType(f.iljiSip)}${cop(f.iljiSip)}. 열두 단계로는 ${ilWun} 단계라 ${V13_ILJI_S[ilWun] || ''}.`,
         `일주 ${iljuH}${J(iljuH, '은')} 열두 단계의 ${ilWun}에 놓였고, ${mJiH}월에 받은 ${V13_OHADJ[P[1].ji.ohaeng]} 기세가 ${sipType(f.iljiSip)} 결을 감싸요. 그래서 여기 앉은 성향은 ${sipType(f.iljiSip)}이고 ${V13_ILJI_S[ilWun] || ''}.`,
         `${dJiH}(${P[2].ji.name})${J(dJiH, '이')} 앉은 일주 ${iljuH}는 ${mJiH}월의 ${sipType(f.mSip)}${SJ(f.mSip, '과')} 만나요. 여기 앉은 성향은 ${sipType(f.iljiSip)}이고 ${V13_ILJI_S[ilWun] || ''}. ${day.relation}`
     ]);
@@ -2201,7 +2201,7 @@ window.buildCharacterProfile = function (result) {
     const birth = `${result.solarDate.year}-${String(result.solarDate.month).padStart(2, '0')}-${String(result.solarDate.day).padStart(2, '0')}`;
     const p1 = `${f.anchorH} ${f.gender}이고, 태어난 날의 글자 ${v13GanJ(result.dayGan, '은')} ${day.mul}에 비유돼요. ${f.mJiH}월에 자란 ${day.mul}이라 ${v13One(day.core)}. 강점은 ${day.strength}이고 보완할 습관은 ${day.habit}이에요.`;
     const p2 = `${f.mJiH}(${f.mJiN})월은 ${f.month.env}${cop(f.month.env)}. 이 달의 본기 ${f.mJiH} 자리가 ${sipType(f.mSip)}이라 사회에서는 ${f.month.field} 같은 분야에서 값이 붙고, 일의 틀(격국)은 ${gyeokPlain(result.gyeokguk)}으로 잡혀 ${f.careerMode || f.frame.role} 쪽에 가까워요.`;
-    const p3 = `${f.dJiH}(${P[2].ji.name})${J(f.dJiH, '이')} 앉은 일주 ${P[2].gan.hangul}${P[2].ji.hangul}는 열두 단계의 ${ilWun}이고, 여기 기본 성향은 ${sipType(f.iljiSip)}${SJ(f.iljiSip, '이')}에요. ${V13_ILJI_S[ilWun] || ''}.`;
+    const p3 = `${f.dJiH}(${P[2].ji.name})${J(f.dJiH, '이')} 앉은 일주 ${P[2].gan.hangul}${P[2].ji.hangul}는 열두 단계의 ${ilWun}이고, 여기 기본 성향은 ${sipType(f.iljiSip)}${cop(f.iljiSip)}. ${V13_ILJI_S[ilWun] || ''}.`;
     const leastTxt = `${OHN[f.least]}${J(OHN[f.least], '이')} ${f.leastCnt}자`;
     const p4 = `가장 두꺼운 성향은 ${sipType(f.topSip)} ${f.topN}자이고, 일로는 ${f.topV.work} 분야에서 살아나요. ${f.anchorAt('a25')}에서 모자란 축은 ${leastTxt}라 ${V13_LACK[f.least]}${J('것', '이')} 드러나고, ${V13_LACK_ACT[f.least]}`;
     const surLine = v13SurfInner(f, 'p1');
