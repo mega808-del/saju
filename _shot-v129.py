@@ -30,11 +30,11 @@ else:
             sw = get(BASE + 'sw.js?cb=v129-' + str(int(time.time())))
         except Exception as e:
             print('fetch retry', e)
-        if 'v13.0 Pro' in idx and '?v=13.0.0' in idx and 'saju-pwa-20261211-v25' in sw:
+        if 'v13.0 Pro' in idx and '?v=13.0.1' in idx and 'saju-pwa-20261211-v26' in sw:
             break
         time.sleep(10)
-    print('title v13.0 Pro:', 'v13.0 Pro' in idx, '| asset 13.0.0:', '?v=13.0.0' in idx,
-          '| cache v24:', 'saju-pwa-20261211-v25' in sw)
+    print('title v13.0 Pro:', 'v13.0 Pro' in idx, '| asset 13.0.1:', '?v=13.0.1' in idx,
+          '| cache v24:', 'saju-pwa-20261211-v26' in sw)
 
 with sync_playwright() as p:
     b = p.chromium.launch()

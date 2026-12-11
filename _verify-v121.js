@@ -320,8 +320,8 @@ const indexSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const swSrc = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const voiceSrc = fs.readFileSync(path.join(root, 'saju-voice.js'), 'utf8');
 ok(indexSrc.includes('v13.0 Pro'), '⑧ 버전 배지 v13.0 Pro');
-ok(swSrc.includes('saju-pwa-20261211-v25'), '⑧ sw 캐시 v25');
-ok(indexSrc.includes('?v=13.0.0'), '⑧ 자산 쿼리 ?v=13.0.0');
+ok(swSrc.includes('saju-pwa-20261211-v26'), '⑧ sw 캐시 v26');
+ok(indexSrc.includes('?v=13.0.1'), '⑧ 자산 쿼리 ?v=13.0.1');
 ok(voiceSrc.includes("SAJU_VOICE_VERSION = 'v13.0'"), '⑧ 통변 레이어 버전 v13.0');
 ok(fs.readFileSync(path.join(root, 'saju-v12.js'), 'utf8').includes("VERSION = 'v13.0'"), '⑧ v12 모듈 버전 v13.0');
 

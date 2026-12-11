@@ -223,7 +223,7 @@ const scriptSrc = fs.readFileSync(path.join(root, 'script.js'), 'utf8');
     ok(html.includes('id="settingsRecordEmpty"'), '저장 정보 없음 안내 존재');
     ok(css.includes('.settings-overlay') && css.includes('.btn-settings') && css.includes('.header-corner-actions'), 'styles.css: 설정 UI 스타일 추가');
     ok(css.includes('.settings-modal {') && css.includes('max-height: 88vh'), '모달은 화면 높이 안에서 스크롤');
-    ok(swSrc.includes("saju-pwa-20261211-v25") && swSrc.includes("'./saju-settings.js'"), 'sw.js: 캐시 v25 + saju-settings.js 포함');
+    ok(swSrc.includes("saju-pwa-20261211-v26") && swSrc.includes("'./saju-settings.js'"), 'sw.js: 캐시 v25 + saju-settings.js 포함');
     ok(scriptSrc.includes('applySavedRecord') && scriptSrc.includes('window.applySavedRecord'), 'script.js: applySavedRecord 전역 연결');
     ok(!scriptSrc.includes('checkSavedData'), 'script.js: 잠금 없는 저장 확인 코드 제거');
     ok(!/(fetch|XMLHttpRequest|sendBeacon)\s*\(/.test(settingsSrc), 'saju-settings.js: 바깥으로 보내는 요청 없음(이 기기에만 저장)');

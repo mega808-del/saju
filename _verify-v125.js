@@ -152,8 +152,8 @@ ok(!voiceSrc.includes('${frame.role}${J(frame.role, \'으로\')} 잡으세요'),
 const indexSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const swSrc = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 ok(indexSrc.includes('v13.0 Pro'), '⑤ 배지·제목 v12.8 Pro');
-ok(indexSrc.includes('?v=13.0.0'), '⑤ 자산 쿼리 ?v=13.0.0');
-ok(swSrc.includes("saju-pwa-20261211-v25"), '⑤ sw 캐시 saju-pwa-20261211-v25');
+ok(indexSrc.includes('?v=13.0.1'), '⑤ 자산 쿼리 ?v=13.0.1');
+ok(swSrc.includes("saju-pwa-20261211-v26"), '⑤ sw 캐시 saju-pwa-20261211-v26');
 ok(voiceSrc.includes("SAJU_VOICE_VERSION = 'v13.0'"), '⑤ 통변 레이어 v13.0');
 ok(v12Src.includes("VERSION = 'v13.0'"), '⑤ v12 모듈 v13.0');
 

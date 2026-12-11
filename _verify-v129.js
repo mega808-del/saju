@@ -222,8 +222,8 @@ ok(gilBad === 0, `③ 추상적 '길' 비유 0 (${gilBad})`);
 
 /* ══════════════ ④ 배포 표기 ══════════════ */
 ok(idxSrc.indexOf('v13.0 Pro') >= 0, '④ 배지·제목 v13.0 Pro');
-ok(idxSrc.indexOf('?v=13.0.0') >= 0 && idxSrc.indexOf('?v=12.8.0') < 0, '④ 자산 쿼리 ?v=13.0.0');
-ok(swSrc.indexOf('saju-pwa-20261211-v25') >= 0 && swSrc.indexOf('saju-pwa-20261211-v23') < 0, '④ 캐시 v25');
+ok(idxSrc.indexOf('?v=13.0.1') >= 0 && idxSrc.indexOf('?v=12.8.0') < 0, '④ 자산 쿼리 ?v=13.0.1');
+ok(swSrc.indexOf('saju-pwa-20261211-v26') >= 0 && swSrc.indexOf('saju-pwa-20261211-v23') < 0, '④ 캐시 v25');
 ok(voiceSrc.indexOf("SAJU_VOICE_VERSION = 'v13.0'") >= 0, '④ 통변 레이어 v12.9');
 ok(v12Src.indexOf("VERSION = 'v13.0'") >= 0, '④ v12 모듈 v12.9');
 
