@@ -5,3 +5,6 @@ _audit.json
 # v12.9: 겹침 실측 결과(생성물)와 개발용 임시 폴더
 _audit-overlap-v129.json
 _corpus/
+
+# v13.1: 개발용 빌드 도구(프로덕션 아님)
+_dev/

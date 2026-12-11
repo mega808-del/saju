@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════════════
-   명리안 v13.0 Pro 반복 감사 — 프로덕션 코드 아님
+   명리안 v13.1 Pro 반복 감사 — 프로덕션 코드 아님
    ----------------------------------------------------------------------
    실행: node _verify-v126.js
 
@@ -194,11 +194,11 @@ const idx = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const voice = fs.readFileSync(path.join(root, 'saju-voice.js'), 'utf8');
 const v12 = fs.readFileSync(path.join(root, 'saju-v12.js'), 'utf8');
-ok(idx.includes('v13.0 Pro'), '⑦ 배지·제목 v12.8 Pro');
-ok(idx.includes('?v=13.0.2'), '⑦ 자산 쿼리 ?v=13.0.2');
-ok(sw.includes('saju-pwa-20261211-v27'), '⑦ 캐시 saju-pwa-20261211-v27');
-ok(voice.includes("SAJU_VOICE_VERSION = 'v13.0'"), '⑦ 통변 레이어 v13.0');
-ok(v12.includes("VERSION = 'v13.0'"), '⑦ v12 모듈 v13.0');
+ok(idx.includes('v13.1 Pro'), '⑦ 배지·제목 v12.8 Pro');
+ok(idx.includes('?v=13.1.0'), '⑦ 자산 쿼리 ?v=13.1.0');
+ok(sw.includes('saju-pwa-20261211-v28'), '⑦ 캐시 saju-pwa-20261211-v28');
+ok(voice.includes("SAJU_VOICE_VERSION = 'v13.1'"), '⑦ 통변 레이어 v13.0');
+ok(v12.includes("VERSION = 'v13.1'"), '⑦ v12 모듈 v13.0');
 
 /* ── 결과 ── */
 console.log('─'.repeat(64));

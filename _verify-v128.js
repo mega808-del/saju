@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════════════
-   명리안 v13.0 Pro 검증 — 추상적 '길' 비유 전수 구체화 (프로덕션 코드 아님)
+   명리안 v13.1 Pro 검증 — 추상적 '길' 비유 전수 구체화 (프로덕션 코드 아님)
    실행: node _verify-v128.js
 
    사용자 지적(#5198):
@@ -220,11 +220,11 @@ ok(styleBad.length === 0, `⑤ 단정형(습니다·합니다) 없음 (${styleBa
 
 /* ── ⑥ 배포 표기 ── */
 const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-ok(idx.indexOf('v13.0 Pro') >= 0, '⑥ 배지·제목 v12.8 Pro');
-ok(idx.indexOf('?v=13.0.2') >= 0 && idx.indexOf('?v=12.7.0') < 0, '⑥ 자산 쿼리 ?v=13.0.2');
-ok(sw.indexOf('saju-pwa-20261211-v27') >= 0 && sw.indexOf('saju-pwa-20261211-v23') < 0, '⑥ 캐시 v25');
-ok(SRC['saju-voice.js'].indexOf("SAJU_VOICE_VERSION = 'v13.0'") >= 0, '⑥ 통변 레이어 v13.0');
-ok(SRC['saju-v12.js'].indexOf("VERSION = 'v13.0'") >= 0, '⑥ v12 모듈 v13.0');
+ok(idx.indexOf('v13.1 Pro') >= 0, '⑥ 배지·제목 v12.8 Pro');
+ok(idx.indexOf('?v=13.1.0') >= 0 && idx.indexOf('?v=12.7.0') < 0, '⑥ 자산 쿼리 ?v=13.1.0');
+ok(sw.indexOf('saju-pwa-20261211-v28') >= 0 && sw.indexOf('saju-pwa-20261211-v23') < 0, '⑥ 캐시 v25');
+ok(SRC['saju-voice.js'].indexOf("SAJU_VOICE_VERSION = 'v13.1'") >= 0, '⑥ 통변 레이어 v13.0');
+ok(SRC['saju-v12.js'].indexOf("VERSION = 'v13.1'") >= 0, '⑥ v12 모듈 v13.0');
 
 /* ── 결과 ── */
 console.log('─'.repeat(64));

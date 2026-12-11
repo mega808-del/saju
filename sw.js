@@ -1,9 +1,9 @@
 'use strict';
-/* ★ v13.0: 만세력 이름표 줄바꿈 + 문장 정확성 수정 — 캐시를 올린다
+/* ★ v13.1: 상담 구조(경로) 다각화 + 한자 표기·모순 교정 — 캐시를 올린다
    ★ v12.6: 상담 전체의 반복 문구·낱말을 전수 감사해 표현을 돌려 쓰도록 다시 썼다(타고난 결·글자·올해·먼저 …) — 캐시 이름을 올린다
    (v11.1 방식 유지: 모든 요청을 HTTP 캐시(max-age 600초)까지 건너뛰어 네트워크에서 새로 받는다).
    네트워크가 실패하면 마지막으로 저장된 사본으로 동작한다(오프라인 지원 유지). */
-const CACHE = 'saju-pwa-20261211-v27';
+const CACHE = 'saju-pwa-20261211-v28';
 const ASSETS = ['./', './index.html', './styles.css', './saju-pwa-share.css',
     './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './calendar.svg',
     './vendor-kor-lunar.min.js', './vendor-lunar-adapter.js', './pinch-zoom.js',

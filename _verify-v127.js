@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════════════
-   명리안 v13.0 Pro 검증 — 명리 용어 눈높이 풀이 (프로덕션 코드 아님)
+   명리안 v13.1 Pro 검증 — 명리 용어 눈높이 풀이 (프로덕션 코드 아님)
    실행: node _verify-v127.js
 
    사용자 지적(#5120·#5132):
@@ -222,11 +222,11 @@ ok(scriptSrc.includes('두 사람의 결 맞춤'), '⑥ 궁합 점수에 결 맞
 
 /* ── ⑦ 배포 표기 ── */
 const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-ok(idx.includes('v13.0 Pro'), '⑦ 배지·제목 v12.8 Pro');
-ok(idx.includes('?v=13.0.2'), '⑦ 자산 쿼리 ?v=13.0.2');
-ok(sw.includes('saju-pwa-20261211-v27'), '⑦ 캐시 saju-pwa-20261211-v27');
-ok(voice.includes("SAJU_VOICE_VERSION = 'v13.0'"), '⑦ 통변 레이어 v13.0');
-ok(v12src.includes("VERSION = 'v13.0'"), '⑦ v12 모듈 v13.0');
+ok(idx.includes('v13.1 Pro'), '⑦ 배지·제목 v12.8 Pro');
+ok(idx.includes('?v=13.1.0'), '⑦ 자산 쿼리 ?v=13.1.0');
+ok(sw.includes('saju-pwa-20261211-v28'), '⑦ 캐시 saju-pwa-20261211-v28');
+ok(voice.includes("SAJU_VOICE_VERSION = 'v13.1'"), '⑦ 통변 레이어 v13.0');
+ok(v12src.includes("VERSION = 'v13.1'"), '⑦ v12 모듈 v13.0');
 
 /* ── 결과 ── */
 console.log('─'.repeat(64));

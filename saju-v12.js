@@ -16,7 +16,7 @@
 (function (global) {
 'use strict';
 
-const VERSION = 'v13.0';
+const VERSION = 'v13.1';
 /* ★ v12.9: 12운성 이름 한 글자(양·사·묘·절)는 다른 뜻으로 읽히기 쉬워 화면에 뜻을 함께 적는다 */
 const WUN_GLOSS = {
     '장생': '(새로 시작)', '목욕': '(단장·정리)', '관대': '(갓 갖춘 자리)', '건록': '(내 몫의 땅)',
@@ -1409,8 +1409,10 @@ function printGlanceHTML(r, year) {
     if (!global.buildGlanceSummary) return '';
     try {
         const g = global.buildGlanceSummary(r, { year });
-        const labels = ['타고난 강점', '일·돈 방향', '지금 시기'];
-        return `<section class="pr-block pr-glance"><h2>한눈에 보는 핵심 총평</h2>${g.lines.map((t, i) => `<p><b>${labels[i]}</b> — ${esc(t)}</p>`).join('')}</section>`;
+        /* v13.1: 총평 줄 이름과 순서는 상담 구조마다 달라진다 — 화면과 같은 순서로 싣는다 */
+        const rows = (g.rows && g.rows.length) ? g.rows
+            : g.lines.map((t, i) => ({ label: ['타고난 강점', '일·돈 방향', '지금 시기'][i], text: t }));
+        return `<section class="pr-block pr-glance"><h2>한눈에 보는 핵심 총평</h2>${rows.map(r2 => `<p><b>${esc(r2.label)}</b> — ${esc(r2.text)}</p>`).join('')}</section>`;
     } catch (e) { return ''; }
 }
 

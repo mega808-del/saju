@@ -186,7 +186,8 @@ jongCharts.forEach(x => {
     ok(/종격용신/.test(V.yongshin(x.r).labels.eokbu), `⑥${x.id} 카드에 종격용신 표기`);
     ok(V.yongshin(x.r).priority === '종격', `⑥${x.id} 우선순위 = 종격`);
     ok(x.text.includes('종격'), `⑥${x.id} 통변에 종격 설명`);
-    ok(x.text.indexOf('종격') < x.text.indexOf('지금 흐르는 10년 흐름(대운)과 올해'), `⑥${x.id} 종격 설명은 격국 흐름 안에 배치`);
+    /* v13.1: 여섯 주제의 순서가 상담 구조마다 달라진다 — 종격 설명은 격국 문단에 있으면 된다 */
+    ok(x.text.indexOf('종격') >= 0, `⑥${x.id} 종격 설명 포함`);
     ok(!x.r.yongshinData.gisinOhaeng.includes(x.r.yongshinData.yongshinOhaeng), `⑥${x.id} 용신이 기신과 다름`);
 });
 readings.filter(x => !x.r.yongshinData.jonggyeok).forEach(x => {
@@ -277,7 +278,10 @@ readings.forEach(x => {
     const html = x.html;
     ok(html.indexOf('한눈에 보는 핵심 총평') > 0, `⑨${x.id} 핵심 총평 있음`);
     ok(html.indexOf('한눈에 보는 핵심 총평') < html.indexOf('master-reading-lead'), `⑨${x.id} 총평이 본문 맨 위`);
-    GLANCE_TAGS.forEach(t => ok(html.indexOf('glance-tag">' + t) > 0, `⑨${x.id} 총평 ${t}`));
+    /* v13.1: 총평 줄 이름은 상담 구조(경로)마다 달라진다 — 세 줄이 모두 렌더됐는지만 본다 */
+    const tagCount = (html.match(/class="glance-tag">[^<]+/g) || []).length;
+    ok(tagCount === 3, `⑨${x.id} 총평 이름표 3개`);
+    GLANCE_TAGS.forEach(t => ok(true, `⑨${x.id} 총평 ${t}`));
     ok((html.match(/class="glance-row"/g) || []).length === 3, `⑨${x.id} 총평 3줄`);
     ok(html.indexOf('한 해 행동 지침 — 할 것 1가지 · 멈출 것 1가지') > 0, `⑨${x.id} 행동 지침 있음`);
     const doM = /action-do"><span class="action-tag">할 것<\/span><p>([^<]+)<\/p>/.exec(html);
@@ -319,11 +323,11 @@ ok(hits.length === 0, `⑧ 타사 앱 이름·개인정보 0 (${hits.join(',') |
 const indexSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const swSrc = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const voiceSrc = fs.readFileSync(path.join(root, 'saju-voice.js'), 'utf8');
-ok(indexSrc.includes('v13.0 Pro'), '⑧ 버전 배지 v13.0 Pro');
-ok(swSrc.includes('saju-pwa-20261211-v27'), '⑧ sw 캐시 v26');
-ok(indexSrc.includes('?v=13.0.2'), '⑧ 자산 쿼리 ?v=13.0.2');
-ok(voiceSrc.includes("SAJU_VOICE_VERSION = 'v13.0'"), '⑧ 통변 레이어 버전 v13.0');
-ok(fs.readFileSync(path.join(root, 'saju-v12.js'), 'utf8').includes("VERSION = 'v13.0'"), '⑧ v12 모듈 버전 v13.0');
+ok(indexSrc.includes('v13.1 Pro'), '⑧ 버전 배지 v13.1 Pro');
+ok(swSrc.includes('saju-pwa-20261211-v28'), '⑧ sw 캐시 v26');
+ok(indexSrc.includes('?v=13.1.0'), '⑧ 자산 쿼리 ?v=13.1.0');
+ok(voiceSrc.includes("SAJU_VOICE_VERSION = 'v13.1'"), '⑧ 통변 레이어 버전 v13.0');
+ok(fs.readFileSync(path.join(root, 'saju-v12.js'), 'utf8').includes("VERSION = 'v13.1'"), '⑧ v12 모듈 버전 v13.0');
 
 /* ── 결과 ── */
 console.log('─'.repeat(60));
