@@ -1816,7 +1816,7 @@ function v13GlanceData(result, options) {
     const fp = v13fp(result, f.year);
     const l1 = v13p(fp, 'g1', [
         `${f.mJiH}월 ${f.month.env}에 선 본래 성향은 ${f.mul}처럼 ${V_DAY_GLANCE[result.dayGan.name] || '한 방향으로 밀고 가는 사람'}${cop(V_DAY_GLANCE[result.dayGan.name] || '사람')}. ${f.mJiH}월에 받은 ${sipType(f.mSip)} 옆 ${f.P[2].ji.hangul}(${f.P[2].ji.name}) 배우자 자리(일지)에 ${sipType(f.iljiSip)} 결이 앉아 ${f.talent}${J(f.talent, '이')} 바탕을 받쳐 줘요.`,
-        `${f.mul}의 결을 타고났고, ${f.mJiH}(${f.mJiN})월 ${f.month.env}에서 출발했어요. 그래서 ${f.strength}이 가장 셀 때 나오는 힘이고, ${f.habit}이 지칠 때 바로 나와요.`,
+        `${f.mul}의 결을 타고났고, ${f.mJiH}(${f.mJiN})월, ${f.month.env}에서 출발했어요. 그래서 ${f.strength}이 가장 셀 때 나오는 힘이고, ${f.habit}이 지칠 때 바로 나와요.`,
         `${f.total}자에서 ${sipType(f.topSip)}${SJ(f.topSip, '이')} ${f.topN}자로 가장 많고, ${f.mJiH}월의 ${V13_OHADJ[f.P[1].ji.ohaeng]}이 그 위에 얹혀서 ${f.strength}이 기본값이 돼요.`
     ]);
     const fieldTxt = f.fields.length ? f.fields.join('·') : '아직 좁게 잡혀 있어요';
