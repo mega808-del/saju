@@ -2665,7 +2665,8 @@ function buildManseHTML(result, options = {}) {
     // 대운수 / 시각 규칙 요약 (표준 만세력 계산법 명시)
     const dw = result.daewoon;
     const cdw = dw.daewoons.find(d => d.isCurrent);
-    const dirKor = dw.direction.replace(/\(|\)/g, '');
+    // ★ 패치 1순위: isForward(불리언)를 1차 근거로 쓴다. '역행(逆行)'에서 괄호만 지우면 '역행逆行'이 되어 dirKor === '역행' 비교가 항상 거짓이 되던 모순을 고친다.
+    const dirKor = (dw.isForward === false || String(dw.direction || '').indexOf('역') >= 0) ? '역행' : '순행';
     const jasiKor = result.jasiRule === 'midnight' ? '자정분일'
         : (result.jasiRule === 'jojasi' ? '조자시분일(23시부터 다음날 일주·시주)' : '야자시분일(당일 일주·다음날 자시)');
     html += `
@@ -3602,25 +3603,35 @@ function yearGradeInfo(sajuPillars, dayGanIdx, year, yearGanIdx, yearJiIdx, hour
     const dayGan = GANS[dayGanIdx];
     const yd = evaluateStrengthAndYongshin(dayGan, sajuPillars, hourKnown);
     const yong = yd.yongshinOhaeng;
+    const hee = yd.heeshinOhaeng;
     const gisin = getGisinOhaeng(dayGan, yd.isStrong, yd);
     const ganOh = GANS[yearGanIdx].ohaeng;
     const jiOh = JIJIS[yearJiIdx].ohaeng;
     const sipseong = calcSipseong(dayGanIdx, yearGanIdx);
     const relations = yearRelationNarrative(sajuPillars, yearJiIdx, year, hourKnown);
-    let score = SIPSEONG_YEAR_SCORE[sipseong] || 0;
-    if (ganOh === yong) score += 2;
-    else if (gisin.includes(ganOh)) score -= 2;
-    if (jiOh === yong) score += 2;
-    else if (gisin.includes(jiOh)) score -= 2;
-    relations.forEach(r => { score += YEAR_REL_SCORE[r.type] || 0; });
+    // ★ 패치 2순위 A: 점수 내역을 분리해 반환한다. 희신(받쳐 주는 기운)은 천간·지지마다 +1씩 반영한다(용신 +2보다 작게).
+    // 희신 가산만으로는 등급이 바뀌지 않을 수 있으므로, 화면 모순은 B·C·D와 함께 풀린다.
+    const sipseongScore = SIPSEONG_YEAR_SCORE[sipseong] || 0;
+    let score = sipseongScore;
+    let yongGiScore = 0;
+    if (ganOh === yong) { score += 2; yongGiScore += 2; }
+    else if (gisin.includes(ganOh)) { score -= 2; yongGiScore -= 2; }
+    if (jiOh === yong) { score += 2; yongGiScore += 2; }
+    else if (gisin.includes(jiOh)) { score -= 2; yongGiScore -= 2; }
+    let heeScore = 0;
+    if (ganOh === hee) { score += 1; heeScore += 1; }
+    if (jiOh === hee) { score += 1; heeScore += 1; }
+    let relScore = 0;
+    relations.forEach(r => { const v = YEAR_REL_SCORE[r.type] || 0; relScore += v; score += v; });
     let dwInfo = null;
+    let dwScoreAdj = 0;
     if (daewoon) {
         dwInfo = dwGradeInfo({ pillars: sajuPillars, dayGan, dayGanIdx, yongshinData: yd, hourKnown }, daewoon);
-        if (dwInfo.grade === 'hyung') score -= 1;
-        else if (dwInfo.grade === 'gil') score += 1;
+        if (dwInfo.grade === 'hyung') { score -= 1; dwScoreAdj = -1; }
+        else if (dwInfo.grade === 'gil') { score += 1; dwScoreAdj = 1; }
     }
     const grade = gradeFromScore(score);
-    return { score, grade, meta: gradeMetaOf(grade), yong, gisin, sipseong, relations, dwInfo };
+    return { score, grade, meta: gradeMetaOf(grade), yong, hee, gisin, sipseong, relations, dwInfo, scoreParts: { sipseong: sipseongScore, yongGi: yongGiScore, hee: heeScore, relations: relScore, daewoon: dwScoreAdj } };
 }
 
 function yearCategoryText(scoreInfo, key) {
@@ -5064,6 +5075,7 @@ window.getJohu = getJohu;
 window.getGisinOhaeng = getGisinOhaeng;
 window.jonggyeokInfo = jonggyeokInfo;
 window.evaluateStrengthAndYongshin = evaluateStrengthAndYongshin;
+window.yearGradeInfo = yearGradeInfo; // ★ 패치 2순위 B: v12·script.js가 같은 해의 표준 총운 등급을 가져올 수 있게 노출한다.
 window.gyeokgukGroup = gyeokgukGroup;
 window.josaOf = josaOf;
 window.dwTone = dwTone;

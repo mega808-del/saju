@@ -597,8 +597,16 @@ function cross(result, year) {
     const seunGm = gongmangCheck(result, seun.jiIdx, natalNames.concat(dw ? [jiName(dw.jiIdx)] : []));
     const dwGm = dw ? gongmangCheck(result, dw.jiIdx, natalNames.concat([jiName(seun.jiIdx)])) : { hit: false };
 
+    /* ★ 패치 2순위 D: 세운·대운 배지와 따로 놀 표준 총운 등급을 한번에 구한다. yearGradeInfo가 없으면(null) 기존대로 돌아가 화면이 깨지지 않는다. */
+    let yGrade = null;
+    try {
+        if (typeof global.yearGradeInfo === 'function') {
+            yGrade = global.yearGradeInfo(result.pillars, result.dayGanIdx, year, seun.ganIdx, seun.jiIdx, result.hourKnown !== false, dw || null);
+        }
+    } catch (e) { yGrade = null; }
+
     return {
-        year, seun, dw, dwSeun,
+        year, seun, dw, dwSeun, yGrade,
         seunSipseong: global.calcSipseong(result.dayGanIdx, seun.ganIdx),
         seunWunseong: global.calc12Wunseong(result.dayGanIdx, seun.jiIdx),
         seunFit: yf, dwFit: df,
@@ -614,6 +622,7 @@ function crossNarrative(result, cr) {
     const sip = cr.seunSipseong;
     let s1 = `${cr.year}년은 ${cr.seun.ganjiKor} 해이고, ${sipT(sip)} 기운이 들어오는 해예요. ${V12_YEAR_SIP[sip] || ''}`;
     if (cr.dw) s1 += ` 지금은 ${cr.dw.ganjiKor} 10년(${cr.dw.startYear}~${cr.dw.endYear}년) 안이고, 이 흐름은 ${fitP(cr.dwFit.key)}이에요. ${cr.dwFit.text}`;
+    if (cr.yGrade) s1 += ` 이 해를 하나로 묶으면 표준 총운은 ${cr.yGrade.meta.label}이에요.`;
     paras.push(s1);
 
     const strong = cr.branchHits.find(h => h.main === 'chung' || h.main === 'hyeong' || h.main === 'pa' || h.main === 'hae') ||
@@ -631,7 +640,9 @@ function crossNarrative(result, cr) {
             ? '말과 서류에서 트집이 잡히기 쉬우니 구두 약속을 문서로 남기고, 감정이 올라올 때는 하루를 두세요.'
             : cr.seunFit.key === 'gi'
                 ? '거스르는 기운이 들어오는 해예요(기신). 그래서 새로 벌이기보다 이미 가진 것을 정리하고 지키는 편이 이득이에요.'
-                : '기회가 보이는 일은 미루지 말고, 수익과 책임의 범위를 문서로 확정해 두세요.';
+                : (cr.yGrade && cr.yGrade.grade === 'hyung')
+                    ? '총운이 흉(凶)인 해예요. 받쳐 주는 기운(희신)이 들어와도 충·대운이 먼저 작동하니, 새로 벌이기보다 지키는 쪽으로 가세요.'
+                    : '기회가 보이는 일은 미루지 말고, 수익과 책임의 범위를 문서로 확정해 두세요.';
     paras.push(closeLine);
     return paras;
 }
@@ -965,7 +976,7 @@ function crossHTML(result, year, options) {
                 <p class="v12-line">${cr.dw ? `10년 흐름 ${cr.dw.ganjiKor} · ${cr.dw.startYear}~${cr.dw.endYear}년` : (year < (result.daewoon.daewoons[0] || {}).startYear ? '아직 첫 10년 흐름이 시작되기 전' : '10년 흐름 계산 범위 밖')}</p>
                 <p class="v12-line v12-help">올해 들어오는 두 글자가 10년 흐름과 사주 글자에 어떻게 붙고 부딪히는지 봅니다.</p>
             </div>
-            <div class="v12-badges">${fitTag(cr.seunFit)}${cr.dw ? fitTag(cr.dwFit) : ''}</div>
+            <div class="v12-badges">${cr.yGrade ? tag('총운 ' + cr.yGrade.meta.label, 'fit-' + ({ gil: 'yong', ban: 'gi_weak', pyeong: 'jung', hyung: 'gi' }[cr.yGrade.grade] || 'jung')) : ''}${fitTag(cr.seunFit)}${cr.dw ? fitTag(cr.dwFit) : ''}</div>
         </div>
         <div class="v12-year-chips" role="group" aria-label="대운 안의 연도 선택">${chips}</div>
 

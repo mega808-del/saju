@@ -764,9 +764,92 @@ window.generateDaewoonDescV2 = function (dw, result) {
     return vDwText(result, dw);
 };
 
+/* ★ 패치 2순위 C: 총운 등급과 처방(용신·희신·기신)이 다르게 보일 때 이유를 한 줄로 연결한다.
+   새 근거를 꾸며내지 않고, yearGradeInfo의 점수 내역(scoreParts)과
+   이미 계산된 합·충·형 관계만 쓴다. 용어 뒤에는 괄호로 뜻을 붙인다. */
+function vGradeReason(ctx, year, yearJiIdx, sipseong, info, relGroups) {
+    const parts = info.scoreParts || {};
+    const hee = info.hee;
+    const heeName = hee ? `${OHN[hee]}(${OHFULL[hee]})` : '';
+    const strongRel = (relGroups || []).find(g => ['chung', 'hyeong', 'pa', 'hae', 'jahyeong'].indexOf(g.type) >= 0);
+    const sameBranch = strongRel && JIJIS[yearJiIdx].name === strongRel.ji.name;
+    const relLabel = strongRel
+        ? ((sameBranch && ['辰', '午', '酉', '亥'].indexOf(strongRel.ji.name) >= 0) ? '스스로를 긁는 자형(自刑)' : relPlain(strongRel.type, year))
+        : '';
+    const relBit = strongRel
+        ? `${strongRel.names.map(n => posPlain(n, year)).join('·')}의 ${strongRel.ji.hangul}(${strongRel.ji.name})${J(strongRel.ji.hangul, '과')} ${relLabel}${J(relWord(strongRel.type), '이')} 걸려`
+        : '';
+    const dwBit = (parts.daewoon || 0) < 0 ? '10년 흐름(대운)도 끌어내려' : '';
+    const sipBit = (parts.sipseong || 0) < 0 ? `${sipPlain(sipseong, year)} 기운이 무겁게 들어와` : '';
+    const negatives = [relBit, dwBit, sipBit].filter(Boolean).join(', ');
+    if (info.grade === 'hyung' && (parts.hee || 0) > 0 && hee) {
+        return `희신(받쳐 주는 기운)인 ${heeName} 기운이 들어오는 해지만, ${negatives || '다른 기운이 무겁게 걸려'} 총운은 흉(凶)이에요. 그래서 새로 벌이기보다 지키는 쪽으로 가세요.`;
+    }
+    if (info.grade === 'hyung') {
+        return `총운이 흉(凶)인 건 ${negatives || '이 해의 기운이 무겁게 걸려'} 그래요. 새로 벌이기보다 지키는 쪽으로 가세요.`;
+    }
+    return '';
+}
+
 /* ══════════════════════════════════════════════════════════════
    14. 세운 카드 (연도별 운세)
    ══════════════════════════════════════════════════════════════ */
+/* ★ 패치 3순위: 연도별 운세 문장에 사주 변수 3개를 붙인 개인화 절.
+   (1) 세운 간지+십성 (2) 첫 합·충·형 관계+궁위 (3) 세운 오행의 처방(용신/희신/기신).
+   새 근거를 꾸며내지 않고 이미 계산된 값만 쓴다. 용어 뒤에는 괄호로 뜻을 붙인다.
+   분야마다 꼬리를 다르게 해 같은 절이 7번 반복되지 않게 한다. */
+function vPersonalClause(ctx, year, yearGanIdx, yearJiIdx, sipseong, info, relGroups, field, daewoon) {
+    const ganjiKor = `${GANS[yearGanIdx].hangul}${JIJIS[yearJiIdx].hangul}`;
+    const ganji = `${GANS[yearGanIdx].name}${JIJIS[yearJiIdx].name}`;
+    const groups = relGroups || [];
+    let rel = null;
+    if (field === 'relationship') rel = groups.find(g => (g.names || []).indexOf('일지') >= 0) || groups[0];
+    else rel = groups.find(g => ['chung', 'hyeong', 'pa', 'hae'].indexOf(g.type) >= 0) || groups[0];
+    let relBit = '';
+    if (rel) {
+        const sameBranch = JIJIS[yearJiIdx].name === rel.ji.name;
+        const relLabel = (sameBranch && ['辰', '午', '酉', '亥'].indexOf(rel.ji.name) >= 0)
+            ? '스스로를 긁는 자형(自刑)'
+            : relPlain(rel.type, year);
+        relBit = `${ganjiKor}(${ganji})가 ${rel.names.map(n => posPlain(n, year)).join('·')}의 ${rel.ji.hangul}(${rel.ji.name})${J(rel.ji.hangul, '과')} ${relLabel}${J(relWord(rel.type), '이')} 걸려`;
+    } else {
+        relBit = `${ganjiKor}(${ganji})가 사주 어느 자리와도 합·충·형·파·해를 만들지 않아`;
+    }
+    // 애정·관계 분야: 일지(배우자 자리)를 먼저 인용하되, 충·형 같은 강한 관계가 따로 있으면 함께 적어
+    // 앞뒤 설명이 같은 근거를 쓰게 한다. (예: 1990년생 2026년 — 일지 파 + 월지·시지 충)
+    if (field === 'relationship' && rel) {
+        const extra = groups.find(g => g !== rel && ['chung', 'hyeong'].indexOf(g.type) >= 0);
+        if (extra) {
+            const extraLabel = (JIJIS[yearJiIdx].name === extra.ji.name && ['辰', '午', '酉', '亥'].indexOf(extra.ji.name) >= 0)
+                ? '스스로를 긁는 자형(自刑)' : relPlain(extra.type, year);
+            relBit += `, ${extra.names.map(n => posPlain(n, year)).join('·')}의 ${extra.ji.hangul}(${extra.ji.name})${J(extra.ji.hangul, '과')} ${extraLabel}${J(relWord(extra.type), '이')} 겹쳐`;
+        }
+    }
+    const presOf = oh => oh === info.yong ? '도움 되는 힘(용신)' : oh === info.hee ? '받쳐 주는 기운(희신)' : (info.gisin || []).indexOf(oh) >= 0 ? '거스르는 기운(기신)' : null;
+    const ganOh = GANS[yearGanIdx].ohaeng, jiOh = JIJIS[yearJiIdx].ohaeng;
+    const presOh = presOf(jiOh) ? jiOh : (presOf(ganOh) ? ganOh : null);
+    const presBit = presOh ? `${OHN[presOh]}(${OHFULL[presOh]}) 기운은 ${presOf(presOh)}에 해당해요` : '';
+    let tail = '';
+    if (field === 'relationship') {
+        tail = rel && (rel.names || []).indexOf('일지') >= 0
+            ? '배우자 자리에서 같은 말이 반복되기 쉬워요. 다툼은 하루 뒤에 다시 말하세요.'
+            : '가까운 사이에서 돈 이야기와 감정 이야기는 한자리에서 꺼내지 마세요.';
+    } else if (field === 'wealth' || field === 'money') {
+        tail = (sipseong === '편재' || sipseong === '정재')
+            ? '들어온 돈은 그 주에 절반을 자산으로 옮기세요.'
+            : (sipseong === '비견' || sipseong === '겁재')
+                ? '공동 지출은 시작 전에 몫을 정하세요.'
+                : '새는 지출부터 막고, 고정비 두 개를 끊는 데서 시작하세요.';
+    } else if (field === 'career') {
+        tail = (daewoon && daewoon.sipseong)
+            ? `지금 10년 흐름(대운)의 ${sipPlain(daewoon.sipseong, year)} 기운과 겹쳐, 맡은 일의 범위부터 문서로 확인하세요.`
+            : '맡은 일의 범위부터 문서로 확인하세요.';
+    } else {
+        tail = presBit ? `${presBit}. 무리한 확장보다 몸과 일정을 먼저 챙기세요.` : '무리한 확장보다 몸과 일정을 먼저 챙기세요.';
+    }
+    return `— ${relBit}. ${sipPlain(sipseong, year)} 기운이 들어오는 해예요. ${tail}`;
+}
+
 window.generateYearFortune = function (sajuPillars, dayGanIdx, dayJiIdx, year, yearGanIdx, yearJiIdx, alternate, hourKnown = true, daewoon = null) {
     const sipseong = calcSipseong(dayGanIdx, yearGanIdx);
     const info = yearGradeInfo(sajuPillars, dayGanIdx, year, yearGanIdx, yearJiIdx, hourKnown, daewoon);
@@ -774,7 +857,7 @@ window.generateYearFortune = function (sajuPillars, dayGanIdx, dayJiIdx, year, y
     const key = meta.key || info.grade;
     const yearJi = JIJIS[yearJiIdx];
     const yseed = year * 23 + yearJiIdx;
-    const dom = f => vYearDom(key, f, yseed);
+    const dom = f => vSoften(vYearDom(key, f, yseed) + ' ' + vPersonalClause(ctx, year, yearGanIdx, yearJiIdx, sipseong, info, relGroups, f, daewoon), yseed + 1);
     const ctx = { pillars: sajuPillars, hourKnown, dayGan: GANS[dayGanIdx], dayGanIdx };
 
     const chungWith = []; const hapWith = [];
@@ -790,8 +873,9 @@ window.generateYearFortune = function (sajuPillars, dayGanIdx, dayJiIdx, year, y
         `${i === 0 ? `${year}년 ` : ''}${JIJIS[yearJiIdx].hangul}(${JIJIS[yearJiIdx].name})${J(JIJIS[yearJiIdx].hangul, '이')} ${g.names.map((n, k) => posPlain(n, year + k)).join('·')}의 ${g.ji.hangul}(${g.ji.name})${J(g.ji.hangul, '과')} ${relPlain(g.type, year + i)}${J(relWord(g.type), '이')} 걸려요. ${relText(g.type, year + i)}`
     );
 
+    const gradeReason = vGradeReason(ctx, year, yearJiIdx, sipseong, info, relGroups);
     return {
-        year, ganIdx: yearGanIdx, jiIdx: yearJiIdx, chungWith, hapWith,
+        year, ganIdx: yearGanIdx, jiIdx: yearJiIdx, chungWith, hapWith, gradeReason, scoreParts: info.scoreParts || null, heeOhaeng: info.hee || null,
         ganji: `${GANS[yearGanIdx].name}${yearJi.hangul}`,
         ganjiKor: `${GANS[yearGanIdx].hangul}${yearJi.hangul}`,
         sipseong,

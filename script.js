@@ -690,7 +690,9 @@ function renderDaewoon(daewoon) {
     const list = shown.length ? shown : [daewoon.daewoons[daewoon.daewoons.length - 1]];
     const first = list[0];
     const last = list[list.length - 1];
-    const dirKor = daewoon.direction.replace(/\(|\)/g, '');
+    // ★ 패치 1순위: isForward(불리언)를 1차 근거로 쓴다. '역행(逆行)'에서 괄호만 지우면
+    // '역행逆行'이 되어 dirKor === '역행' 비교가 항상 거짓이 되던 모순을 고친다.
+    const dirKor = (daewoon.isForward === false || String(daewoon.direction || '').indexOf('역') >= 0) ? '역행' : '순행';
     // ★ v11.1: 절입일과 출생일의 날짜 수(시각 제외) ÷ 3, 첫 대운은 소수점 표기
     const firstAgeLabel = (daewoon.startAgeLabel !== undefined) ? daewoon.startAgeLabel : daewoon.startAge;
     const calcDetail = typeof daewoon.diffDays === 'number'
@@ -1037,16 +1039,21 @@ function renderYearlyFortune(fortunes) {
     fortunes.forEach((f, i) => {
         // ★ v12.0: 세운 카드에도 용신·기신 판정을 붙이고, 머리를 누르면 그 해 상세가 열린다.
         const v12yf = (window.SajuV12 && typeof window.SajuV12.yearFit === 'function') ? window.SajuV12.yearFit(_lastResult ? _lastResult.result : null, f.year) : null;
+        // ★ 패치 2순위 C: 주(主) 배지는 표준 총운 등급(길/반길반흉/평/흉)으로, 용신·희신·기신 판정은
+        // '처방: 희신(받침)' 같은 부라벨로만 보인다. 두 라벨이 다르면 이유 문장(f.gradeReason)이 연결한다.
+        const gradeFitKey = { gil: 'yong', ban: 'gi_weak', pyeong: 'jung', hyung: 'gi' }[f.grade] || 'jung';
+        const fitTag = (typeof fitTagText === 'function' && v12yf) ? fitTagText(v12yf.key) : (v12yf ? v12yf.label : '');
         html += `
             <div class="fortune-year-card show" data-year="${f.year}">
                 <div class="fortune-year-header" role="button" tabindex="0" aria-label="${f.year}년 ${f.ganjiKor} 상세 보기">
                     <div class="fortune-year-title">
                         <span class="fortune-year-num">${f.year}년</span>
                         <span class="fortune-year-ganji">${f.ganjiKor}(${f.ganji}) · ${typeof sipType === 'function' ? sipType(f.sipseong) : f.sipseong} · ${f.wunseong} · ${f.sinsal}</span>
-                        ${v12yf ? `<span class="v12-fit ${v12yf.key}">${typeof fitTagText === 'function' ? fitTagText(v12yf.key) : v12yf.label}</span><span class="v12-tap-hint">상세 ›</span>` : ''}
+                        <span class="v12-fit ${gradeFitKey}">총운 ${f.gradeLabel || ''}</span>${v12yf ? `<span class="v12-fit ${v12yf.key}">처방: ${fitTag}</span>` : ''}<span class="v12-tap-hint">상세 ›</span>
                     </div>
                     <span class="fortune-age">세는나이 ${f.age}세</span>
                 </div>
+                ${f.gradeReason ? `<p class="fortune-year-reason">${typeof escHtml === 'function' ? escHtml(f.gradeReason) : f.gradeReason}</p>` : ''}
                 <div class="fortune-year-body">
                     <div class="fortune-categories">
                         <div class="fortune-cat" style="border-left-color: var(--gold-bright);">

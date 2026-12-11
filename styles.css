@@ -826,6 +826,8 @@ body {
 
 .fortune-year-card { background: var(--bg-card); border: 1px solid rgba(241, 196, 15, 0.2); border-radius: var(--radius-md); padding: 14px; margin-bottom: 12px; transition: 0.3s; }
 .fortune-year-card.highlight-card { border-color: var(--gold-bright); box-shadow: 0 0 22px rgba(241, 196, 15, 0.4); transform: scale(1.02); }
+/* ★ 패치 2순위 C: 총운 등급과 처방이 다를 때 이유를 연결하는 한 줄 문장 */
+.fortune-year-reason { font-size: 0.86rem; line-height: 1.6; color: var(--text-secondary); margin: 0 0 10px; }
 .fortune-year-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .fortune-year-num { font-family: var(--font-serif); font-size: 1.05rem; font-weight: 900; color: var(--gold-bright); text-shadow: var(--gold-text-glow-strong); }
 .fortune-categories { display: grid; gap: 8px; }
