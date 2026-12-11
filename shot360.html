@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>명리안 v13.1 360px 확인</title>
+<link rel="stylesheet" href="styles.css?v=13.1.0" />
+<style>
+  html, body { margin: 0; padding: 0; background: #f6f2ea; }
+  body { width: 360px; overflow-x: hidden; }
+  #wrap { width: 360px; padding: 10px; box-sizing: border-box; }
+  .hint { font: 12px/1.5 system-ui; color: #666; margin: 0 0 8px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <p class="hint" id="hint">불러오는 중…</p>
+  <div class="reading-body" id="readingBody">
+    <div id="expertReadingSection"></div>
+  </div>
+</div>
+<script src="vendor-kor-lunar.min.js?v=13.1.0"></script>
+<script src="vendor-lunar-adapter.js?v=13.1.0"></script>
+<script src="saju-engine.js?v=13.1.0"></script>
+<script src="saju-insight-data.js?v=13.1.0"></script>
+<script src="myeongri-cheonganJiji.js?v=13.1.0"></script>
+<script src="myeongri-ohaeng.js?v=13.1.0"></script>
+<script src="myeongri-sipsung.js?v=13.1.0"></script>
+<script src="myeongri-janggan.js?v=13.1.0"></script>
+<script src="myeongri-hapChung.js?v=13.1.0"></script>
+<script src="myeongri-sinsal.js?v=13.1.0"></script>
+<script src="myeongri-daewunSeun.js?v=13.1.0"></script>
+<script src="myeongri-myeongri-insight.js?v=13.1.0"></script>
+<script src="saju-voice.js?v=13.1.0"></script>
+<script src="saju-v12.js?v=13.1.0"></script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var a = (q.get('c') || '1961-03-07-04-m').split('-');
+  var y = +a[0], m = +a[1], d = +a[2], h = a[3] === 'x' ? '' : +a[3], g = a[4] || 'm';
+  var r = window.calculateSaju(y, m, d, h, g === 'm' ? 'male' : 'female', 'solar');
+  var el = document.getElementById('expertReadingSection');
+  el.innerHTML = window.buildMasterReading(r, { year: 2026 });
+  document.getElementById('hint').textContent =
+    '명리안 ' + (window.SAJU_VOICE_VERSION || '?') + ' · ' + y + '.' + m + '.' + d + ' ' + (h === '' ? '시각 모름' : h + '시') + ' ' + (g === 'm' ? '남' : '여');
+})();
+</script>
+</body>
+</html>
