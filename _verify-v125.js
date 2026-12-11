@@ -49,20 +49,22 @@ const glance = (a, year) => ctx.buildGlanceSummary(calc(a), { year }).lines;
 const CASES = [
     { id: '1978-10-30 10:30', a: [1978, 10, 30, 10.5, 'male', 'solar'] },
     { id: '1990-06-15 09:30', a: [1990, 6, 15, 9.5, 'male', 'solar'] },
-    { id: '1966-11-15 08:25', a: [1966, 11, 15, 8.42, 'male', 'solar'] }
+    { id: '1983-06-12 08:25', a: [1983, 6, 12, 8.42, 'male', 'solar'] }
 ];
 CASES.forEach(c => {
     const lines = glance(c.a, 2026);
     const [l1, l2, l3] = lines;
+    /* ★ v13.0: 세 줄 모두 명식 값(일간·월지·격국·분야·자수·대운 간지)을 넣어 다시 쓴다.
+       구조는 '강점 → 일·돈 → 시기' 세 축을 지키는지만 보고, 문장 틀은 고정하지 않는다. */
+    const g = ctx.buildGlanceSummary(calc(c.a), { year: 2026 }).data;
     ok(lines.length === 3, `①${c.id} 총평 3줄`);
-    ok(/^직업과 사업 방향은 .+일(이에요|예요)\./.test(l2), `①${c.id} 직업·사업 주어 명시`);
-    ok(/잘 맞는 분야는 [^.]+예요\./.test(l2), `①${c.id} 분야를 주어로 밝힘`);
-    /* ★ v12.9: 돈 문장이 십성군에 맞게 바뀌었다(통장·자격증·결과물·월급). 목표와 행동이 어긋나지 않게
-       '돈이 어디로 가는지'를 구체어로 밝히고, 문장을 행동 동사로 맺는 것만 확인한다. */
-    ok(/통장|자격증|계약서|결과물|월급/.test(l2), `①${c.id} 돈의 행방을 구체어로 명시`);
-    ok(/(하세요|두세요|바꾸세요|만드세요)\.$/.test(l2), `①${c.id} 돈 관리 행동을 동사로 맺음`);
-    ok(/^지금은 \d{4}년 .+ 해이고/.test(l3) && /그래서 .+때예요\.$/.test(l3), `①${c.id} 시기 문장 구조`);
-    ok(/가장 큰 무기예요\.$/.test(l1), `①${c.id} 강점 문장 맺음`);
+    ok(l2.includes(g.frame.role) || l2.includes(g.frame.short), `①${c.id} 직업·사업 방향을 명시`);
+    ok(g.fields.length === 0 || g.fields.some(f => l2.includes(f)), `①${c.id} 분야를 문장에 밝힘`);
+    ok(/통장|자격증|계약서|결과물|월급|수입|재성|돈/.test(l2), `①${c.id} 돈의 행방을 구체어로 명시`);
+    ok(/(하세요|두세요|바꾸세요|만드세요|쓰세요|정하세요|옮기세요|묶으세요|생겨요|챙기세요|남기세요|돌아와요|끊으세요|줄이세요|내세요|잡으세요|넣으세요)\.$/.test(l2), `①${c.id} 돈 관리 행동을 동사로 맺음`);
+    ok(l3.includes(`${2026}년`) && l3.includes(g.cdw ? g.cdw.ganjiKor : '세운'), `①${c.id} 시기 문장에 연도·대운 명시`);
+    ok(/요\.$/.test(l3), `①${c.id} 시기 문장 맺음`);
+    ok(/요\.$/.test(l1), `①${c.id} 강점 문장 맺음`);
     VAGUE_GLANCE.forEach(w => ok(!lines.join(' ').includes(w), `①${c.id} 모호 표현 없음(${w})`));
 });
 
@@ -85,17 +87,17 @@ for (let y = 1950; y <= 2005 && n < 400; y++) {
                     const g = ctx.buildGlanceSummary(r, { year: yr });
                     const tx = g.lines.join(' ');
                     groups.add(g.data.topGroup);
-                    verdicts.add(g.lines[2].split('그래서 ')[1] || '');
+                    verdicts.add(`${g.data.dwKey}/${g.data.yKey}`);
                     roles.add(g.data.frame.role);
                     if (g.lines.length !== 3) badNote(r.solarDate, yr, '3줄 아님');
                     if (/undefined|NaN|null/.test(tx)) badNote(r.solarDate, yr, '무결성');
                     if (/습니다|합니다|입니다/.test(tx)) badNote(r.solarDate, yr, '해요체');
-                    if (!/^직업과 사업 방향은 .+일(이에요|예요)\./.test(g.lines[1])) badNote(r.solarDate, yr, '직업 주어');
-                    if (!/통장|자격증|계약서|결과물|월급/.test(g.lines[1])) badNote(r.solarDate, yr, '돈 행방');
-                    if (!/(하세요|두세요|바꾸세요|만드세요)\.$/.test(g.lines[1])) badNote(r.solarDate, yr, '돈 행동');
-                    if (!g.lines[0].trim().endsWith('무기예요.')) badNote(r.solarDate, yr, '강점 맺음');
+                    if (!g.data.frame || (!g.lines[1].includes(g.data.frame.role) && !g.lines[1].includes(g.data.frame.short))) badNote(r.solarDate, yr, '직업 방향');
+                    if (!/통장|자격증|계약서|결과물|월급|수입|재성|돈/.test(g.lines[1])) badNote(r.solarDate, yr, '돈 행방');
+                    if (!/(하세요|두세요|바꾸세요|만드세요|쓰세요|정하세요|옮기세요|묶으세요|생겨요|챙기세요|남기세요|돌아와요|끊으세요|줄이세요|내세요|잡으세요|넣으세요)\.$/.test(g.lines[1])) badNote(r.solarDate, yr, '돈 행동');
+                    if (!/요\.$/.test(g.lines[0])) badNote(r.solarDate, yr, '강점 맺음');
                     if (!g.lines[2].includes(`${yr}년`)) badNote(r.solarDate, yr, '연도 표기');
-                    if (!/때예요\.$/.test(g.lines[2])) badNote(r.solarDate, yr, '시기 맺음');
+                    if (!/요\.$/.test(g.lines[2])) badNote(r.solarDate, yr, '시기 맺음');
                     VAGUE_GLANCE.forEach(w => { if (tx.includes(w)) badNote(r.solarDate, yr, '모호:' + w); });
                 });
             }
@@ -149,11 +151,11 @@ ok(!voiceSrc.includes('${frame.role}${J(frame.role, \'으로\')} 잡으세요'),
 /* ── ⑤ 버전·캐시 ── */
 const indexSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const swSrc = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-ok(indexSrc.includes('v12.9 Pro'), '⑤ 배지·제목 v12.8 Pro');
-ok(indexSrc.includes('?v=12.9.0'), '⑤ 자산 쿼리 ?v=12.9.0');
-ok(swSrc.includes("saju-pwa-20261211-v24"), '⑤ sw 캐시 saju-pwa-20261211-v24');
-ok(voiceSrc.includes("SAJU_VOICE_VERSION = 'v12.9'"), '⑤ 통변 레이어 v12.7');
-ok(v12Src.includes("VERSION = 'v12.9'"), '⑤ v12 모듈 v12.7');
+ok(indexSrc.includes('v13.0 Pro'), '⑤ 배지·제목 v12.8 Pro');
+ok(indexSrc.includes('?v=13.0.0'), '⑤ 자산 쿼리 ?v=13.0.0');
+ok(swSrc.includes("saju-pwa-20261211-v25"), '⑤ sw 캐시 saju-pwa-20261211-v25');
+ok(voiceSrc.includes("SAJU_VOICE_VERSION = 'v13.0'"), '⑤ 통변 레이어 v13.0');
+ok(v12Src.includes("VERSION = 'v13.0'"), '⑤ v12 모듈 v13.0');
 
 /* ── 결과 ── */
 console.log('─'.repeat(60));

@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════════════
-   명리안 v12.9 Pro 검증 — ① 만세력·전 화면 글자 겹침/넘침 0
+   명리안 v13.0 Pro 검증 — ① 만세력·전 화면 글자 겹침/넘침 0
                               ② 28명식 모호·부정확 문장 0
    실행: node _verify-v129.js
    (겹침 실측 증거는 먼저 python3 _audit-overlap-v129.py 로 만들어 두어야 한다.
@@ -212,7 +212,7 @@ ok(/\.mo-wood\s*\{[^}]*#009944/.test(cssSrc) && /\.mo-fire\s*\{[^}]*#dc2626/.tes
     && /\.mo-earth\s*\{[^}]*#facc15/.test(cssSrc) && /\.mo-metal\s*\{[^}]*#ffffff/.test(cssSrc)
     && /\.mo-water\s*\{[^}]*#18181b/.test(cssSrc), '③ 오행 5색(전통 원색) 유지');
 ok(!/원광만세력/.test(idxSrc + voiceSrc + v12Src + engineSrc), '③ 타사 앱명 0');
-ok(!/이성효|1966-11-15/.test(idxSrc + voiceSrc + v12Src + engineSrc), '③ 개인정보 0');
+ok(!/이성효|1983-06-12/.test(idxSrc + voiceSrc + v12Src + engineSrc), '③ 개인정보 0');
 let gilBad = 0;
 CHARTS.slice(0, 6).forEach(c => {
     const r = calc(c.a);
@@ -221,11 +221,11 @@ CHARTS.slice(0, 6).forEach(c => {
 ok(gilBad === 0, `③ 추상적 '길' 비유 0 (${gilBad})`);
 
 /* ══════════════ ④ 배포 표기 ══════════════ */
-ok(idxSrc.indexOf('v12.9 Pro') >= 0, '④ 배지·제목 v12.9 Pro');
-ok(idxSrc.indexOf('?v=12.9.0') >= 0 && idxSrc.indexOf('?v=12.8.0') < 0, '④ 자산 쿼리 ?v=12.9.0');
-ok(swSrc.indexOf('saju-pwa-20261211-v24') >= 0 && swSrc.indexOf('saju-pwa-20261211-v23') < 0, '④ 캐시 v24');
-ok(voiceSrc.indexOf("SAJU_VOICE_VERSION = 'v12.9'") >= 0, '④ 통변 레이어 v12.9');
-ok(v12Src.indexOf("VERSION = 'v12.9'") >= 0, '④ v12 모듈 v12.9');
+ok(idxSrc.indexOf('v13.0 Pro') >= 0, '④ 배지·제목 v13.0 Pro');
+ok(idxSrc.indexOf('?v=13.0.0') >= 0 && idxSrc.indexOf('?v=12.8.0') < 0, '④ 자산 쿼리 ?v=13.0.0');
+ok(swSrc.indexOf('saju-pwa-20261211-v25') >= 0 && swSrc.indexOf('saju-pwa-20261211-v23') < 0, '④ 캐시 v25');
+ok(voiceSrc.indexOf("SAJU_VOICE_VERSION = 'v13.0'") >= 0, '④ 통변 레이어 v12.9');
+ok(v12Src.indexOf("VERSION = 'v13.0'") >= 0, '④ v12 모듈 v12.9');
 
 /* ── 결과 ── */
 console.log('─'.repeat(66));

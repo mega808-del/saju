@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════════════
-   명리안 v12.9 Pro 반복 감사 — 프로덕션 코드 아님
+   명리안 v13.0 Pro 반복 감사 — 프로덕션 코드 아님
    ----------------------------------------------------------------------
    실행: node _verify-v126.js
 
@@ -18,7 +18,7 @@
    ④ 낱말 빈도 상한 (1,000어절당) — 사용자가 지목한 낱말 전수
    ⑤ 같은 문장이 여러 번 나오지 않는지
    ⑥ 문체·무결성 (해요체·금지어·용어 첫머리)
-   ⑦ 배포 표기 v12.8 Pro · 캐시 v24 · 자산 12.9.0
+   ⑦ 배포 표기 v12.8 Pro · 캐시 v25 · 자산 13.0.0
    ══════════════════════════════════════════════════════════════════════ */
 'use strict';
 const fs = require('fs'), vm = require('vm'), path = require('path');
@@ -194,11 +194,11 @@ const idx = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const voice = fs.readFileSync(path.join(root, 'saju-voice.js'), 'utf8');
 const v12 = fs.readFileSync(path.join(root, 'saju-v12.js'), 'utf8');
-ok(idx.includes('v12.9 Pro'), '⑦ 배지·제목 v12.8 Pro');
-ok(idx.includes('?v=12.9.0'), '⑦ 자산 쿼리 ?v=12.9.0');
-ok(sw.includes('saju-pwa-20261211-v24'), '⑦ 캐시 saju-pwa-20261211-v24');
-ok(voice.includes("SAJU_VOICE_VERSION = 'v12.9'"), '⑦ 통변 레이어 v12.7');
-ok(v12.includes("VERSION = 'v12.9'"), '⑦ v12 모듈 v12.7');
+ok(idx.includes('v13.0 Pro'), '⑦ 배지·제목 v12.8 Pro');
+ok(idx.includes('?v=13.0.0'), '⑦ 자산 쿼리 ?v=13.0.0');
+ok(sw.includes('saju-pwa-20261211-v25'), '⑦ 캐시 saju-pwa-20261211-v25');
+ok(voice.includes("SAJU_VOICE_VERSION = 'v13.0'"), '⑦ 통변 레이어 v13.0');
+ok(v12.includes("VERSION = 'v13.0'"), '⑦ v12 모듈 v13.0');
 
 /* ── 결과 ── */
 console.log('─'.repeat(64));

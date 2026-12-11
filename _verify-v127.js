@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════════════
-   명리안 v12.9 Pro 검증 — 명리 용어 눈높이 풀이 (프로덕션 코드 아님)
+   명리안 v13.0 Pro 검증 — 명리 용어 눈높이 풀이 (프로덕션 코드 아님)
    실행: node _verify-v127.js
 
    사용자 지적(#5120·#5132):
@@ -13,7 +13,7 @@
    ④ 용어를 괄호에 남겼는지 (용어가 사라지고 쉬운 말로만 바뀌지 않았는지)
    ⑤ 문체·무결성 (해요체, undefined/NaN 없음, 렌더 오류 없음)
    ⑥ 정적 화면 라벨·만세력 표 안내문·리포트까지 같은 기준
-   ⑦ 배포 표기 v12.8 Pro · 캐시 v24 · 자산 12.9.0
+   ⑦ 배포 표기 v12.8 Pro · 캐시 v25 · 자산 13.0.0
    ══════════════════════════════════════════════════════════════════════ */
 'use strict';
 const fs = require('fs'), vm = require('vm'), path = require('path');
@@ -222,11 +222,11 @@ ok(scriptSrc.includes('두 사람의 결 맞춤'), '⑥ 궁합 점수에 결 맞
 
 /* ── ⑦ 배포 표기 ── */
 const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-ok(idx.includes('v12.9 Pro'), '⑦ 배지·제목 v12.8 Pro');
-ok(idx.includes('?v=12.9.0'), '⑦ 자산 쿼리 ?v=12.9.0');
-ok(sw.includes('saju-pwa-20261211-v24'), '⑦ 캐시 saju-pwa-20261211-v24');
-ok(voice.includes("SAJU_VOICE_VERSION = 'v12.9'"), '⑦ 통변 레이어 v12.7');
-ok(v12src.includes("VERSION = 'v12.9'"), '⑦ v12 모듈 v12.7');
+ok(idx.includes('v13.0 Pro'), '⑦ 배지·제목 v12.8 Pro');
+ok(idx.includes('?v=13.0.0'), '⑦ 자산 쿼리 ?v=13.0.0');
+ok(sw.includes('saju-pwa-20261211-v25'), '⑦ 캐시 saju-pwa-20261211-v25');
+ok(voice.includes("SAJU_VOICE_VERSION = 'v13.0'"), '⑦ 통변 레이어 v13.0');
+ok(v12src.includes("VERSION = 'v13.0'"), '⑦ v12 모듈 v13.0');
 
 /* ── 결과 ── */
 console.log('─'.repeat(64));

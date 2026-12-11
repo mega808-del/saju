@@ -205,15 +205,15 @@ const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
 const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const script = fs.readFileSync(path.join(root, 'script.js'), 'utf8');
 const settings = fs.readFileSync(path.join(root, 'saju-settings.js'), 'utf8');
-ok(html.indexOf('saju-v12.js?v=12.9') >= 0, 'index.html: saju-v12.js?v=12.6.0 로드');
-ok(html.indexOf('styles.css?v=12.9') >= 0 && html.indexOf('script.js?v=12.9') >= 0, 'index.html: v12.7.0 쿼리 갱신');
+ok(html.indexOf('saju-v12.js?v=13.0') >= 0, 'index.html: saju-v12.js?v=12.6.0 로드');
+ok(html.indexOf('styles.css?v=13.0') >= 0 && html.indexOf('script.js?v=13.0') >= 0, 'index.html: v12.7.0 쿼리 갱신');
 ['v12CrossSection', 'v12YongshinSection', 'v12SinsalSection', 'v12StructureSection', 'iljinBody'].forEach(id => {
     ok(html.indexOf('id="' + id + '"') >= 0, 'index.html: ' + id + ' 컨테이너');
 });
 ok(html.indexOf('id="btnMemo"') >= 0 && html.indexOf('📝 메모') >= 0, 'index.html: 상담 메모 버튼');
 ok(html.indexOf('🖨️ 리포트') >= 0, 'index.html: A4 리포트 버튼');
-ok(html.indexOf('v12.9 Pro') >= 0, 'index.html: 버전 배지 v12.9');
-ok(sw.indexOf("saju-pwa-20261211-v24") >= 0 && sw.indexOf("'./saju-v12.js'") >= 0, 'sw.js: 캐시 v24 + saju-v12.js');
+ok(html.indexOf('v13.0 Pro') >= 0, 'index.html: 버전 배지 v12.9');
+ok(sw.indexOf("saju-pwa-20261211-v25") >= 0 && sw.indexOf("'./saju-v12.js'") >= 0, 'sw.js: 캐시 v25 + saju-v12.js');
 ok(script.indexOf('SajuV12.renderAll') >= 0, 'script.js: v12 렌더 호출');
 ok(script.indexOf('data-dw="') >= 0 && script.indexOf('data-year="') >= 0, 'script.js: 대운·세운 카드 데이터 속성');
 ok(script.indexOf('SajuV12.dwFit') >= 0 && script.indexOf('SajuV12.yearFit') >= 0, 'script.js: 카드마다 용신 판정 배지');
@@ -252,8 +252,8 @@ ok(voiceBad.length === 0, 'v12 문장 해요체 위반 0 (' + voiceBad.slice(0, 
 const scanTargets = ['index.html', 'script.js', 'saju-engine.js', 'saju-voice.js', 'saju-v12.js', 'saju-settings.js', 'styles.css', 'sw.js', '_verify-v12.js', '_verify-v12-browser.py'];
 const leak = scanTargets.filter(f => {
     const t = fs.readFileSync(path.join(root, f), 'utf8');
-    const birth = ['1966', '11', '15'].join('-');
-    const birthKor = ['1966', '년 ', '11', '월 ', '15', '일'].join('');
+    const birth = ['1983', '6', '12'].join('-');
+    const birthKor = ['1983', '년 ', '6', '월 ', '12', '일'].join('');
     const time = ['08', '25'].join(':');
     return t.indexOf(birth) >= 0 || t.indexOf(birthKor) >= 0 || t.indexOf(time) >= 0;
 });

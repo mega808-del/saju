@@ -306,7 +306,7 @@ ok(/해이고, /.test(cnLine) && /기운이 들어오는 해예요/.test(cnLine)
 const SHIPPED = ['index.html', 'script.js', 'saju-engine.js', 'saju-voice.js', 'saju-v12.js',
     'saju-settings.js', 'saju-insight-data.js', 'styles.css', 'sw.js', 'manifest.json',
     'saju-pwa-share.js', 'work.md'];
-const FORBID = ['원광', '이성효', '1966-11-15', '1966년 11월 15일', 'wongwang'];
+const FORBID = ['원광', '이성효', '1983-06-12', '1983년 6월 12일', 'wongwang'];
 const hits = [];
 SHIPPED.forEach(f => {
     const p = path.join(root, f);
@@ -319,11 +319,11 @@ ok(hits.length === 0, `⑧ 타사 앱 이름·개인정보 0 (${hits.join(',') |
 const indexSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const swSrc = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const voiceSrc = fs.readFileSync(path.join(root, 'saju-voice.js'), 'utf8');
-ok(indexSrc.includes('v12.9 Pro'), '⑧ 버전 배지 v12.9 Pro');
-ok(swSrc.includes('saju-pwa-20261211-v24'), '⑧ sw 캐시 v24');
-ok(indexSrc.includes('?v=12.9.0'), '⑧ 자산 쿼리 ?v=12.9.0');
-ok(voiceSrc.includes("SAJU_VOICE_VERSION = 'v12.9'"), '⑧ 통변 레이어 버전 v12.6');
-ok(fs.readFileSync(path.join(root, 'saju-v12.js'), 'utf8').includes("VERSION = 'v12.9'"), '⑧ v12 모듈 버전 v12.7');
+ok(indexSrc.includes('v13.0 Pro'), '⑧ 버전 배지 v13.0 Pro');
+ok(swSrc.includes('saju-pwa-20261211-v25'), '⑧ sw 캐시 v25');
+ok(indexSrc.includes('?v=13.0.0'), '⑧ 자산 쿼리 ?v=13.0.0');
+ok(voiceSrc.includes("SAJU_VOICE_VERSION = 'v13.0'"), '⑧ 통변 레이어 버전 v13.0');
+ok(fs.readFileSync(path.join(root, 'saju-v12.js'), 'utf8').includes("VERSION = 'v13.0'"), '⑧ v12 모듈 버전 v13.0');
 
 /* ── 결과 ── */
 console.log('─'.repeat(60));
