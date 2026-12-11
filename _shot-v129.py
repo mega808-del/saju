@@ -9,8 +9,8 @@ os.environ.setdefault('LD_LIBRARY_PATH', '/workspace/toolchain/libs/usr/lib/x86_
 from playwright.sync_api import sync_playwright
 
 LOCAL = '--local' in sys.argv
-OUT_MANSE = '/workspace/downloads/saju-v129-manse.360.png'
-OUT_READ = '/workspace/downloads/saju-v129-reading.360.png'
+OUT_MANSE = '/workspace/downloads/saju-v129-manse-360.png'
+OUT_READ = '/workspace/downloads/saju-v129-reading-360.png'
 
 if LOCAL:
     ROOT = '/workspace/saju-push'; PORT = 8851
