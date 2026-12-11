@@ -115,7 +115,7 @@ CASES.slice(0, 4).forEach(c => {
     ok(empty.length === 0, `${c.label} 세운 9개 영역 모두 채워짐`);
     const stiff = f.filter(x => STIFF.some(w => [x.total, x.wealth, x.love, x.health, x.career, x.academic, x.money, x.luck, x.advice].join(' ').includes(w)));
     ok(stiff.length === 0, `${c.label} 세운 카드 해요체 (${stiff.length}건)`);
-    ok(f.every(x => /(판정은|흐름의 결은|이 해의 성격은|한 해의 짜임은|전체적인 색은)/.test(x.total)), `${c.label} 세운 판정 문구 유지`);
+    ok(f.every(x => /(판정은|흐름의 결은|이 해의 결은|한 해의 짜임은|전체적인 색은)/.test(x.total)), `${c.label} 세운 판정 문구 유지`);
     const sig = new Set(f.map(x => x.total));
     ok(sig.size >= 14, `${c.label} 세운 연도별 문장 구분 (${sig.size}/15)`);
 });

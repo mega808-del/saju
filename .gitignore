@@ -1,3 +1,7 @@
 
 # v12.3: 대비 감사 출력물(생성물)
 _audit.json
+
+# v12.9: 겹침 실측 결과(생성물)와 개발용 임시 폴더
+_audit-overlap-v129.json
+_corpus/

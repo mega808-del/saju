@@ -76,7 +76,12 @@ const cssRule = (sel) => { const i = css.indexOf(sel); return i < 0 ? '' : css.s
 const tbl = cssRule('.manse-table {');
 chk(/table-layout:\s*fixed/.test(tbl) && /width:\s*100%/.test(tbl), 'v11.3 CSS: 만세력 표 table-layout fixed + width 100%');
 chk(/vertical-align:\s*top/.test(cssRule('.manse-table th, .manse-table td {')), 'v11.3 CSS: 칸 세로 정렬 top(한자 칸이 아래로 처지지 않음)');
-chk(/width:\s*50px/.test(cssRule('.manse-hl {')) && /calc\(\(100% - 50px\) \/ 4\)/.test(cssRule('.manse-hc {')), 'v11.3 CSS: 라벨 50px + 4주 열 정확히 4등분');
+/* ★ v12.9: 이름표를 왼쪽 좁은 열(44~50px)에 nowrap으로 넣던 방식을 버렸다.
+   이름표가 그 열을 넘쳐 첫 열 한자·십성 위로 겹치던 원인이라, 이제 이름표는 행 전체 폭을 쓰고
+   4주 열은 25%씩 똑같이 나눈다. */
+chk(!/\.manse-hl\s*\{/.test(css), 'v12.9 CSS: 이름표 전용 좁은 열(.manse-hl) 제거');
+chk(/width:\s*25%/.test(cssRule('.manse-hc {')), 'v12.9 CSS: 4주 열 25%씩 4등분');
+chk(/white-space:\s*normal/.test(cssRule('.manse-rowhead th, .manse-rl {')) && !/white-space:\s*nowrap/.test(cssRule('.manse-rowhead th, .manse-rl {')), 'v12.9 CSS: 이름표 줄바꿈 허용(칸 밖 넘침 없음)');
 chk(/flex-shrink:\s*0/.test(cssRule('.manse-char {')), 'v11.3 CSS: 한자 칩 flex-shrink 0(폭 고정)');
 chk(/min-height:\s*2\.6em/.test(cssRule('.manse-wunseong {')), 'v11.3 CSS: 봉·거 두 줄 자리 확보(v11.4 2.6em)');
 chk(/flex-direction:\s*column/.test(cssRule('.jijanggan-col {')), 'v11.4 CSS: 지장간 칸 위쪽 정렬(세로 column)');
@@ -125,6 +130,14 @@ chk(/display:\s*block/.test(wunLineRule) && /white-space:\s*nowrap/.test(wunLine
 chk(/flex-direction:\s*column/.test(wun), 'v11.5 CSS: .manse-wunseong 세로 배치(봉 줄·거 줄이 위아래)');
 chk(/line-height:\s*1\.35/.test(wunLineRule), 'v11.5 CSS: .wun-line 줄간 1.35');
 chk(css.includes('.manse-wunseong { font-size: 0.64rem; }') && css.includes('.manse-wunseong { font-size: 0.58rem; }'), 'v11.5 CSS: 480px 0.64rem·340px 0.58rem 유지');
+
+// [11] ★ v12.9: 만세력 이름표가 행 전체 폭(colspan=4)을 쓰고, 4주 열이 정확히 4개인지
+const rowHeads = (html1.match(/<tr class="manse-rowhead"><th class="manse-rl" colspan="4"/g) || []).length;
+chk(rowHeads === 5, `v12.9 표: 이름표 줄 5개(천간·지지·납음·지장간·12신살) — ${rowHeads}`);
+chk(!/manse-hl/.test(html1) && !/manse-hl/.test(html1n), 'v12.9 표: 좁은 이름표 열 사용 안 함');
+chk((html1.match(/class="manse-hc[^"]*" scope="col"/g) || []).length === 4, 'v12.9 표: 머리글 4개(시·일·월·년)');
+chk(/<span class="manse-rl-sub">겉으로 드러나는 글자<\/span>/.test(html1), 'v12.9 표: 이름표 옆 일상어 설명 유지');
+chk((html1.match(/<td class="manse-c[^"]*">/g) || []).length === 4 * 5, 'v12.9 표: 행마다 4칸(4주)');
 
 console.log(`\nFINAL: PASS ${pass} / FAIL ${fail}`);
 process.exit(fail > 0 ? 1 : 0);

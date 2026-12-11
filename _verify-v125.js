@@ -57,8 +57,10 @@ CASES.forEach(c => {
     ok(lines.length === 3, `①${c.id} 총평 3줄`);
     ok(/^직업과 사업 방향은 .+일(이에요|예요)\./.test(l2), `①${c.id} 직업·사업 주어 명시`);
     ok(/잘 맞는 분야는 [^.]+예요\./.test(l2), `①${c.id} 분야를 주어로 밝힘`);
-    ok(l2.includes('번 돈이 새지 않고 통장에 쌓이게 하려면'), `①${c.id} 돈의 행방을 통장으로 명시`);
-    ok(l2.includes('부터 해 두세요.'), `①${c.id} 돈 관리 행동을 동사로 맺음`);
+    /* ★ v12.9: 돈 문장이 십성군에 맞게 바뀌었다(통장·자격증·결과물·월급). 목표와 행동이 어긋나지 않게
+       '돈이 어디로 가는지'를 구체어로 밝히고, 문장을 행동 동사로 맺는 것만 확인한다. */
+    ok(/통장|자격증|계약서|결과물|월급/.test(l2), `①${c.id} 돈의 행방을 구체어로 명시`);
+    ok(/(하세요|두세요|바꾸세요|만드세요)\.$/.test(l2), `①${c.id} 돈 관리 행동을 동사로 맺음`);
     ok(/^지금은 \d{4}년 .+ 해이고/.test(l3) && /그래서 .+때예요\.$/.test(l3), `①${c.id} 시기 문장 구조`);
     ok(/가장 큰 무기예요\.$/.test(l1), `①${c.id} 강점 문장 맺음`);
     VAGUE_GLANCE.forEach(w => ok(!lines.join(' ').includes(w), `①${c.id} 모호 표현 없음(${w})`));
@@ -89,8 +91,8 @@ for (let y = 1950; y <= 2005 && n < 400; y++) {
                     if (/undefined|NaN|null/.test(tx)) badNote(r.solarDate, yr, '무결성');
                     if (/습니다|합니다|입니다/.test(tx)) badNote(r.solarDate, yr, '해요체');
                     if (!/^직업과 사업 방향은 .+일(이에요|예요)\./.test(g.lines[1])) badNote(r.solarDate, yr, '직업 주어');
-                    if (!g.lines[1].includes('통장에 쌓이게 하려면')) badNote(r.solarDate, yr, '돈 행방');
-                    if (!g.lines[1].includes('부터 해 두세요.')) badNote(r.solarDate, yr, '돈 행동');
+                    if (!/통장|자격증|계약서|결과물|월급/.test(g.lines[1])) badNote(r.solarDate, yr, '돈 행방');
+                    if (!/(하세요|두세요|바꾸세요|만드세요)\.$/.test(g.lines[1])) badNote(r.solarDate, yr, '돈 행동');
                     if (!g.lines[0].trim().endsWith('무기예요.')) badNote(r.solarDate, yr, '강점 맺음');
                     if (!g.lines[2].includes(`${yr}년`)) badNote(r.solarDate, yr, '연도 표기');
                     if (!/때예요\.$/.test(g.lines[2])) badNote(r.solarDate, yr, '시기 맺음');
@@ -147,11 +149,11 @@ ok(!voiceSrc.includes('${frame.role}${J(frame.role, \'으로\')} 잡으세요'),
 /* ── ⑤ 버전·캐시 ── */
 const indexSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const swSrc = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-ok(indexSrc.includes('v12.8 Pro'), '⑤ 배지·제목 v12.8 Pro');
-ok(indexSrc.includes('?v=12.8.0'), '⑤ 자산 쿼리 ?v=12.8.0');
-ok(swSrc.includes("saju-pwa-20261211-v23"), '⑤ sw 캐시 saju-pwa-20261211-v23');
-ok(voiceSrc.includes("SAJU_VOICE_VERSION = 'v12.8'"), '⑤ 통변 레이어 v12.7');
-ok(v12Src.includes("VERSION = 'v12.8'"), '⑤ v12 모듈 v12.7');
+ok(indexSrc.includes('v12.9 Pro'), '⑤ 배지·제목 v12.8 Pro');
+ok(indexSrc.includes('?v=12.9.0'), '⑤ 자산 쿼리 ?v=12.9.0');
+ok(swSrc.includes("saju-pwa-20261211-v24"), '⑤ sw 캐시 saju-pwa-20261211-v24');
+ok(voiceSrc.includes("SAJU_VOICE_VERSION = 'v12.9'"), '⑤ 통변 레이어 v12.7');
+ok(v12Src.includes("VERSION = 'v12.9'"), '⑤ v12 모듈 v12.7');
 
 /* ── 결과 ── */
 console.log('─'.repeat(60));

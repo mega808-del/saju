@@ -103,7 +103,7 @@ const TERM127_POS = {
     '년간': ['집안 겉(년간)', '초년 겉(년간)'],
     '월간': ['직장 겉(월간)', '사회 겉(월간)'],
     '일간': ['나(일간)', '내 글자(일간)'],
-    '시간': ['자녀 겉(시간)', '노후 겉(시간)'],
+    '시간': ['자녀의 겉(시주 천간)', '노후의 겉(시주 천간)'],
     '천간': ['겉(천간)', '바깥(천간)'],
     '지지': ['속(지지)', '안(지지)']
 };
@@ -123,7 +123,7 @@ const TERM127_FIT = {
     hee: { label: '희신운', plain: '도움을 옆에서 받쳐 주는 운(희신)', tag: '희신(받침)' },
     gi: { label: '기신운', plain: '이 사주를 거스르는 운(기신)', tag: '기신(거슬림)' },
     gi_weak: { label: '주의운', plain: '조심해서 지켜야 하는 운(주의)', tag: '주의(조심)' },
-    jung: { label: '중립운', plain: '어느 쪽도 아닌 중립 운', tag: '중립' }
+    jung: { label: '중립운', plain: '밀어 주는 힘도 누르는 힘도 크지 않은 중립 운', tag: '중립' }
 };
 const TERM127_GYEOK = {
     '건록격': '내 이름으로 버는 유형', '비견격': '내 몫을 직접 챙기는 유형', '월겁격': '내 몫과 지분을 챙기는 유형',
@@ -2253,7 +2253,7 @@ function jonggyeokInfo(dayGan, pillars, hourKnown = true) {
     return {
         type: domGroup,
         name: JONG_NAME,
-        label: JONG_NAME + ' 경향',
+        label: JONG_NAME + ' 구조',
         group: domGroup,
         yong, hee, gi,
         domCnt, secondCnt, total, root,
@@ -2418,9 +2418,13 @@ function calculateSaju(inputYear, inputMonth, inputDay, hour, gender, calType = 
     }));
     const allSinsal = calcAllSinsal(yearPillar.jiIdx);
     const hyeongchungDetails = analyzeHyeongChungPaHae(pillars, hourKnown);
+    /* ★ v12.9: 일주(본인·배우자궁)의 십성은 일간 자신이 아니라 '일지 본기'의 십성이다.
+       v12.8까지는 sipseongs[2](= 일간, 늘 비견)를 넣어, 본문이 '일지 성향은 편재'라고 한 명식에서
+       심화·육친 카드만 '비견'이라고 적어 서로 어긋났다. */
     const yukchinDetails = pillars.map((p, i) => ({
         pillar: i,
-        sipseong: sipseongs[i],
+        sipseong: i === 2 ? calcSipseong(dayPillar.ganIdx, JI_BONGI[p.jiIdx]) : sipseongs[i],
+        sipseongGan: sipseongs[i],
         yukchin: ['조상궁', '부모·형제궁', '본인·배우자궁', '자녀궁'][i],
         desc: i === 2 ? '일간은 본인이고 일지는 배우자궁입니다. 일지 본기 십성은 ' + calcSipseong(dayPillar.ganIdx, JI_BONGI[p.jiIdx]) + '입니다.' :
             '이 궁위의 천간에는 ' + sipseongs[i] + '의 기운이 나타납니다.' +
@@ -2603,8 +2607,15 @@ function buildManseHTML(result, options = {}) {
     const colPillars = [P[3], P[2], P[1], P[0]];              // 시, 일, 월, 년 순서로 왼쪽→오른쪽
     const colLabels = ['시주', '일주', '월주', '년주'];       // 표기 순서 (일주 강조는 왼쪽에서 2번째 열)
 
+    /* ★ v12.9: 이름표를 표 왼쪽 좁은 칸(44~50px)에 nowrap으로 넣던 방식을 버린다.
+       v12.7에서 일상어로 길어진 이름표('천간(겉으로 드러나는 글자)' 등)가 44px 칸을 넘쳐
+       첫 열(시주)의 한자 칩·십성 글자 위로 겹쳐 보이던 원인을 없앤다.
+       이제 행마다 표 폭 전체를 쓰는 이름표 줄(.manse-rowhead)을 두고, 그 아래에 4주 칸을
+       정확히 4등분해 놓는다 — 어떤 폰트 크기·화면 폭에서도 이름표와 글자가 겹치지 않는다. */
+    const rowHead = (name, sub) =>
+        `<tr class="manse-rowhead"><th class="manse-rl" colspan="4" scope="colgroup">${name}<span class="manse-rl-sub">${sub}</span></th></tr>`;
+
     let html = '<table class="manse-table"><thead><tr>';
-    html += '<th class="manse-hl"></th>';
     colLabels.forEach((lb, i) => {
         html += `<th class="manse-hc ${i === 1 ? 'manse-day' : ''}" scope="col">${lb}</th>`;
     });
@@ -2616,7 +2627,7 @@ function buildManseHTML(result, options = {}) {
         }</td>`;
 
     // 1. 천간 (한자 + 오행 색칩, 십성 표기)
-    html += '<tr><td class="manse-rl" scope="row">천간(겉으로 드러나는 글자)</td>';
+    html += rowHead('천간', '겉으로 드러나는 글자');
     colPillars.forEach((p, i) => {
         html += cell(i, `<span class="manse-pack">${manseChar(p.gan.name, p.gan.ohaeng)}<span class="manse-sub">${calcSipseong(dayGanIdx, p.ganIdx)}</span></span>`);
     });
@@ -2624,7 +2635,7 @@ function buildManseHTML(result, options = {}) {
 
     // 2. 지지 (한자 + 오행 색칩 → 지지 십성 → 12운성 봉법·거법) — colPillars[i]는 원본 P[3-i] (시,일,월,년)
     //   ★ v11.2: 천간 아래 십성이 있듯 지지 바로 아래에도 지지 본기 십성을 둔다.
-    html += '<tr><td class="manse-rl" scope="row">지지(속에 깔린 글자)</td>';
+    html += rowHead('지지', '속에 깔린 글자');
     colPillars.forEach((p, i) => {
         const jiSip = (result.jiSipseongs && result.jiSipseongs[3 - i]) || calcSipseong(dayGanIdx, JI_BONGI[p.jiIdx]);
         //   ★ v11.5: 12운성은 '봉 ○○' / '거 ○○' 두 줄(.wun-line)로 각각 한 줄 — '거관대'·'거제왕'이 '거'/'관대'로 갈라지지 않는다.
@@ -2635,7 +2646,7 @@ function buildManseHTML(result, options = {}) {
     html += '</tr>';
 
     // 2-1. 납음오행
-    html += '<tr><td class="manse-rl" scope="row">납음(옛 소리로 보는 오행)</td>';
+    html += rowHead('납음', '옛 소리로 보는 오행');
     colPillars.forEach((p, i) => {
         const nm = result.naeums[3 - i];
         html += cell(i, `<span class="manse-sub">${nm.ko}<br><em>${nm.hanja}</em></span>`);
@@ -2643,7 +2654,7 @@ function buildManseHTML(result, options = {}) {
     html += '</tr>';
 
     // 3. 지장간 (한자 + 오행 색칩, 십성 표기)
-    html += '<tr><td class="manse-rl" scope="row">지장간(속에 숨은 글자)</td>';
+    html += rowHead('지장간', '속에 숨은 글자');
     colPillars.forEach((p, i) => {
         if (i === 0 && !hourKnown) { html += cell(i, ''); return; }
         const hgs = p.ji.hiddenGans.map(g => {
@@ -2655,7 +2666,7 @@ function buildManseHTML(result, options = {}) {
     html += '</tr>';
 
     // 4. 12신살 (colPillars[i] = 원본 P[3-i])
-    html += '<tr><td class="manse-rl" scope="row">12신살(기질이 드러나는 살)</td>';
+    html += rowHead('12신살', '기질이 드러나는 살');
     colPillars.forEach((p, i) => {
         html += cell(i, `<span class="manse-sub manse-sinsal">${result.sinsals[3 - i]}</span>`);
     });

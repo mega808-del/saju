@@ -16,7 +16,13 @@
 (function (global) {
 'use strict';
 
-const VERSION = 'v12.8';
+const VERSION = 'v12.9';
+/* ★ v12.9: 12운성 이름 한 글자(양·사·묘·절)는 다른 뜻으로 읽히기 쉬워 화면에 뜻을 함께 적는다 */
+const WUN_GLOSS = {
+    '장생': '(새로 시작)', '목욕': '(단장·정리)', '관대': '(갓 갖춘 자리)', '건록': '(내 몫의 땅)',
+    '제왕': '(기운의 절정)', '쇠': '(기운이 줄어듦)', '병': '(기운이 시듦)', '사': '(기운이 멈춤)',
+    '묘': '(창고에 넣음)', '절': '(끊겼다 이어짐)', '태': '(새싹이 배어 있음)', '양': '(養·보살핌)'
+};
 const DOC = global.document || null;
 
 /* ────────────────────────────────────────────────
@@ -133,10 +139,10 @@ const V12_YEAR_SIP = {
 
 const V12_YONG_TEXT = {
     yong: '도움이 되는 기운이 들어오는 운이에요. 막혀 있던 일은 지금 풀고, 미뤄 둔 계약은 이 안에 체결하세요.',
-    hee: '받쳐 주는 기운이 들어오는 운이에요. 무리하지 않으면 이득이 남으니, 하던 일은 넓히되 지출은 그대로 두세요.',
+    hee: '받쳐 주는 힘이 들어오는 운이에요. 하던 일은 넓혀도 되지만, 지출은 지금 그대로 두세요.',
     gi: '거스르는 기운이 들어오는 운이에요. 새 계약·보증·투자를 멈추고 정리와 점검부터 하세요.',
     gi_weak: '거스르는 기운이 살짝 섞인 운이에요. 결정 전에 금액과 조건을 한 번 더 확인하고 움직이세요.',
-    jung: '어느 쪽도 세게 밀지 않는 운이에요. 새로 벌이지 말고 하던 일의 마감을 앞당겨 끝내세요.'
+    jung: '밀어 주는 힘도 누르는 힘도 크지 않은 운이에요. 새로 벌이지 말고 하던 일의 마감을 앞당겨 끝내세요.'
 };
 
 /* ────────────────────────────────────────────────
@@ -641,7 +647,7 @@ function crossNarrative(result, cr) {
             : cr.seunFit.key === 'gi'
                 ? '거스르는 기운이 들어오는 해예요(기신). 그래서 새로 벌이기보다 이미 가진 것을 정리하고 지키는 편이 이득이에요.'
                 : (cr.yGrade && cr.yGrade.grade === 'hyung')
-                    ? '총운이 흉(凶)인 해예요. 받쳐 주는 기운(희신)이 들어와도 충·대운이 먼저 작동하니, 새로 벌이기보다 지키는 쪽으로 가세요.'
+                    ? '총운이 흉(凶)인 해예요. 받쳐 주는 기운(희신)이 들어와도 부딪히는 자리(충)와 10년 흐름(대운)이 먼저 작동하니, 새로 벌이기보다 지키는 쪽으로 가세요.'
                     : '기회가 보이는 일은 미루지 말고, 수익과 책임의 범위를 문서로 확정해 두세요.';
     paras.push(closeLine);
     return paras;
@@ -1029,7 +1035,7 @@ function yongshinHTML(result) {
         ${row('계절의 한난 처방(조후용신)', st.johu.need ? `${OHN[st.johu.need]}(${OHH[st.johu.need]})` : '—', johuWarmText(result, st))}
         ${row('막힌 다리 처방(통관용신)', st.tonggwan ? `${OHN[st.tonggwan]}(${OHH[st.tonggwan]})` : '—', st.tonggwanText)}
         ${row('받쳐 주는 기운(희신)', st.heeshin ? OHN[st.heeshin] : '—', '도움 기운을 옆에서 받쳐 주는 기운이에요. 결정을 굳히는 자리에 두면 좋아요.')}
-        ${row('줄일 기운(기신)', st.gisin.map(o => OHN[o]).join('·') || '—', '이 힘이 강한 시기에는 확장·투기·과음을 먼저 줄이세요.')}
+        ${row('줄일 기운(기신)', st.gisin.map(o => OHN[o]).join('·') || '—', '이 힘이 세지는 시기에는 확장·투기·과음을 먼저 줄이세요.')}
         <div class="v12-priority">
             <h4 class="v12-block-title">우선순위 판단</h4>
             <p>${esc(st.priorityText)}</p>
@@ -1124,7 +1130,7 @@ function iljinHTML(result, dateStr) {
             <div class="v12-badges">${fitTag(il.fit)}</div>
         </div>
         <div class="v12-iljin-meta">
-            <span>겉(천간) ${esc(sipT(il.sipseong))}</span><span>속(지지) ${esc(sipT(il.jiSipseong))}</span><span>기운의 단계(12운성) ${esc(il.wunseong)}</span>
+            <span>겉(천간) ${esc(sipT(il.sipseong))}</span><span>속(지지) ${esc(sipT(il.jiSipseong))}</span><span>기운의 단계(12운성) ${esc(il.wunseong)}${esc(WUN_GLOSS[il.wunseong] || '')}</span>
             <span>10년 흐름(대운) ${esc(il.dwGanji || '—')}</span><span>올해(세운) ${esc(il.seunGanji)}</span>
         </div>
         <div class="v12-iljin-rels">${relChips}</div>
@@ -1148,7 +1154,7 @@ function detailBodyHTML(result, year) {
     if (branches.some(h => h.main === 'hyeong')) pointList.push('형은 말과 서류에서 트집이 잡혀요. 구두 약속을 문서로 남기고 계약서 문구를 직접 확인하세요.');
     if (branches.some(h => h.main === 'hap') || groups.length) pointList.push('합이 붙은 자리는 사람과 돈이 묶여요. 인연은 좋지만 정산 시점과 지분을 처음에 정해야 오래가요.');
     if (st.priority === '조후' && st.johu.need) pointList.push(`몸의 온도(조후)가 급한 사주라 ${OHN[st.johu.need]} 기운을 일상에 두세요. 방위·색·계절을 가까이하는 것만으로도 체감이 달라져요.`);
-    if (cr.seunGm && cr.seunGm.hit) pointList.push('이 해(세운)의 글자가 비어 있는 자리(공망)에 들어요. 그 자리의 일은 결과가 늦게 오니, 문서와 현금으로 확정해 두세요.');
+    if (cr.seunGm && cr.seunGm.hit) pointList.push('이 해(세운)의 글자가 비어 있는 자리(공망)에 들어요. 공망이 걸린 몫의 일은 결과가 늦게 오니, 문서와 현금으로 확정해 두세요.');
     if (!pointList.length) pointList.push('크게 부딪히는 자리가 없어요. 새 일을 벌이기보다 하던 일의 마무리에 쓰세요. 올해 끝낼 일 하나를 정해 마감일을 달력에 박으세요.');
 
     const yearChips = (cr.dw ? Array.from({ length: 10 }, (_, i) => cr.dw.startYear + i) : [year])

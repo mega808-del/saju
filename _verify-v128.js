@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════════════
-   명리안 v12.8 Pro 검증 — 추상적 '길' 비유 전수 구체화 (프로덕션 코드 아님)
+   명리안 v12.9 Pro 검증 — 추상적 '길' 비유 전수 구체화 (프로덕션 코드 아님)
    실행: node _verify-v128.js
 
    사용자 지적(#5198):
@@ -14,7 +14,7 @@
       남길·옮길·생길 같은 정상 낱말은 그대로 보존
    ④ 바꾼 자리에 문장 뜻에 맞는 구체어가 실제로 들어갔는지
    ⑤ 문체·무결성 (해요체, undefined/NaN 없음, 렌더 오류 없음)
-   ⑥ 배포 표기 v12.8 Pro · 캐시 v23 · 자산 12.8.0
+   ⑥ 배포 표기 v12.8 Pro · 캐시 v24 · 자산 12.9.0
    ══════════════════════════════════════════════════════════════════════ */
 'use strict';
 const fs = require('fs'), vm = require('vm'), path = require('path');
@@ -220,11 +220,11 @@ ok(styleBad.length === 0, `⑤ 단정형(습니다·합니다) 없음 (${styleBa
 
 /* ── ⑥ 배포 표기 ── */
 const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-ok(idx.indexOf('v12.8 Pro') >= 0, '⑥ 배지·제목 v12.8 Pro');
-ok(idx.indexOf('?v=12.8.0') >= 0 && idx.indexOf('?v=12.7.0') < 0, '⑥ 자산 쿼리 ?v=12.8.0');
-ok(sw.indexOf('saju-pwa-20261211-v23') >= 0 && sw.indexOf('saju-pwa-20261211-v22') < 0, '⑥ 캐시 v23');
-ok(SRC['saju-voice.js'].indexOf("SAJU_VOICE_VERSION = 'v12.8'") >= 0, '⑥ 통변 레이어 v12.8');
-ok(SRC['saju-v12.js'].indexOf("VERSION = 'v12.8'") >= 0, '⑥ v12 모듈 v12.8');
+ok(idx.indexOf('v12.9 Pro') >= 0, '⑥ 배지·제목 v12.8 Pro');
+ok(idx.indexOf('?v=12.9.0') >= 0 && idx.indexOf('?v=12.7.0') < 0, '⑥ 자산 쿼리 ?v=12.9.0');
+ok(sw.indexOf('saju-pwa-20261211-v24') >= 0 && sw.indexOf('saju-pwa-20261211-v23') < 0, '⑥ 캐시 v24');
+ok(SRC['saju-voice.js'].indexOf("SAJU_VOICE_VERSION = 'v12.9'") >= 0, '⑥ 통변 레이어 v12.8');
+ok(SRC['saju-v12.js'].indexOf("VERSION = 'v12.9'") >= 0, '⑥ v12 모듈 v12.8');
 
 /* ── 결과 ── */
 console.log('─'.repeat(64));

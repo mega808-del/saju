@@ -96,7 +96,9 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: nowrap;          /* ★ v12.9: 글자를 키워도 '리셋'이 '리/셋'으로 쪼개지지 않게 */
     gap: 4px;
+    overflow: hidden;
 }
 
 .zoom-btn, .font-btn {
@@ -104,9 +106,14 @@ body {
     border: 1px solid rgba(241, 196, 15, 0.4);
     color: var(--gold-bright);
     border-radius: 16px;
-    padding: 4px 8px;
-    font-size: 0.75rem;
+    padding: 4px 7px;
+    /* ★ v12.9: 도구 막대는 화면 폭이 정해진 고정 UI라, 사용자가 글자를 키워도(160%) 함께 커져
+       '리셋'이 두 줄로 쪼개지거나 오른쪽 배지가 잘리지 않도록 px로 고정한다. */
+    font-size: 12px;
+    line-height: 1.25;
     font-weight: 700;
+    white-space: nowrap;
+    flex: 0 0 auto;
     cursor: pointer;
     transition: 0.2s;
     text-shadow: var(--gold-text-glow);
@@ -119,15 +126,18 @@ body {
 }
 
 .zoom-badge {
-    font-size: 0.68rem;
+    font-size: 11px;
     color: var(--gold-bright);
     font-weight: 800;
-    min-width: 32px;
+    min-width: 30px;
+    white-space: nowrap;
+    flex: 0 0 auto;
     text-align: center;
     text-shadow: var(--gold-text-glow);
 }
 
 .toolbar-divider {
+    flex: 0 0 auto;
     width: 1px;
     height: 16px;
     background: rgba(241, 196, 15, 0.3);
@@ -429,7 +439,7 @@ body {
 /* 음력 윤달(윤월) 체크박스 */
 .lunar-leap-check {
     display: flex;
-    align-items: center;
+    align-items: flex-start;   /* ★ v12.9: 글자를 키우면 설명이 두 줄이 되므로 체크박스를 첫 줄에 맞춘다 */
     gap: 8px;
     padding: 11px 12px;
     background: var(--bg-inset);
@@ -440,6 +450,9 @@ body {
     cursor: pointer;
     transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
+/* ★ v12.9: '(1948~51·1955~60·1987~88)' 같은 긴 괄호 덩어리는 띄어쓰기 없이 한 토큰이라
+   160%로 키우면 250px 칸을 넘어 화면 밖으로 밀려났다. 그런 토큰만 끊어 줄바꿈되게 한다. */
+.lunar-leap-check > span { min-width: 0; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.45; }
 .lunar-leap-check:hover {
     border-color: var(--gold-bright);
     box-shadow: 0 0 8px rgba(241, 196, 15, 0.15);
@@ -447,6 +460,7 @@ body {
 .lunar-leap-check input {
     width: 17px;
     height: 17px;
+    margin-top: 1px;
     accent-color: var(--gold-bright);
     cursor: pointer;
     flex-shrink: 0;
@@ -591,6 +605,8 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;      /* ★ v12.9: 글자를 키워도 '리포트' 버튼이 화면 밖으로 밀리지 않게 줄을 바꾼다 */
+    gap: 8px 10px;
     margin-bottom: 20px;
 }
 
@@ -605,7 +621,7 @@ body {
     cursor: pointer;
 }
 
-.result-actions-right { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.result-actions-right { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
 
 @media (max-width: 380px) {
     .btn-back { padding: 8px 10px; font-size: 0.74rem; }
@@ -878,14 +894,20 @@ body {
     font-size: 0.72rem; font-weight: 800; color: var(--gold-bright);
     border-bottom: 1px solid rgba(201, 169, 108, 0.35); padding-bottom: 5px;
 }
-/* 라벨 열은 고정 폭, 4주 열은 남은 폭을 정확히 4등분(줌·좁은 화면에서도 폭 동일) */
-.manse-hl { width: 50px; }
-.manse-hc { width: calc((100% - 50px) / 4); }
+/* ★ v12.9: 이름표를 표 왼쪽 좁은 칸(44~50px)에 nowrap으로 넣던 방식을 버렸다.
+   v12.7에서 일상어로 길어진 이름표가 그 칸을 넘쳐 첫 열(시주)의 한자·십성 글자 위로 겹쳐 보였다.
+   이제 이름표는 행마다 폭 전체를 쓰는 줄(.manse-rowhead)로 서고, 4주 열은 표 폭을 정확히 4등분(25%)한다. */
+.manse-hc { width: 25%; }
 .manse-c { border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
-.manse-rl {
+.manse-rowhead th, .manse-rl {
     font-size: 0.72rem; font-weight: 800; color: #ffffff;
-    white-space: nowrap; text-align: left; padding-left: 2px;
+    white-space: normal; word-break: keep-all; overflow-wrap: anywhere;
+    text-align: left; padding: 9px 2px 3px 7px;
+    border-left: 3px solid rgba(241, 196, 15, 0.55); border-radius: 2px;
+    letter-spacing: 0.01em;
 }
+/* 이름표 옆에 붙는 일상어 설명 — 이름표보다 한 단계 작고 차분하게 */
+.manse-rl-sub { font-size: 0.68rem; font-weight: 600; color: #d7d0c2; margin-left: 6px; letter-spacing: 0; }
 .manse-day { background: rgba(241, 196, 15, 0.07); border-radius: 8px; }
 .manse-gan {
     display: block; font-size: 1.25rem; font-weight: 900; color: var(--text-primary);
@@ -1016,19 +1038,26 @@ body {
     .manse-wunseong { font-size: 0.64rem; }
     .manse-sub { margin-top: 1px; }
     /* ★ v11.3: 360px 폰에서도 4주 열 폭이 같도록 라벨 열을 조금 줄이고, 지장간 3개가 칸 안에 들어가게 칩을 줄인다. */
-    .manse-hl { width: 44px; }
-    .manse-hc { width: calc((100% - 44px) / 4); }
+    .manse-hc { width: 25%; }
     .manse-char-sm { width: 20px; height: 20px; font-size: 0.64rem; }
     .jijanggan-col { gap: 3px; }
     .manse-hidden { gap: 1.5px; }
     .manse-hidden em { font-size: 0.6rem; }
-    .manse-rl { font-size: 0.68rem; }
+    .manse-rowhead th, .manse-rl { font-size: 0.68rem; }
+    .manse-rl-sub { font-size: 0.64rem; }
 }
 
 /* ★ v11.3: 320px대 초소형 폰 — 지장간 3개가 칸 경계에 닿지 않게 한 단계 더 좁힌다. */
+/* ★ v12.9: 320px 폰에서 글자를 160%로 키우면 도구 막대 배지가 세 자리가 되어 3px 넘쳤다 —
+   좁은 화면에서 간격·여백을 조금 줄여 막대가 화면을 넘지 않게 한다. */
+@media (max-width: 360px) {
+    .zoom-toolbar { padding: 4px 6px; }
+    .zoom-toolbar-inner { gap: 3px; }
+    .zoom-btn, .font-btn { padding: 4px 6px; }
+}
+
 @media (max-width: 340px) {
-    .manse-hl { width: 40px; }
-    .manse-hc { width: calc((100% - 40px) / 4); }
+    .manse-hc { width: 25%; }
     .manse-char-sm { width: 18px; height: 18px; font-size: 0.58rem; }
     .jijanggan-col { gap: 2px; }
     .manse-jisip { font-size: 0.66rem; }
@@ -2271,7 +2300,8 @@ body.v12-lock { overflow: hidden; }
     .result-actions { flex-direction: column; align-items: stretch; gap: 8px; }
     .btn-back { width: 100%; white-space: nowrap; }
     .result-actions-right { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-    .result-actions-right > button { width: 100%; padding: 8px 4px; font-size: 0.72rem; white-space: nowrap; }
+    /* ★ v12.9: 글자를 키우면 '🖨️ 리포트'가 칸보다 넓어 화면 밖으로 밀렸다 — 칸 안에서 두 줄로 접히게 한다 */
+    .result-actions-right > button { width: 100%; padding: 8px 2px; font-size: 0.72rem; white-space: normal; line-height: 1.2; word-break: keep-all; }
 }
 
 /* v12.0 — 상세 시트 원국 한 줄: '시주 甲子'가 글자 중간에서 끊기지 않게 */

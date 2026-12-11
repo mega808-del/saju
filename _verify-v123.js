@@ -117,9 +117,9 @@ ok(printBlock.includes('color: #111') && printBlock.includes('.print-report'), '
 ok(!printBlock.includes('--text-primary'), '인쇄 블록에서 화면용 글자 토큰을 덮어쓰지 않음');
 
 /* 9) 배포 표기 */
-ok(html.includes('styles.css?v=12.8.0'), 'index.html 자산 쿼리 ?v=12.8.0');
-ok(html.includes('v12.8 Pro'), 'index.html 버전 배지 v12.8 Pro');
-ok(sw.includes("saju-pwa-20261211-v23"), 'sw.js 캐시 saju-pwa-20261211-v23');
+ok(html.includes('styles.css?v=12.9.0'), 'index.html 자산 쿼리 ?v=12.9.0');
+ok(html.includes('v12.9 Pro'), 'index.html 버전 배지 v12.9 Pro');
+ok(sw.includes("saju-pwa-20261211-v24"), 'sw.js 캐시 saju-pwa-20261211-v24');
 
 console.log('\nFINAL: PASS ' + pass + ' / FAIL ' + fail);
 process.exit(fail ? 1 : 0);
