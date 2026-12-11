@@ -2811,8 +2811,8 @@ function v131Body(f, path) {
             : `${f.anchorAt('b2b')}에서 ${V13_OHADJ[f.dom]} ${f.domCnt}자는 가장 두꺼운 축이지만 넉넉하지는 않아요. ${v13p(fp, 'oc' + f.dom, [V13_ORGAN_CARE[f.dom], V13_ORGAN_CARE[f.dom], V13_ORGAN_CARE[f.dom]])}. 몸에서는 ${V13_ORGAN_SHORT[f.dom]}${J(V13_ORGAN_SHORT[f.dom], '이')} 가장 빨리 반응해요.`;
     const leastIsGisin = gisinOh.includes(f.least);
     paras.least = leastIsGisin
-        ? `${f.gz[2]} 일주, ${f.mJiH}월의 ${OHN[f.least]}${J(OHN[f.least], '은')} 한 자도 없이 비어 ${V13_LACK[f.least]}${J('것', '이')} 드러나요. 다만 이 쪽은 이 사주를 거스르는 힘(기신)이라 억지로 채우기보다 필요한 만큼만 두고, ${V13_ORGAN_SHORT[f.least]}${J(V13_ORGAN_SHORT[f.least], '이')} 가장 빨리 지치는지 살펴보세요.`
-        : `${f.gz[2]} 일주, ${f.mJiH}월의 ${OHN[f.least]}${J(OHN[f.least], '은')} ${f.leastCnt}자로 얇아서 ${V13_LACK[f.least]}${J('것', '이')} 드러나요. ${v13p(fp, 'la' + f.least, [V13_LACK_ACT[f.least], V13_LACK_ACT[f.least]])} ${f.gz[2]} 일주, ${f.mJiH}월의 ${OHN[f.least]} ${f.leastCnt}자 몸에서는 ${V13_ORGAN_SHORT[f.least]}${J(V13_ORGAN_SHORT[f.least], '이')} 가장 빨리 지치기 쉬우니 ${V13_FOOD[f.least]}${J(V13_FOOD[f.least], '을')} 챙기면 ${v13p(fp, 'fd' + f.least, ['도움이 돼요', '몸이 덜 지쳐요', '그 달이 편해져요'])}.`;
+        ? `${f.gz[2]} 일주, ${f.mJiH}월의 ${f.leastCnt ? leastTxt + '인데' : OHN[f.least] + J(OHN[f.least], '은') + ' 0자, 곧 한 자도 없이 비어'} ${V13_LACK[f.least]}${J('것', '이')} 드러나요. 다만 이 쪽은 이 사주를 거스르는 힘(기신)이라 억지로 채우기보다 필요한 만큼만 두고, ${V13_ORGAN_SHORT[f.least]}${J(V13_ORGAN_SHORT[f.least], '이')} 가장 빨리 지치는지 살펴보세요.`
+        : `${f.gz[2]} 일주, ${f.mJiH}월의 ${f.leastCnt ? leastTxt + '인데' : OHN[f.least] + J(OHN[f.least], '은') + ' 0자, 곧 한 자도 없이 비어'} ${f.leastCnt ? '얇아서' : ''} ${V13_LACK[f.least]}${J('것', '이')} 드러나요. ${v13p(fp, 'la' + f.least, [V13_LACK_ACT[f.least], V13_LACK_ACT[f.least]])} ${f.gz[2]} 일주, ${f.mJiH}월의 ${OHN[f.least]} ${f.leastCnt}자 몸에서는 ${V13_ORGAN_SHORT[f.least]}${J(V13_ORGAN_SHORT[f.least], '이')} 가장 빨리 지치기 쉬우니 ${V13_FOOD[f.least]}${J(V13_FOOD[f.least], '을')} 챙기면 ${v13p(fp, 'fd' + f.least, ['도움이 돼요', '몸이 덜 지쳐요', '그 달이 편해져요'])}.`;
     paras.yong = v13p(fp, 'b4', [
         `${f.gz[2]} 일주를 편하게 해 주는 쪽(용신)은 ${ohN(yd.yongshinOhaeng)}이고, 방위는 ${gbp.dir}, 색은 ${gbp.color}, 숫자는 ${gbp.num}이에요. ${(V_OH[gbKey] || {}).fill || ''} 반대로 ${f.gz[2]} 일주를 거스르는 기신인 ${gisinOh.map(x => OHN[x]).join('·')}${J(gisinOh.map(x => OHN[x]).join('·'), '이')} 강한 달에는 ${yd.isStrong ? '확장과 투기' : '큰 소비'}를 줄이세요.`,
         `${f.gz[2]} 일주에 처방이 되는 쪽(용신)은 ${ohN(yd.yongshinOhaeng)}이고, 생활에서는 ${gbp.dir} 방위와 ${gbp.color} 계열, 숫자 ${gbp.num}을 가까이 두면 좋아요. ${f.gz[2]} 일주를 거스르는 기신 ${gisinOh.map(x => OHN[x]).join('·')}${J(gisinOh.length ? OHN[gisinOh[gisinOh.length - 1]] : '', '이')} 강해지는 계절에는 ${V_OH[f.dom].excess}`,
@@ -3142,6 +3142,10 @@ window.buildMyeongriDeepReading = function (result) {
     const html = order.map(k => rows[k]).join('');
     return '<div class="sipseong-detail-box"><div class="sipseong-detail-title">명리 심화 분석</div><div class="sipseong-detail-grid">' + html + '</div></div>';
 };
+
+
+
+
 
 
 
